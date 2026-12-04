@@ -5,8 +5,9 @@
 	<meta name="viewport" content="width=device-width,initial-scale=1">
 	<title>PairMotion · Sequenze animate</title>
 	<link rel="stylesheet" href="../../assets/pair-motion.css?v=composed-controls">
-	<script defer src="../../assets/PairMotion.js?v=composed-controls"></script>
-	<script defer src="pair-motion-sequences.js"></script>
+	<script defer src="../../assets/PairMotion.js?v=studio-sequences"></script>
+	<script defer src="pair-motion-sequences.js?v=production"></script>
+	<link rel="stylesheet" href="pair-motion-studio.css?v=production">
 	<style>
 		:root { color-scheme:light; font: 1rem/1.5 system-ui,sans-serif; color:#222c32; background:#f7f6f1; --ink:#202e34; --orange:#c45b37; --line:#d4d5cc; }
 		* {box-sizing:border-box} body {margin:0} main {max-width:68rem;margin:auto;padding:clamp(1rem,4vw,3.5rem)}
@@ -41,7 +42,7 @@
 <body><main>
 	<nav aria-label="Esempi PairMotion"><a href="pair-motion-controls.html">Controlli interattivi</a><a href="pair-motion.html">Componenti</a><a href="pair-motion-dashboard.html">Dashboard</a></nav>
 	<h1>Sequenze animate</h1>
-	<div class="bar"><nav class="views" aria-label="Scena"><a href="#salvataggio">Salvataggio</a><a href="#priorita">Priorità</a><a href="#report">Report</a></nav>
+	<div class="bar"><nav class="views" aria-label="Scena"><a href="#salvataggio">Salvataggio</a><a href="#priorita">Priorità</a><a href="#report">Report</a><a href="#studio">Studio</a><a href="#quadrante">Quadrante</a><a href="#partitura">Partitura</a><a href="#produzione">Produzione</a></nav>
 		<label>Riproduzione <select id="speed"><option value=".65">Veloce</option><option value="1" selected>Normale</option><option value="2.4">Al rallentatore</option></select></label>
 	</div>
 	<section class="scene" id="salvataggio" data-pair-motion-page>
@@ -74,6 +75,66 @@
 				<div class="bar-row" style="--delay:140ms"><span>Sud</span><div data-pair-motion-progress><progress aria-label="Sud" value="32" max="100"></progress></div><span>32</span></div>
 			</div><p id="reading" role="status">Il Nord guida le consegne.</p>
 		</div></div>
+	</section>
+	<section class="scene instrument" id="studio" data-pair-motion-page>
+		<header class="head"><h2>Banco di mixaggio</h2><label>Sessione <select id="session"><option>Sala prove</option><option>Palco</option><option>Regia</option></select></label></header>
+		<div class="console">
+			<article class="module meters" data-pair-motion-enter><h3>Livelli di mix</h3>
+				<svg viewBox="0 0 180 180" aria-hidden="true" class="rings" data-instrument-face>
+					<g fill="none" stroke-width="10" transform="rotate(-90 90 90)">
+						<g stroke="#e4dfd8"><circle cx="90" cy="90" r="75"/><circle cx="90" cy="90" r="58"/><circle cx="90" cy="90" r="41"/></g>
+						<g stroke-linecap="round" stroke-dasharray="100 100"><circle pathLength="100" cx="90" cy="90" r="75" stroke="#a54728" stroke-dashoffset="26"/><circle pathLength="100" cx="90" cy="90" r="58" stroke="#5952a1" stroke-dashoffset="48"/><circle pathLength="100" cx="90" cy="90" r="41" stroke="#356c5e" stroke-dashoffset="62"/></g>
+					</g>
+				</svg>
+				<dl class="channels" data-pair-motion-content-enter><div><dt>Voce</dt><dd>74%</dd></div><div><dt>Basso</dt><dd>52%</dd></div><div><dt>Batteria</dt><dd>38%</dd></div></dl>
+			</article>
+			<article class="module envelope" data-pair-motion-enter><h3>Inviluppo del segnale</h3>
+				<svg viewBox="0 0 292 86" aria-hidden="true"><path id="envelope" d="M4 70 C27.5 70 27.5 32 51 32 C74.5 32 74.5 46 98 46 C121.5 46 121.5 40 145 40 C168.5 40 168.5 50 192 50 C215.5 50 215.5 42 239 42 C262.5 42 262.5 60 286 60" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+				<p id="mix-note" role="status">Voce in primo piano.</p>
+			</article>
+			<article class="module bpm" data-pair-motion-enter><h3>Tempo della sessione</h3><p data-pair-motion-content-enter><strong id="tempo-value" data-pair-motion-counter><span data-pair-motion-value>96</span></strong> BPM</p></article>
+		</div>
+		<div class="actions"><button type="button" id="mix-replay">Ripeti ingresso</button><label>Sovrapposizione <input type="range" id="overlap" min="0" max="100" step="10" value="60"> <output for="overlap" id="overlap-value">60%</output></label></div>
+	</section>
+	<section class="scene instrument" id="quadrante" data-pair-motion-page>
+		<header class="head"><h2>Quadrante timbrico</h2><label>Rotazione <select id="turn"><option value="1">Breve</option><option value="1.8">Ampia</option></select></label></header>
+		<div class="dial-stage"><div class="dial-plate" data-pair-motion-enter>
+			<div class="dial-face" data-instrument-face aria-hidden="true"><div class="dial-needle"></div></div>
+			<div><h3 id="tone-name">Ambra</h3><p id="tone-note" role="status">Caldo e rotondo.</p></div>
+		</div></div>
+		<div class="actions"><fieldset class="patches"><legend>Timbro</legend>
+			<label><input type="radio" name="tone" value="0" checked> Ambra</label>
+			<label><input type="radio" name="tone" value="1"> Iris</label>
+			<label><input type="radio" name="tone" value="2"> Menta</label>
+		</fieldset></div>
+	</section>
+	<section class="scene instrument" id="partitura" data-pair-motion-page>
+		<header class="head"><h2>Partitura ritmica</h2><label>Frase <select id="phrase"><option>In levare</option><option>Sincope</option><option>In crescendo</option></select></label></header>
+		<div class="score-stage"><div class="score" id="score" aria-hidden="true"></div><p role="status" id="score-note">In levare · 8 passi</p></div>
+		<div class="actions"><button class="primary" type="button" id="play-score">Ripeti frase</button>
+			<label>Ordine <select id="sweep"><option value="diagonal">Diagonale</option><option value="clockwise">Orario</option><option value="counterclockwise">Antiorario</option><option value="center">Dal centro</option></select></label>
+			<label>Intervallo <input type="range" id="spacing" min="0" max="100" step="10" value="40"> <output for="spacing" id="spacing-value">40 ms</output></label>
+		</div>
+	</section>
+	<section class="scene" id="produzione" aria-labelledby="prod-title">
+		<div class="prod-stage">
+			<article class="prod-card" id="prod-card">
+				<header class="prod-head"><div><p class="prod-period" id="prod-period">1–7 novembre</p><h2 id="prod-title">Produzione</h2></div>
+					<button type="button" id="prod-toggle" aria-expanded="false" aria-controls="prod-breakdown">Apri dettaglio</button>
+				</header>
+				<p class="prod-total"><strong id="prod-total" data-pair-motion-counter><span data-pair-motion-value>144</span></strong> ordini</p>
+				<figure class="prod-figure" aria-label="Andamento degli ordini giornalieri">
+					<svg class="prod-graph" viewBox="0 0 580 132" preserveAspectRatio="none" aria-hidden="true">
+						<g stroke="#d9e4dc" stroke-dasharray="3 5"><path d="M0 26H580 M0 65H580 M0 104H580" vector-effect="non-scaling-stroke"/></g>
+						<g class="prod-series"><path d="M0 91.6 C10 91.6 10 81.2 20 81.2 C30 81.2 30 89.0 40 89.0 C50 89.0 50 63.0 60 63.0 C70 63.0 70 76.0 80 76.0 C90 76.0 90 55.2 100 55.2 C110 55.2 110 65.6 120 65.6 C130 65.6 130 70.8 140 70.8 C150 70.8 150 78.6 160 78.6 C170 78.6 170 57.8 180 57.8 C190 57.8 190 47.4 200 47.4 C210 47.4 210 65.6 220 65.6 C230 65.6 230 42.2 240 42.2 C250 42.2 250 52.6 260 52.6 C270 52.6 270 73.4 280 73.4 C290 73.4 290 60.4 300 60.4 C310 60.4 310 39.6 320 39.6 C330 39.6 330 50.0 340 50.0 C350 50.0 350 26.6 360 26.6 C370 26.6 370 34.4 380 34.4 C390 34.4 390 55.2 400 55.2 C410 55.2 410 63.0 420 63.0 C430 63.0 430 37.0 440 37.0 C450 37.0 450 47.4 460 47.4 C470 47.4 470 18.8 480 18.8 C490 18.8 490 31.8 500 31.8 C510 31.8 510 24.0 520 24.0 C530 24.0 530 39.6 540 39.6 C550 39.6 550 13.6 560 13.6 C570 13.6 570 21.4 580 21.4" fill="none" stroke="#216959" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></g>
+					</svg>
+					<figcaption><span>1 nov</span><span id="prod-end">7 nov</span></figcaption>
+				</figure>
+				<div class="prod-breakdown" id="prod-breakdown" inert aria-hidden="true"><div>
+					<h3>Ordini per categoria</h3><dl><div><dt>Mobile</dt><dd>412</dd></div><div><dt>Fisso</dt><dd>273</dd></div><div><dt>Energia</dt><dd>187</dd></div></dl>
+				</div></div>
+			</article>
+		</div>
 	</section>
 	<noscript>Attiva JavaScript per interagire con le sequenze.</noscript>
 </main></body></html>

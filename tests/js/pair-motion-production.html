@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Production card round trip</title>
+<output>Running</output>
+<iframe title="Production scene" width="840" height="700" src="../../docs/examples/pair-motion-sequences.html#produzione"></iframe>
+<script>
+	/** Check both directions against the real scene, including the browser history entry. */
+	document.querySelector('iframe').addEventListener('load', async event => {
+		const result = document.querySelector('output');
+		try {
+			const frame = event.target.contentWindow;
+			const doc = frame.document;
+			const button = doc.getElementById('prod-toggle');
+			const line = doc.querySelector('.prod-series path');
+			const card = doc.getElementById('prod-card');
+			const graph = doc.querySelector('.prod-graph');
+			/** Finish only the transitions created by this state change, without sleeping. */
+			function settle() {
+				card.getBoundingClientRect();
+				for (const animation of card.getAnimations({ subtree: true })) animation.finish();
+			}
+			const compact = card.getBoundingClientRect().width;
+			const scale = () => new DOMMatrix(frame.getComputedStyle(line.parentNode).transform).a;
+			const verify = (ok, message) => { if (!ok) throw new Error(message); };
+			verify(scale() > 4.8, 'Expected a seven-day window');
+			button.click();
+			settle();
+			verify(frame.location.hash === '#produzione/mese' && scale() === 1, 'Expected the whole month');
+			verify(card.getBoundingClientRect().width > compact && graph.getBoundingClientRect().height > 100, 'Expected expanded chart');
+			verify(doc.querySelector('#prod-total [data-pair-motion-value]').textContent === '872', 'Wrong monthly total');
+			const returned = new Promise(resolve => frame.addEventListener('popstate', resolve, { once: true }));
+			button.click();
+			await returned;
+			settle();
+			verify(frame.location.hash === '#produzione' && scale() > 4.8, 'Expected return to the first week');
+			verify(line === doc.querySelector('.prod-series path') && Math.abs(card.getBoundingClientRect().width - compact) < 1, 'Original line and geometry must survive');
+			verify(doc.activeElement === button && doc.getElementById('prod-breakdown').inert, 'Expected focus and collapsed details');
+			result.textContent = 'Passed';
+		} catch (error) {
+			result.textContent = error.message;
+			throw error;
+		}
+	}, { once: true });
+</script>
+</html>

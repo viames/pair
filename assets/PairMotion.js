@@ -14,6 +14,7 @@
 	const sharedElements = new WeakMap();
 	const effects = new WeakMap();
 	const presses = new WeakMap();
+	const strokes = new WeakMap();
 	const writing = new WeakMap();
 	const disclosures = new WeakMap();
 	const regions = new WeakMap();
@@ -1152,7 +1153,8 @@
 			}
 		}
 
-		const spatial = ['center', 'edges', 'diagonal'].includes(options.sequence);
+		const sweep = options.sequence === 'clockwise' || options.sequence === 'counterclockwise';
+		const spatial = sweep || ['center', 'edges', 'diagonal'].includes(options.sequence);
 		/** Measure once per visible batch and order cards by wavefront, preserving the DOM. */
 		function playSpatial(items) {
 			const centers = new Map();
@@ -1172,8 +1174,16 @@
 			const focusY = top + height * boundedOption(options.focalY, .5, 0, 1);
 			for (const [item, [x, y]] of centers) {
 				const inline = direction < 0 ? right - x : x - left;
-				const distance = options.sequence === 'diagonal' ? (inline / width + (y - top) / height) * 1000 : Math.hypot(x - focusX, y - focusY);
-				distances.set(item, Math.round(distance));
+				let rank = Math.hypot(x - focusX, y - focusY);
+				if (sweep) {
+					// Start at twelve o'clock. Cards on the same ray share a beat.
+					const sign = options.sequence === 'clockwise' ? 1 : -1;
+					const angle = Math.atan2(sign * (x - focusX), focusY - y);
+					rank = rank === 0 ? -1 : (Math.round(angle * 1800 / Math.PI) + 3600) % 3600;
+				} else if (options.sequence === 'diagonal') {
+					rank = (inline / width + (y - top) / height) * 1000;
+				}
+				distances.set(item, Math.round(rank));
 			}
 			const rings = [...new Set(distances.values())].sort((a, b) => a - b);
 			if (options.sequence === 'edges') rings.reverse();
@@ -1225,6 +1235,47 @@
 		}
 		for (const item of pending.keys()) run.observer.observe(item);
 		return finished;
+	}
+
+	/** Trace a solid SVG stroke in either direction, restoring its authored style on settlement. */
+	function drawPath(path, options = {}) {
+		strokes.get(path)?.cancel();
+		const duration = boundedOption(options.duration, 600, 0, 4000);
+		if (!duration || !path || typeof path.getTotalLength !== 'function' || !canAnimate(path)) return null;
+		let length;
+		try {
+			// SVG scales dashes to an explicit pathLength when one is present.
+			length = path.hasAttribute('pathLength') ? path.pathLength.baseVal.value : path.getTotalLength();
+		} catch {
+			return null; // A detached or unrendered geometry can lack measurable dimensions.
+		}
+		if (!Number.isFinite(length) || length <= 0) return null;
+		const dash = length + ' ' + length;
+		const start = options.direction === 'reverse' ? -length : length;
+		const fraction = boundedOption(options.fraction, 1, 0, 1);
+		if (!fraction) return null;
+		const frames = [
+			{ strokeDasharray: dash, strokeDashoffset: String(start) },
+			{ strokeDasharray: dash, strokeDashoffset: String(start * (1 - fraction)) }
+		];
+		/** A previous run may settle after a replay has started. */
+		function settle() {
+			if (strokes.get(path) === animation) strokes.delete(path);
+		}
+		const animation = animate(path, frames, {
+			duration, delay: boundedOption(options.delay, 0, 0, 2000), easing: motionCurve(options.easing), fill: 'backwards'
+		}, settle);
+		strokes.set(path, animation);
+		if (options.after != null) {
+			animation.pause();
+			animation.currentTime = 0;
+			Promise.resolve(options.after).then(ready => {
+				if (strokes.get(path) !== animation || animation.playState === 'idle') return;
+				if (ready === false || !canAnimate(path) || path.isConnected === false) animation.cancel();
+				else animation.play();
+			}, () => animation.cancel());
+		}
+		return animation;
 	}
 
 	/** Resolve a shared motion curve without passing untrusted CSS to the animation engine. */
@@ -1555,6 +1606,7 @@
 	motion.addEventListener?.('change', reduce);
 	const api = {
 		button: { press: pressButton },
+		path: { draw: drawPath },
 		text: { write: writeText, finish: finishText },
 		counter: { capture: captureCounter, set: setCounter, enter: enterCounter },
 		selection: { mount: mountSelection, sync: syncSelection, unmount: unmountSelection },

@@ -1392,3 +1392,70 @@ test('selection flows from its painted shape through a directional stretch and a
 	assert.equal(runs.length, 2);
 	assert.equal(root.firstElementChild.style.transform, 'translate(4px, 96px)');
 });
+
+test('angular entrances start at the focus then sweep from twelve o’clock in either direction', () => {
+	const { api, element, runs } = fixture();
+	const { root, blocks } = composition(element, ['', '', '', '', '']);
+	const points = [[100,100], [100,0], [200,100], [100,200], [0,100]];
+	blocks.forEach((block, i) => { [block.x, block.y] = points[i]; });
+	for (const [sequence, expected] of [
+		['clockwise', [0, 20, 40, 60, 80]],
+		['counterclockwise', [0, 20, 80, 60, 40]],
+	]) {
+		api.page.enter(root, { sequence, stagger: 20 });
+		assert.deepEqual(runs.slice(-5).map(run => run.options.delay), expected);
+	}
+});
+
+test('SVG traces honor calibrated lengths, inherited tempo, replay and reduced motion', async () => {
+	const { api, element, runs, preference } = fixture();
+	const path = element();
+	path.hasAttribute = key => path.getAttribute(key) !== null;
+	path.getTotalLength = () => 250;
+	path.tempo = 2;
+	const first = api.path.draw(path, { duration: 200, delay: 50 });
+	assert.equal(first.frames[0].strokeDashoffset, '250');
+	assert.equal(first.options.delay, 100);
+	assert.equal(first.options.duration, 400);
+	path.setAttribute('pathLength','1');
+	path.pathLength = { baseVal: { value: 1 } };
+	const reverse = api.path.draw(path, { direction: 'reverse' });
+	assert.equal(first.cancelled, true);
+	assert.equal(reverse.frames[0].strokeDasharray, '1 1');
+	assert.equal(reverse.frames[0].strokeDashoffset, '-1');
+	assert.equal(reverse.frames[1].strokeDashoffset, '0');
+	await Promise.resolve();
+	preference.matches = true;
+	preference.dispatchEvent(new Event('change'));
+	assert.equal(reverse.cancelled, true);
+	assert.equal(api.path.draw(path), null);
+	preference.matches = false;
+	path.removeAttribute('pathLength');
+	path.getTotalLength = () => { throw Error('Unavailable geometry'); };
+	assert.equal(api.path.draw(path), null);
+	assert.equal(runs.length, 2);
+});
+
+test('partial SVG traces wait for a cue without reviving cancelled or replaced runs', async () => {
+	const { api, element } = fixture();
+	const path = element();
+	path.hasAttribute = () => false;
+	path.getTotalLength = () => 80;
+	let release;
+	const after = new Promise(resolve => { release = resolve; });
+	const first = api.path.draw(path, { after });
+	const current = api.path.draw(path, { fraction: .75, after });
+	assert.equal(current.paused, true);
+	assert.equal(current.frames[1].strokeDashoffset, '20');
+	release(true);
+	await new Promise(setImmediate);
+	assert.equal(first.paused, true);
+	assert.equal(current.paused, false);
+	const skipped = api.path.draw(path, { after: Promise.resolve(false) });
+	await new Promise(setImmediate);
+	assert.equal(skipped.cancelled, true);
+	const failed = api.path.draw(path, { after: Promise.reject(Error('cancelled page')) });
+	await new Promise(setImmediate);
+	assert.equal(failed.cancelled, true);
+	assert.equal(api.path.draw(path, { fraction: 0 }), null);
+});

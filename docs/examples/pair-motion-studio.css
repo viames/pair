@@ -1,0 +1,87 @@
+/* Music studio examples share the page controls and the inherited playback tempo. */
+.instrument .actions label { display: inline-flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.instrument input { accent-color: #77513d; max-width: 100%; }
+.instrument output { min-width: 4ch; font-variant-numeric: tabular-nums; }
+.console, .score-stage, .dial-stage { padding: clamp(1rem,4vw,3rem); }
+.console { display: grid; grid-template-columns: 1.1fr 1fr; gap: .8rem; background: #e9e5dc; }
+.module { min-width: 0; padding: 1.15rem; border: 1px solid #c7c2b9; border-radius: .8rem; background: #faf9f4; }
+.meters { grid-row: span 2; }
+.rings { display: block; margin: .5rem auto; width: min(100%,12rem); }
+.channels { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-around; gap: .4rem; }
+.channels dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.channels dt { font-size: .85rem; }
+.envelope svg { display: block; width: 100%; color: #6457a2; margin: .8rem 0; }
+.bpm strong { font-size: clamp(2rem,5vw,3.8rem); line-height: 1.25; }
+.dial-stage { background: #e2ded7; }
+.dial-plate { --pigment: #c68a4c; --turn: -50deg; margin: auto; max-width: 34rem; display: flex; align-items: center; justify-content: space-evenly; gap: 1.25rem; padding: 1.4rem; border-radius: .8rem; color: #faf6ed; background: #25272b; }
+.dial-plate h3 { font: 2rem Georgia,serif; margin-bottom: .3em; }
+.dial-face { position: relative; flex: 0 1 10.5rem; aspect-ratio: 1; border-radius: 50%; background: repeating-conic-gradient(from -1deg,#e1ddce 0 2deg,transparent 2deg 15deg); }
+.dial-needle { position: absolute; inset: 9%; border: .45rem solid #191b1e; border-radius: 50%; background-color: var(--pigment); rotate: var(--turn); box-shadow: inset 0 0 0 1px #ffffff6b; }
+.dial-needle::after { content: ""; position: absolute; top: 7%; left: 48%; width: 4%; height: 30%; border-radius: 2px; background: #202221; }
+.patches { display: flex; align-items: center; gap: .8rem; border: 0; padding: 0; margin: 0; flex-wrap: wrap; }
+.patches legend { padding: 0; font-size: .85rem; }
+.score-stage { background: #25272b; color: #fff9ed; }
+.score-stage p { margin-top: 1rem; }
+.score { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: clamp(.2rem,1vw,.65rem); }
+.beat { background: #393c40; border: 1px solid #55575c; border-radius: .4rem; height: clamp(1.7rem,4vw,3.2rem); }
+.beat[data-note] { background: var(--voice); border-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+	.rings [pathLength] { transition: stroke-dashoffset calc(600ms * var(--pair-motion-duration-factor,1)) ease-in-out; }
+	.dial-needle { transition: rotate calc(500ms * var(--pair-motion-duration-factor,1)) cubic-bezier(.2,.86,.32,1.12), background-color calc(320ms * var(--pair-motion-duration-factor,1)); }
+}
+@media (max-width: 38rem) {
+	.console { grid-template-columns: 1fr; }
+	.meters { grid-row: auto; }
+	.dial-plate { gap: 1rem; }
+	.dial-face { flex-basis: 7rem; }
+}
+
+/* A single plot changes its horizontal scale to expose the rest of the same month. */
+.prod-stage {
+	padding: clamp(1rem, 4vw, 2.6rem);
+	background: #e4ebe4;
+	display: grid;
+	align-items: center;
+	min-height: 27rem;
+}
+.prod-card {
+	--prod-time: calc(640ms * var(--pair-motion-duration-factor, 1));
+	--prod-ease: cubic-bezier(.4, 0, .2, 1);
+	position: relative;
+	box-sizing: border-box;
+	width: min(21.5rem, 94%);
+	margin-inline: auto;
+	padding: clamp(1rem, 2.6vw, 1.8rem);
+	border: 1px solid #becfc5;
+	border-radius: .95rem;
+	background: #fffef9;
+	box-shadow: 0 8px 28px #25493612;
+}
+.prod-card[data-month] { width: 100%; }
+.prod-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
+.prod-head h2 { font: 500 clamp(1.7rem, 4vw, 2.6rem)/1.1 Georgia, serif; letter-spacing: -.045em; }
+.prod-period, .prod-figure figcaption { color: #485f56; font-size: .85rem; }
+.prod-head button { min-height: 2.5rem; padding: .35rem .65rem; font-size: .9rem; }
+.prod-card:not([data-month]) .prod-head button::after { content: ""; position: absolute; inset: 0; border-radius: .95rem; }
+.prod-total { margin: 1.2rem 0 .65rem; color: #3f554b; }
+.prod-total strong { font-size: 2.45rem; color: #203a30; line-height: 1.1; }
+.prod-figure { margin: 0; }
+.prod-figure figcaption { display: flex; justify-content: space-between; padding-top: .3rem; font-variant-numeric: tabular-nums; }
+.prod-graph { display: block; overflow: hidden; width: 100%; height: 5.75rem; }
+.prod-card[data-month] .prod-graph { height: clamp(8rem, 18vw, 12rem); }
+.prod-series { transform-origin: 0 0; transform: scaleX(4.8333333); }
+.prod-card[data-month] .prod-series { transform: scaleX(1); }
+.prod-breakdown { display: grid; grid-template-rows: 0fr; opacity: 0; }
+.prod-breakdown > div { min-height: 0; overflow: hidden; }
+.prod-breakdown h3 { margin-top: .95rem; padding-top: .8rem; border-top: 1px solid #d9e4dc; font-size: .95rem; }
+.prod-breakdown dl { display: flex; flex-wrap: wrap; gap: 1.4rem; margin: .45rem 0 0; }
+.prod-breakdown dt { font-size: .82rem; color: #485f56; }
+.prod-breakdown dd { margin: 0; font-weight: 700; }
+.prod-card[data-month] .prod-breakdown { grid-template-rows: 1fr; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+	.prod-card { transition: width var(--prod-time) var(--prod-ease); }
+	.prod-graph { transition: height var(--prod-time) var(--prod-ease); }
+	.prod-series { transition: transform var(--prod-time) var(--prod-ease); }
+	.prod-breakdown { transition: grid-template-rows var(--prod-time) var(--prod-ease), opacity calc(var(--prod-time) * .3); }
+	.prod-card[data-month] .prod-breakdown { transition-delay: 0s, calc(var(--prod-time) * .36); }
+}
