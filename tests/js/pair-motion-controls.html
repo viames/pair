@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>PairMotion interactive control tests</title>
+<link rel="stylesheet" href="../../assets/pair-motion.css">
+<label data-pair-motion-switch="slide"><input type="checkbox" role="switch"><span data-pair-motion-track aria-hidden="true"></span>Updates</label>
+<dialog aria-label="Example"><button autofocus>Close</button></dialog>
+<div id="notice" hidden inert>Report ready</div>
+<output>Running</output>
+<script>
+	/** Check the CSS contract on real native controls without depending on wall-clock timing. */
+	function checkControls() {
+		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const label = document.querySelector('label');
+		const input = label.querySelector('input');
+		const track = input.nextElementSibling;
+		// Compare settled endpoints without waiting for real time to pass.
+		label.style.setProperty('--pair-motion-control-duration', '0ms');
+		for (const preset of ['slide', 'spring', 'roll', 'liquid', 'relay']) {
+			label.dataset.pairMotionSwitch = preset;
+			input.checked = false;
+			track.getBoundingClientRect();
+			const startInset = parseFloat(getComputedStyle(track, '::before').insetInlineStart);
+			const startOpacity = getComputedStyle(track, '::after').opacity;
+			input.click();
+			if (!input.checked) throw Error('Native switch activation');
+			const thumb = getComputedStyle(track, '::before');
+			if (!matchMedia('(forced-colors: active)').matches) {
+				if (thumb.content === 'none') throw Error('Missing switch thumb');
+				if (preset === 'liquid' && !(parseFloat(thumb.insetInlineStart) > startInset)) throw Error('Liquid thumb did not travel');
+				if (preset === 'relay' && (startOpacity !== '0' || getComputedStyle(track, '::after').opacity !== '1' || thumb.opacity !== '0')) throw Error('Relay did not exchange thumbs');
+				if (!reduced && preset === 'spring' && !thumb.transitionTimingFunction.includes('1.65')) throw Error('Missing spring');
+			}
+		}
+		const dialog = document.querySelector('dialog');
+		const notice = document.getElementById('notice');
+		/** Each supported first render must animate the property that distinguishes its preset. */
+		function entrance(surface, property) {
+			const runs = surface.getAnimations();
+			if (reduced && runs.length) throw Error('Reduced motion');
+			if (!reduced && 'CSSStartingStyleRule' in window && !runs.some(run => run.transitionProperty === property)) {
+				throw Error('Missing entrance: ' + property);
+			}
+			for (const run of runs) run.finish();
+		}
+		for (const [preset, property] of Object.entries({ lift: 'translate', zoom: 'scale', fold: 'transform', sheet: 'translate', iris: 'clip-path' })) {
+			dialog.dataset.pairMotionDialog = preset;
+			dialog.showModal();
+			entrance(dialog, property);
+			if (!dialog.contains(document.activeElement)) throw Error('Native modal focus');
+			dialog.close();
+			if (dialog.open) throw Error('Close must be immediate');
+			for (const run of dialog.getAnimations()) run.finish();
+			dialog.getBoundingClientRect();
+		}
+		for (const [preset, property] of Object.entries({ slide: 'translate', drop: 'translate', pop: 'scale', unroll: 'transform', fan: 'transform' })) {
+			notice.dataset.pairMotionNotification = preset;
+			notice.hidden = notice.inert = false;
+			entrance(notice, property);
+			notice.inert = notice.hidden = true;
+			for (const run of notice.getAnimations()) run.finish();
+			notice.getBoundingClientRect();
+			if (notice.getClientRects().length) throw Error('Notification did not close');
+		}
+	}
+	try {
+		checkControls();
+		document.querySelector('output').textContent = 'Passed';
+	} catch (error) {
+		document.querySelector('output').textContent = error.message;
+		throw error;
+	}
+</script>
+</html>

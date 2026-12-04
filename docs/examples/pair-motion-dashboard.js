@@ -12,6 +12,10 @@
 	const note = document.getElementById('queue-note');
 	const period = document.getElementById('period');
 	const effect = document.getElementById('entrance-effect');
+	const chartOrigin = document.getElementById('chart-origin');
+	const chartControls = document.getElementById('chart-controls');
+	const chartCurve = document.getElementById('chart-curve');
+	const chartFocus = document.getElementById('chart-focus');
 	const cascade = document.getElementById('cascade');
 	const overlap = document.getElementById('contents-overlap');
 	const overlapValue = document.getElementById('contents-overlap-value');
@@ -31,7 +35,8 @@
 		canvas.parentElement.inert = false;
 		const colors = getComputedStyle(canvas);
 		const labelColor = getComputedStyle(dashboard).color;
-		const reveal = kind !== 'refresh' && motion.chart.reveal({ after });
+		const reveal = kind !== 'refresh' && motion.chart.reveal({ after, origin: chartOrigin.value,
+			easing: chartCurve.value, focalX: Number(chartFocus.value), duration: 650 });
 		const config = {
 			type: 'line',
 			data: { labels: days, datasets: [{ label: 'Delivered orders', data: data.values, borderColor: colors.color, tension: .25 }] },
@@ -103,6 +108,14 @@
 
 	mountPairMotionDemoTempo(dashboard, () => replay());
 	effect.addEventListener('change', () => replay());
+	/** Keep the plot in place when comparing masks, curves and iris positions. */
+	function replayChart() {
+		document.getElementById('iris-focus').hidden = chartOrigin.value !== 'iris';
+		draw(states[period.value][snapshot], 'entrance');
+	}
+	chartControls.hidden = !window.Chart;
+	chartControls.addEventListener('change', replayChart);
+	document.getElementById('replay-chart').addEventListener('click', replayChart);
 	cascade.addEventListener('change', () => replay());
 	overlap.addEventListener('input', updateOverlap);
 	overlap.addEventListener('change', () => replay());

@@ -5,12 +5,12 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="description" content="Try PairMotion on a sample operations dashboard with a rolling KPI, goal meter and animated delivery chart.">
 	<title>Operations dashboard · PairMotion</title>
-	<link rel="stylesheet" href="../../assets/pair-motion.css?v=counter-alignment">
+	<link rel="stylesheet" href="../../assets/pair-motion.css?v=spatial-variants">
 	<script src="../../assets/PairMotionBoot.js"></script>
-	<script src="../../assets/PairMotion.js?v=counter-alignment" defer></script>
+	<script src="../../assets/PairMotion.js?v=spatial-variants" defer></script>
 	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
 	<script src="pair-motion-tempo.js?v=staged-composition" defer></script>
-	<script src="pair-motion-dashboard.js?v=prepaint" defer></script>
+	<script src="pair-motion-dashboard.js?v=spatial-variants" defer></script>
 	<style>
 		:root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif; --ink: light-dark(#17293a, #eaf2f8); --muted: light-dark(#465c71, #b0c1ce); --card: light-dark(#fff, #1d2d3b); --bg: light-dark(#edf2f6, #121d28); --accent: light-dark(#116d63, #67d9c6); --line: light-dark(#d5dfe6, #354a5b); }
 		body { background: var(--bg); color: var(--ink); margin: 0; }
@@ -54,6 +54,8 @@
 	<main id="dashboard" data-pair-motion-page data-pair-motion-prepaint>
 		<nav aria-label="PairMotion">
 			<a href="pair-motion.html">Component examples</a>
+			<a href="pair-motion-controls.html" lang="it">Controlli interattivi</a>
+			<a href="pair-motion-sequences.html" lang="it">Sequenze animate</a>
 			<a href="https://github.com/viames/pair/wiki/PairMotion.js">API guide</a>
 			<a href="https://github.com/viames/pair/tree/main/docs/examples">Source on GitHub</a>
 		</nav>
@@ -98,6 +100,12 @@
 		<div data-pair-motion-enter="3" data-pair-motion-flip>
 			<section class="card" data-pair-motion-flip-front>
 				<h2 data-pair-motion-content-enter>Daily deliveries</h2>
+				<div class="toolbar" id="chart-controls" hidden>
+					<label>Chart reveal <select id="chart-origin"><option value="center">Center out</option><option value="start">From start</option><option value="bottom">From bottom</option><option value="iris">Iris</option><option value="diagonal">Diagonal curtain</option></select></label>
+					<label>Curve <select id="chart-curve"><option value="ease-out">Ease out</option><option value="linear">Linear</option><option value="ease-in-out">Ease in and out</option></select></label>
+					<label id="iris-focus" hidden>Iris focus <select id="chart-focus"><option value="0.5">Center</option><option value="0.2">Left</option><option value="0.8">Right</option></select></label>
+					<button id="replay-chart" type="button">Replay chart</button>
+				</div>
 				<div class="plot" data-pair-motion-content-enter inert><canvas id="deliveries" role="img" aria-label="Daily deliveries. Values are in the data table."></canvas></div>
 				<details data-pair-motion-content-enter data-pair-motion-disclosure>
 					<summary>Delivery data</summary>

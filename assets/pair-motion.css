@@ -1,5 +1,28 @@
 /* PairMotion scopes all styles to explicitly marked controls. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+	::highlight(pair-motion-pending) { color: transparent; text-shadow: none; }
+}
 @media (prefers-reduced-motion: no-preference) {
+	/* Let the first rendered style transition to the card's own resting styles. */
+	[data-pair-motion-appear]:not(:focus-within) {
+		transition-property: opacity, translate, scale;
+		transition-duration: calc(var(--pair-motion-appear-duration, 260ms) * var(--pair-motion-duration-factor, 1));
+		transition-timing-function: var(--pair-motion-appear-easing, cubic-bezier(.22, 1, .36, 1));
+	}
+	[data-pair-motion-appear="tilt"]:not(:focus-within) { transition-property: opacity, rotate, scale; }
+	@starting-style {
+		[data-pair-motion-appear]:not(:focus-within) { opacity: var(--pair-motion-appear-opacity, .25); }
+		[data-pair-motion-appear="rise"]:not(:focus-within) { translate: 0 var(--pair-motion-appear-distance, 12px); }
+		[data-pair-motion-appear="zoom"]:not(:focus-within) { scale: var(--pair-motion-appear-scale, .96); }
+		[data-pair-motion-appear="glide"]:not(:focus-within) { translate: calc(-1 * var(--pair-motion-appear-distance, 16px)) 0; }
+		[data-pair-motion-appear="glide"]:dir(rtl):not(:focus-within) { translate: var(--pair-motion-appear-distance, 16px) 0; }
+		[data-pair-motion-appear="tilt"]:not(:focus-within) {
+			rotate: var(--pair-motion-appear-angle, -3deg);
+			scale: var(--pair-motion-appear-scale, .96);
+		}
+	}
+	[data-pair-motion-appear]:focus-within { transition-property: none; }
+
 	[data-pair-motion-boot] [data-pair-motion-prepaint] {
 		--pair-motion-prepaint: active;
 	}
@@ -128,6 +151,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	[data-pair-motion-appear] { transition-property: none; }
 	.pair-motion-counter-running > [data-pair-motion-value] { opacity: 1; }
 	.pair-motion-counter-visual { visibility: hidden; }
 	.pair-motion-selection-indicator,
@@ -186,3 +210,146 @@
 }
 [data-pair-motion-feedback-icon] > * { grid-area: 1 / 1; }
 [data-pair-motion-feedback-icon] > [hidden] { display: none; }
+
+/* The native checkbox keeps labels, keyboard operation, forms and forced-color rendering. */
+@media (forced-colors: none) {
+	[data-pair-motion-switch] { display: inline-flex; align-items: center; gap: .65em; position: relative; cursor: pointer; }
+	[data-pair-motion-switch] > input[type="checkbox"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+	[data-pair-motion-switch] > [data-pair-motion-track] {
+		--pair-motion-thumb: 1.15em;
+		--pair-motion-travel: clamp(.4em, var(--pair-motion-switch-travel, 1.1em), 3em);
+		display: inline-flex;
+		align-items: center;
+		box-sizing: content-box;
+		inline-size: calc(var(--pair-motion-thumb) + var(--pair-motion-travel));
+		padding: .18em;
+		border-radius: 4em;
+		background-color: var(--pair-motion-switch-off, #64748b);
+	}
+	[data-pair-motion-switch] > [data-pair-motion-track]::before {
+		content: '';
+		inline-size: var(--pair-motion-thumb);
+		block-size: var(--pair-motion-thumb);
+		border-radius: 50%;
+		background: var(--pair-motion-switch-thumb, white);
+	}
+	[data-pair-motion-switch="roll"] > [data-pair-motion-track]::before {
+		background-image: radial-gradient(circle at 50% 25%, var(--pair-motion-switch-off, #64748b) 0 10%, transparent 13%);
+	}
+	[data-pair-motion-switch] > input:checked + [data-pair-motion-track] { background-color: var(--pair-motion-switch-on, #176e62); }
+	[data-pair-motion-switch] > input:checked + [data-pair-motion-track]::before { translate: var(--pair-motion-travel) 0; }
+	[data-pair-motion-switch]:dir(rtl) > input:checked + [data-pair-motion-track]::before { translate: calc(-1 * var(--pair-motion-travel)) 0; }
+	[data-pair-motion-switch="roll"] > input:checked + [data-pair-motion-track]::before { rotate: 180deg; }
+	[data-pair-motion-switch] > input:focus-visible + [data-pair-motion-track] { outline: 2px solid var(--pair-motion-focus-color, Highlight); outline-offset: 3px; }
+	[data-pair-motion-switch] > input:disabled + [data-pair-motion-track] { opacity: .55; }
+
+	/* Animate the two ends of the liquid thumb independently within the track. */
+	[data-pair-motion-switch]:is([data-pair-motion-switch="liquid"], [data-pair-motion-switch="relay"]) > [data-pair-motion-track] {
+		position: relative;
+		block-size: var(--pair-motion-thumb);
+	}
+	[data-pair-motion-switch="liquid"] > [data-pair-motion-track]::before {
+		position: absolute;
+		inset-inline: .18em calc(.18em + var(--pair-motion-travel));
+		inline-size: auto;
+		border-radius: 2em;
+	}
+	[data-pair-motion-switch="liquid"] > input:checked + [data-pair-motion-track]::before {
+		inset-inline: calc(.18em + var(--pair-motion-travel)) .18em;
+	}
+	[data-pair-motion-switch]:is([data-pair-motion-switch="liquid"], [data-pair-motion-switch="relay"]) > input:checked + [data-pair-motion-track]::before { translate: none; }
+	[data-pair-motion-switch="relay"] > [data-pair-motion-track]::after {
+		content: '';
+		position: absolute;
+		inset-inline-end: .18em;
+		inline-size: var(--pair-motion-thumb);
+		block-size: var(--pair-motion-thumb);
+		border-radius: 50%;
+		background: var(--pair-motion-switch-thumb, white);
+		opacity: 0;
+		scale: .4;
+	}
+	[data-pair-motion-switch="relay"] > input:checked + [data-pair-motion-track]::before { opacity: 0; scale: .4; }
+	[data-pair-motion-switch="relay"] > input:checked + [data-pair-motion-track]::after { opacity: 1; scale: 1; }
+}
+
+dialog[data-pair-motion-dialog="sheet"] { margin-block: auto 0; inset-block-end: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+	[data-pair-motion-switch] > [data-pair-motion-track],
+	[data-pair-motion-switch] > [data-pair-motion-track]::before {
+		transition-duration: calc(var(--pair-motion-control-duration, 220ms) * var(--pair-motion-duration-factor, 1));
+		transition-property: background-color, translate, rotate;
+		transition-timing-function: ease-in-out;
+	}
+	[data-pair-motion-switch="spring"] > [data-pair-motion-track]::before { transition-timing-function: cubic-bezier(.28, 1.65, .52, 1); }
+	[data-pair-motion-switch="liquid"] > [data-pair-motion-track]::before {
+		transition-property: inset-inline-start, inset-inline-end;
+		transition-timing-function: ease-out, ease-in;
+	}
+	[data-pair-motion-switch="liquid"] > input:checked + [data-pair-motion-track]::before { transition-timing-function: ease-in, ease-out; }
+	[data-pair-motion-switch="relay"] > [data-pair-motion-track]::before,
+	[data-pair-motion-switch="relay"] > [data-pair-motion-track]::after {
+		transition: opacity calc(var(--pair-motion-control-duration, 220ms) * var(--pair-motion-duration-factor, 1)) ease,
+			scale calc(var(--pair-motion-control-duration, 220ms) * var(--pair-motion-duration-factor, 1)) ease-in-out;
+	}
+
+	/* Only the closed/starting pose is authored here; open surfaces keep their own geometry. */
+	dialog[data-pair-motion-dialog], [data-pair-motion-notification] {
+		transition-property: opacity, translate, scale, rotate, display, overlay;
+		transition-duration: calc(var(--pair-motion-control-duration, 260ms) * var(--pair-motion-duration-factor, 1));
+		transition-timing-function: var(--pair-motion-control-easing, cubic-bezier(.22, 1, .36, 1));
+		transition-behavior: allow-discrete;
+	}
+	dialog[data-pair-motion-dialog="lift"] { --pair-motion-away-y: var(--pair-motion-control-distance, 20px); }
+	dialog[data-pair-motion-dialog="sheet"] { --pair-motion-away-y: var(--pair-motion-control-distance, 64px); }
+	dialog[data-pair-motion-dialog="iris"] {
+		--pair-motion-iris: var(--pair-motion-control-focus, 50%) 50%;
+		clip-path: ellipse(150% 150% at var(--pair-motion-iris));
+		transition-property: clip-path, opacity, display, overlay;
+	}
+	dialog[data-pair-motion-dialog="iris"]:not([open]) { clip-path: ellipse(0% 0% at var(--pair-motion-iris)); }
+	[data-pair-motion-notification="unroll"] { transform-origin: center top; --pair-motion-notice-transform: perspective(500px) rotateX(var(--pair-motion-control-angle, -55deg)); }
+	[data-pair-motion-notification="fan"] { transform-origin: 10% 100%; --pair-motion-notice-transform: rotate(var(--pair-motion-control-angle, -12deg)) scale(.9); }
+	[data-pair-motion-notification="fan"]:dir(rtl) { transform-origin: 90% 100%; --pair-motion-notice-transform: rotate(calc(-1 * var(--pair-motion-control-angle, -12deg))) scale(.9); }
+	:is([data-pair-motion-notification="unroll"], [data-pair-motion-notification="fan"]) { transition-property: opacity, transform, display; }
+	:is([data-pair-motion-notification="unroll"], [data-pair-motion-notification="fan"])[hidden] { transform: var(--pair-motion-notice-transform); }
+	dialog[data-pair-motion-dialog="zoom"], [data-pair-motion-notification="pop"] { --pair-motion-away-scale: var(--pair-motion-control-scale, .88); }
+	dialog[data-pair-motion-dialog="fold"] {
+		transform-origin: center 12%;
+		transition-property: opacity, transform, display, overlay;
+		--pair-motion-fold: perspective(700px) rotateX(var(--pair-motion-control-angle, -28deg));
+	}
+	[data-pair-motion-notification="slide"] { --pair-motion-away-x: var(--pair-motion-control-distance, 24px); }
+	[data-pair-motion-notification="slide"]:dir(rtl) { --pair-motion-away-x: calc(-1 * var(--pair-motion-control-distance, 24px)); }
+	[data-pair-motion-notification="drop"] { --pair-motion-away-y: calc(-1 * var(--pair-motion-control-distance, 18px)); }
+	dialog[data-pair-motion-dialog]:not([open]), [data-pair-motion-notification][hidden] {
+		opacity: 0;
+		translate: var(--pair-motion-away-x, 0px) var(--pair-motion-away-y, 0px);
+		scale: var(--pair-motion-away-scale, 1);
+		pointer-events: none;
+	}
+	dialog[data-pair-motion-dialog="fold"]:not([open]) { transform: var(--pair-motion-fold); }
+	dialog[data-pair-motion-dialog]::backdrop {
+		transition-property: opacity, display, overlay;
+		transition-duration: calc(var(--pair-motion-control-duration, 260ms) * var(--pair-motion-duration-factor, 1));
+		transition-behavior: allow-discrete;
+	}
+	dialog[data-pair-motion-dialog]:not([open])::backdrop { opacity: 0; }
+	@starting-style {
+		dialog[data-pair-motion-dialog="iris"][open] { clip-path: ellipse(0% 0% at var(--pair-motion-iris)); }
+		:is([data-pair-motion-notification="unroll"], [data-pair-motion-notification="fan"]):not([hidden]) { transform: var(--pair-motion-notice-transform); }
+		dialog[data-pair-motion-dialog="fold"][open] { transform: var(--pair-motion-fold); }
+		dialog[data-pair-motion-dialog][open]::backdrop { opacity: 0; }
+		dialog[data-pair-motion-dialog][open], [data-pair-motion-notification]:not([hidden]) {
+			opacity: 0;
+			translate: var(--pair-motion-away-x, 0px) var(--pair-motion-away-y, 0px);
+			scale: var(--pair-motion-away-scale, 1);
+		}
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	dialog[data-pair-motion-dialog], dialog[data-pair-motion-dialog]::backdrop, [data-pair-motion-notification],
+	[data-pair-motion-switch] > [data-pair-motion-track], [data-pair-motion-switch] > [data-pair-motion-track]::before,
+	[data-pair-motion-switch] > [data-pair-motion-track]::after { transition-property: none; }
+}

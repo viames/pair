@@ -13,6 +13,8 @@
 	const confirmations = new WeakMap();
 	const sharedElements = new WeakMap();
 	const effects = new WeakMap();
+	const presses = new WeakMap();
+	const writing = new WeakMap();
 	const disclosures = new WeakMap();
 	const regions = new WeakMap();
 	const pages = new WeakMap();
@@ -573,27 +575,151 @@
 		return result;
 	}
 
-	/** Replace the optional emphasis already running on an element. */
-	function emphasize(element, property, from, duration) {
+	/** Replace an active emphasis, cancelling it entirely for a zero duration. */
+	function emphasize(element, property, keyframes, duration, curve = easing) {
 		if (!element || !canAnimate(element)) return;
-		effects.get(element)?.cancel();
+		const previous = effects.get(element);
+		const painted = previous && global.getComputedStyle(element)[property];
+		previous?.cancel();
+		if (!duration) return;
 		const final = global.getComputedStyle(element)[property];
 		/** Remove only the effect that finished. */
 		function settled() {
 			if (effects.get(element) === animation) effects.delete(element);
 		}
-		const animation = animate(element, [{ [property]: from }, { [property]: final }], { duration, easing }, settled);
+		const animation = animate(element, keyframes(final, painted ?? final), { duration, easing: curve }, settled);
 		effects.set(element, animation);
 	}
 
 	/** Reveal an updated region without moving or interpolating its contents. */
 	function fade(element) {
-		emphasize(element, 'opacity', .35, 180);
+		emphasize(element, 'opacity', final => [{ opacity: .35 }, { opacity: final }], 180);
 	}
 
-	/** Draw brief attention to a changed row or status with a themeable background. */
-	function highlight(element) {
-		emphasize(element, 'backgroundColor', 'var(--pair-motion-highlight, color-mix(in srgb, currentColor 14%, transparent))', 480);
+	/** Play one activation accent without delaying the button's native click or form action. */
+	function pressButton(button, options = {}) {
+		if (!button) return;
+		presses.get(button)?.cancel();
+		const duration = boundedOption(options.duration, 240, 0, 1000);
+		const strength = boundedOption(options.strength, 1, 0, 2);
+		if (!duration || !strength || button.disabled || !canAnimate(button)) return;
+		let frames;
+		if (options.effect === 'elastic') {
+			// Compress against the surface, stretch upwards and settle from the opposite pose.
+			frames = [{ scale: '1 1', translate: '0 0' },
+				{ scale: (1 + .1 * strength) + ' ' + (1 - .14 * strength), translate: '0 0', offset: .24 },
+				{ scale: (1 - .06 * strength) + ' ' + (1 + .09 * strength), translate: '0 ' + -5 * strength + 'px', offset: .58 },
+				{ scale: '1 1', translate: '0 0' }];
+		} else if (options.effect === 'flick') {
+			const sign = global.getComputedStyle(button).direction === 'rtl' ? -1 : 1;
+			frames = [{ translate: '0 0', rotate: '0deg' },
+				{ translate: -3 * strength * sign + 'px 0', rotate: -2 * strength * sign + 'deg', offset: .22 },
+				{ translate: 9 * strength * sign + 'px ' + -4 * strength + 'px', rotate: 3 * strength * sign + 'deg', offset: .54 },
+				{ translate: '0 0', rotate: '0deg' }];
+		} else if (options.effect === 'lift') {
+			frames = [{ translate: '0 0' }, { translate: '0 ' + -6 * strength + 'px', offset: .35 }, { translate: '0 0' }];
+		} else if (options.effect === 'tilt') {
+			frames = [{ rotate: '0deg' }, { rotate: -4 * strength + 'deg', offset: .28 },
+				{ rotate: 2 * strength + 'deg', offset: .65 }, { rotate: '0deg' }];
+		} else {
+			frames = [{ scale: 1 }, { scale: 1 - .075 * strength, offset: .28 },
+				{ scale: 1 + .025 * strength, offset: .68 }, { scale: 1 }];
+		}
+		/** Keep a superseding press registered when the prior animation settles. */
+		function settle() {
+			if (presses.get(button) === animation) presses.delete(button);
+		}
+		const animation = animate(button, frames, { duration, easing: motionCurve(options.easing), composite: 'add' }, settle);
+		presses.set(button, animation);
+	}
+
+	/** Paint a fading tint, a single pulse or a two-color transition on the card surface. */
+	function highlight(element, options = {}) {
+		const color = typeof options.color === 'string' && global.CSS?.supports('color', options.color)
+			? options.color : 'var(--pair-motion-highlight, color-mix(in srgb, currentColor 14%, transparent))';
+		/** Start pulses from the painted color so an interrupted pulse flows into its replacement. */
+		function frames(final, painted) {
+			const end = { backgroundColor: final };
+			if (options.mode !== 'pulse' && options.mode !== 'duotone') return [{ backgroundColor: color }, end];
+			const peak = boundedOption(options.peak, .35, .1, .8);
+			const stops = [{ backgroundColor: painted }, { backgroundColor: color, offset: peak }];
+			if (options.mode === 'duotone') {
+				const accent = typeof options.accent === 'string' && global.CSS?.supports('color', options.accent)
+					? options.accent : 'var(--pair-motion-accent, color-mix(in srgb, currentColor 22%, transparent))';
+				stops.push({ backgroundColor: accent, offset: (1 + peak) / 2 });
+			}
+			return [...stops, end];
+		}
+		emphasize(element, 'backgroundColor', frames, boundedOption(options.duration, 480, 0, 2000), motionCurve(options.easing));
+	}
+
+	/** Reveal graphemes, words or sentences on a punctuation-aware timeline. */
+	function writeText(element, options = {}) {
+		writing.get(element)?.();
+		const node = element?.firstChild;
+		const registry = global.CSS?.highlights;
+		if (node?.nodeType !== 3 || node.nextSibling || !node.length || node.length > 4096 ||
+			!registry || !global.Highlight || !global.Intl?.Segmenter || !global.requestAnimationFrame ||
+			!canAnimate(element) || element.contains(document.activeElement)) return;
+		const duration = boundedOption(options.duration, 800, 0, 4000) * durationFactor(element);
+		if (!duration) return;
+
+		const text = node.data;
+		const granularity = ['word', 'sentence'].includes(options.unit) ? options.unit : 'grapheme';
+		const segmenter = new global.Intl.Segmenter(undefined, { granularity });
+		const offsets = [0];
+		for (const segment of segmenter.segment(text)) {
+			if (segment.index && (granularity !== 'word' || segment.isWordLike)) offsets.push(segment.index);
+		}
+		// Weight the interval after punctuation while keeping the total duration fixed.
+		const pause = boundedOption(options.pauseWeight, 0, 0, 12);
+		const ticks = [0, 1];
+		for (let i = 1; i < offsets.length; i++) {
+			const punctuation = pause && /[.!?…,;:。！？、，；：][”’"'»)\]]*\s*$/u.test(text.slice(offsets[i - 1], offsets[i]));
+			ticks.push(ticks[i] + 1 + (punctuation ? pause : 0));
+		}
+		const range = document.createRange();
+		range.selectNodeContents(node);
+		const key = 'pair-motion-pending';
+		const mask = registry.get(key) ?? new global.Highlight();
+		mask.add(range);
+		registry.set(key, mask);
+		const start = global.performance.now();
+		let frame;
+		let index = 0;
+
+		/** Reveal this run's remaining text without disturbing other running paragraphs. */
+		function finish() {
+			global.cancelAnimationFrame(frame);
+			mask.delete(range);
+			if (!mask.size && registry.get(key) === mask) registry.delete(key);
+			writing.delete(element);
+			motion.removeEventListener?.('change', finish);
+			document.removeEventListener('visibilitychange', finish);
+			element.removeEventListener('focusin', finish);
+		}
+
+		/** Move only the paint boundary; the complete accessible text and line breaks stay intact. */
+		function draw(now) {
+			if (now - start >= duration || !element.isConnected || node.parentNode !== element || node.data !== text) {
+				finish();
+				return;
+			}
+			const tick = (now - start) / duration * ticks[ticks.length - 1];
+			while (index + 1 < offsets.length && ticks[index + 1] <= tick) index++;
+			if (range.startOffset !== offsets[index]) range.setStart(node, offsets[index]);
+			frame = global.requestAnimationFrame(draw);
+		}
+		writing.set(element, finish);
+		element.addEventListener('focusin', finish);
+		document.addEventListener('visibilitychange', finish);
+		motion.addEventListener?.('change', finish);
+		frame = global.requestAnimationFrame(draw);
+	}
+
+	/** Settle a writing effect before replacing its text or removing its container. */
+	function finishText(element) {
+		writing.get(element)?.();
 	}
 
 	/** Remove temporary geometry and restore the body's original interaction state. */
@@ -1026,8 +1152,38 @@
 			}
 		}
 
+		const spatial = ['center', 'edges', 'diagonal'].includes(options.sequence);
+		/** Measure once per visible batch and order cards by wavefront, preserving the DOM. */
+		function playSpatial(items) {
+			const centers = new Map();
+			let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+			for (const item of items) {
+				const rect = item.getBoundingClientRect();
+				if (!rect.width || !rect.height) continue;
+				left = Math.min(left, rect.left);
+				right = Math.max(right, rect.left + rect.width);
+				top = Math.min(top, rect.top);
+				bottom = Math.max(bottom, rect.top + rect.height);
+				centers.set(item, [rect.left + rect.width / 2, rect.top + rect.height / 2]);
+			}
+			const distances = new Map();
+			const width = right - left, height = bottom - top;
+			const focusX = left + width * boundedOption(options.focalX, .5, 0, 1);
+			const focusY = top + height * boundedOption(options.focalY, .5, 0, 1);
+			for (const [item, [x, y]] of centers) {
+				const inline = direction < 0 ? right - x : x - left;
+				const distance = options.sequence === 'diagonal' ? (inline / width + (y - top) / height) * 1000 : Math.hypot(x - focusX, y - focusY);
+				distances.set(item, Math.round(distance));
+			}
+			const rings = [...new Set(distances.values())].sort((a, b) => a - b);
+			if (options.sequence === 'edges') rings.reverse();
+			const order = new Map(rings.map((distance, index) => [distance, index]));
+			for (const item of items) play(item, order.get(distances.get(item)) ?? 0);
+		}
+
 		if (!inViewport) {
-			for (const [item, order] of pending) play(item, order);
+			if (spatial) playSpatial(items);
+			else for (const [item, order] of pending) play(item, order);
 			releaseWhenDone();
 			return finished;
 		}
@@ -1037,8 +1193,11 @@
 			if (!run.visible.size || (run.contents.size && !run.animations.size)) return;
 			const visible = [...run.visible];
 			run.visible.clear();
-			const first = visible.reduce((order, item) => Math.min(order, pending.get(item)), Infinity);
-			for (const item of visible) play(item, pending.get(item) - first);
+			if (spatial) playSpatial(visible);
+			else {
+				const first = visible.reduce((order, item) => Math.min(order, pending.get(item)), Infinity);
+				for (const item of visible) play(item, pending.get(item) - first);
+			}
 			releaseWhenDone();
 		}
 
@@ -1149,8 +1308,8 @@
 		confirmations.set(root, state);
 	}
 
-	/** Create an optional Chart.js 4 plugin that reveals the plotted series in place. */
-	function revealChart({ duration = 400, origin = 'start', after } = {}) {
+	/** Reveal Chart.js datasets with an edge wipe, an expanding iris or a diagonal curtain. */
+	function revealChart({ duration = 400, origin = 'start', focalX = .5, focalY = .5, easing = 'ease-out', after } = {}) {
 		const length = boundedOption(duration, 400, 0, 1000);
 		if (!length || motion.matches || document.hidden || typeof global.requestAnimationFrame !== 'function') return null;
 
@@ -1192,7 +1351,10 @@
 				function draw(now) {
 					start ??= now;
 					const elapsed = Math.min(1, (now - start) / time);
-					progress = motion.matches || document.hidden ? 1 : 1 - (1 - elapsed) ** 3;
+					if (motion.matches || document.hidden) progress = 1;
+					else if (easing === 'linear') progress = elapsed;
+					else if (easing === 'ease-in-out') progress = elapsed * elapsed * (3 - 2 * elapsed);
+					else progress = 1 - (1 - elapsed) ** 3;
 					chart.draw();
 					frame = progress < 1 ? global.requestAnimationFrame(draw) : undefined;
 				}
@@ -1227,7 +1389,28 @@
 				const visibleHeight = horizontal ? height : height * progress;
 				ctx.save();
 				ctx.beginPath();
-				ctx.rect(horizontal && fromEnd ? right - visibleWidth : left, !horizontal && fromEnd ? bottom - visibleHeight : top, visibleWidth, visibleHeight);
+				if (origin === 'iris' || origin === 'diagonal') {
+					// Confine the shaped mask to the plot even after it extends past the far corner.
+					ctx.rect(left, top, width, height);
+					ctx.clip();
+					ctx.beginPath();
+					if (origin === 'iris') {
+						const x = width * boundedOption(focalX, .5, 0, 1);
+						const y = height * boundedOption(focalY, .5, 0, 1);
+						const radius = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+						ctx.arc(left + x, top + y, radius * progress, 0, Math.PI * 2);
+					} else {
+						const x = fromEnd ? right : left;
+						ctx.moveTo(x, top);
+						ctx.lineTo(x + (fromEnd ? -1 : 1) * 2 * width * progress, top);
+						ctx.lineTo(x, top + 2 * height * progress);
+						ctx.closePath();
+					}
+				} else {
+					let x = horizontal && fromEnd ? right - visibleWidth : left;
+					if (origin === 'center') x = left + (width - visibleWidth) / 2;
+					ctx.rect(x, !horizontal && fromEnd ? bottom - visibleHeight : top, visibleWidth, visibleHeight);
+				}
 				ctx.clip();
 				clipped = true;
 			},
@@ -1371,6 +1554,8 @@
 
 	motion.addEventListener?.('change', reduce);
 	const api = {
+		button: { press: pressButton },
+		text: { write: writeText, finish: finishText },
 		counter: { capture: captureCounter, set: setCounter, enter: enterCounter },
 		selection: { mount: mountSelection, sync: syncSelection, unmount: unmountSelection },
 		progress: { capture: captureProgress, set: setProgress },

@@ -318,6 +318,151 @@ test('feedback effects are interruptible and leave reduced-motion elements alone
 	assert.equal(runs.length, 2);
 });
 
+test('button presses compose with existing transforms and settle on repeat or reduced motion', async () => {
+	const { api, element, runs, preference } = fixture();
+	const button = element();
+	button.tempo = 2;
+	api.button.press(button, { strength: 2, duration: 350, easing: 'linear' });
+	assert.equal(runs[0].frames[1].scale, .85);
+	assert.equal(runs[0].options.duration, 700);
+	assert.equal(runs[0].options.composite, 'add');
+	assert.equal(runs[0].options.easing, 'linear');
+	api.button.press(button, { effect: 'lift', strength: 9 });
+	assert.equal(runs[0].cancelled, true);
+	assert.equal(runs[1].frames[1].translate, '0 -12px');
+	await Promise.resolve();
+	api.button.press(button, { effect: 'tilt' });
+	assert.equal(runs[1].cancelled, true);
+	assert.equal(runs[2].frames[1].rotate, '-4deg');
+	preference.matches = true;
+	preference.dispatchEvent(new Event('change'));
+	assert.equal(runs[2].cancelled, true);
+	api.button.press(button);
+	preference.matches = false;
+	api.button.press(button, { duration: 0 });
+	api.button.press(button, { strength: 0 });
+	button.disabled = true;
+	api.button.press(button);
+	assert.equal(runs.length, 3);
+});
+
+test('elastic and flick combine multiple properties and mirror the arc in RTL', () => {
+	const { api, element, runs } = fixture();
+	const button = element();
+	api.button.press(button, { effect: 'elastic', strength: 1 });
+	assert.equal(runs[0].frames[1].scale, '1.1 0.86');
+	assert.equal(runs[0].frames[2].translate, '0 -5px');
+	assert.equal(runs[0].frames[3].scale, '1 1');
+	for (const [direction, expected] of [['ltr', '9px -4px'], ['rtl', '-9px -4px']]) {
+		button.direction = direction;
+		api.button.press(button, { effect: 'flick' });
+		const frames = runs.at(-1).frames;
+		assert.equal(frames[2].translate, expected);
+		assert.equal(frames[3].rotate, '0deg');
+	}
+});
+
+test('card tint honors the chosen color, tempo and immediate completion', () => {
+	const { api, element, runs } = fixture();
+	const card = element();
+	card.tempo = 2;
+	api.effect.highlight(card, { color: '#dcefeb', duration: 350, easing: 'linear' });
+	assert.equal(runs[0].frames[0].backgroundColor, '#dcefeb');
+	assert.equal(runs[0].frames[1].backgroundColor, 'transparent');
+	assert.equal(runs[0].options.duration, 700);
+	assert.equal(runs[0].options.easing, 'linear');
+	api.effect.highlight(card, { duration: 0 });
+	assert.equal(runs[0].cancelled, true);
+	assert.equal(runs.length, 1);
+});
+
+test('pulse and duotone return to the theme and share cancellation', () => {
+	const { api, element, runs } = fixture();
+	const card = element();
+	api.effect.highlight(card, { mode: 'pulse', color: 'teal', peak: 2 });
+	assert.deepEqual(Array.from(runs[0].frames, frame => frame.backgroundColor), ['transparent', 'teal', 'transparent']);
+	assert.equal(runs[0].frames[1].offset, .8);
+	api.effect.highlight(card, { mode: 'duotone', color: 'red', accent: 'blue', peak: .2 });
+	assert.equal(runs[0].cancelled, true);
+	assert.deepEqual(Array.from(runs[1].frames, frame => frame.backgroundColor), ['transparent', 'red', 'blue', 'transparent']);
+	assert.equal(runs[1].frames[2].offset, .6);
+});
+
+test('writing shares a paint mask while preserving whole graphemes and independent runs', () => {
+	const { api, element, window, document, preference } = fixture();
+	const events = new EventTarget();
+	document.addEventListener = events.addEventListener.bind(events);
+	document.removeEventListener = events.removeEventListener.bind(events);
+	document.createRange = () => ({
+		startOffset: 0,
+		selectNodeContents(node) { this.node = node; },
+		setStart(node, offset) { assert.equal(node, this.node); this.startOffset = offset; },
+	});
+	window.CSS.highlights = new Map();
+	window.Highlight = Set;
+	window.Intl = Intl;
+	window.performance = { now: () => 0 };
+	let id = 0;
+	const frames = new Map();
+	window.requestAnimationFrame = callback => { frames.set(++id, callback); return id; };
+	window.cancelAnimationFrame = frame => frames.delete(frame);
+	/** Advance each scheduled paragraph exactly once. */
+	function advance(time) {
+		for (const [frame, draw] of [...frames]) {
+			frames.delete(frame);
+			draw(time);
+		}
+	}
+	/** Attach a plain text node to a simulated rendered paragraph. */
+	function paragraph(data) {
+		const p = element();
+		p.isConnected = true;
+		p.firstChild = { nodeType: 3, data, length: data.length, parentNode: p };
+		return p;
+	}
+	const first = paragraph('e\u0301👩‍🚀!');
+	const second = paragraph('One, two.');
+	api.text.write(first, { duration: 300 });
+	api.text.write(second, { duration: 300, unit: 'word' });
+	const mask = window.CSS.highlights.get('pair-motion-pending');
+	const [letters, words] = mask;
+	advance(150);
+	assert.equal(letters.startOffset, 2);
+	assert.equal(words.startOffset, 5);
+	advance(210);
+	assert.equal(letters.startOffset, 7);
+	api.text.write(first, { duration: 300 });
+	assert.equal(mask.has(letters), false);
+	api.text.finish(second);
+	assert.equal(mask.size, 1);
+	first.dispatchEvent(new Event('focusin'));
+	assert.equal(mask.size, 0);
+	assert.equal(window.CSS.highlights.size, 0);
+	assert.equal(frames.size, 0);
+	const prose = paragraph('Ready. Next stop. Home.');
+	api.text.write(prose, { duration: 300, unit: 'sentence', pauseWeight: 3 });
+	const [sentences] = window.CSS.highlights.get('pair-motion-pending');
+	advance(50);
+	assert.equal(sentences.startOffset, 7);
+	advance(150);
+	assert.equal(sentences.startOffset, 7);
+	advance(175);
+	assert.equal(sentences.startOffset, 18);
+	advance(300);
+	assert.equal(window.CSS.highlights.size, 0);
+	api.text.write(first);
+	first.firstChild.data = 'Replacement';
+	advance(100);
+	assert.equal(frames.size, 0);
+	api.text.write(second);
+	preference.matches = true;
+	preference.dispatchEvent(new Event('change'));
+	api.text.write(second);
+	assert.equal(frames.size, 0);
+	assert.equal(window.CSS.highlights.size, 0);
+	assert.equal(second.firstChild.data, 'One, two.');
+});
+
 test('disclosure reverses from the visible height and releases the final geometry', async () => {
 	const { api, element, runs, document } = fixture();
 	const root = element();
@@ -469,6 +614,32 @@ test('lift entrances combine a restrained scale, rise and fade without overridin
 	api.page.cancel(root);
 	assert.equal(await entrance, false);
 	assert.equal(await ready, false);
+});
+
+test('center composition groups equally distant cards without using markup steps', () => {
+	const { api, element, runs } = fixture();
+	const { root, blocks } = composition(element, ['0', '0', '0', '0', '0', '0']);
+	for (const [index, block] of blocks.entries()) {
+		block.x = Math.floor(index / 2) * 110;
+		block.y = index % 2 * 50;
+	}
+	api.page.enter(root, { sequence: 'center', stagger: 80 });
+	assert.deepEqual(runs.map(run => run.options.delay), [80, 80, 0, 0, 80, 80]);
+});
+
+test('spatial sequences reverse rings, shift the focus and mirror diagonal order in RTL', () => {
+	const { api, element, runs } = fixture();
+	const { root, blocks } = composition(element, ['', '', '']);
+	for (const [i, card] of blocks.entries()) card.x = i * 100;
+	root.direction = 'rtl';
+	for (const [options, expected] of [
+		[{ sequence: 'edges' }, [0, 40, 0]],
+		[{ sequence: 'center', focalX: -10 }, [0, 40, 80]],
+		[{ sequence: 'diagonal' }, [80, 40, 0]],
+	]) {
+		api.page.enter(root, options);
+		assert.deepEqual(runs.slice(-3).map(run => run.options.delay), expected);
+	}
 });
 
 /** Model the visible objects inside one card without changing the card layout. */
@@ -864,6 +1035,49 @@ test('chart reveal clips only the plotted area and settles with reduced motion o
 	assert.equal(frames.size, 0);
 });
 
+
+test('chart center opens symmetrically on a plot with offset axes', () => {
+	const { api, element, window } = fixture();
+	let drawFrame;
+	window.requestAnimationFrame = callback => { drawFrame = callback; return 1; };
+	const rectangles = [];
+	const plugin = api.chart.reveal({ origin: 'center', duration: 400 });
+	const chart = {
+		canvas: element(),
+		chartArea: { left: 12, right: 92, top: 4, bottom: 24, width: 80, height: 20 },
+		ctx: { save() {}, restore() {}, beginPath() {}, rect(...rect) { rectangles.push(rect); }, clip() {} },
+		draw() { plugin.beforeDatasetsDraw(this); plugin.afterDatasetsDraw(this); },
+	};
+	chart.canvas.direction = 'rtl';
+	plugin.afterInit(chart);
+	drawFrame(0);
+	drawFrame(200);
+	drawFrame(400);
+	assert.deepEqual(rectangles, [[52, 4, 0, 20], [17, 4, 70, 20]]);
+});
+
+test('iris and diagonal clip within the plot using the chosen focal point and curve', () => {
+	const { api, element, window } = fixture();
+	let frame;
+	window.requestAnimationFrame = cb => { frame = cb; return 1; };
+	const paths = [];
+	const ctx = { save() {}, restore() {}, beginPath() {}, closePath() {}, clip() {},
+		rect(...args) { paths.push(args); }, arc(...args) { paths.push(args.slice(0, 3)); },
+		moveTo(...args) { paths.push(args); }, lineTo(...args) { paths.push(args); } };
+	const canvas = element();
+	canvas.direction = 'rtl';
+	for (const origin of ['iris', 'diagonal']) {
+		const plugin = api.chart.reveal({ origin, easing: 'linear', duration: 400, focalX: 1, focalY: 0 });
+		const chart = { canvas, ctx, chartArea: { left: 8, top: 5, width: 60, height: 80, right: 68, bottom: 85 },
+			draw() { plugin.beforeDatasetsDraw(this); plugin.afterDraw(this); } };
+		plugin.afterInit(chart);
+		frame(0);
+		paths.length = 0;
+		frame(100);
+		const mask = origin === 'iris' ? [[68, 5, 25]] : [[68, 5], [38, 5], [68, 45]];
+		assert.deepEqual(paths, [[8, 5, 60, 80], ...mask]);
+	}
+});
 
 test('chart cascades clip the series while waiting and ignore late completions after disposal', async () => {
 	const { api, element, window } = fixture();

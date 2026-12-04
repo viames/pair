@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>PairMotion card appearance test</title>
+<link rel="stylesheet" href="../../assets/pair-motion.css">
+<main style="--pair-motion-appear-duration: 400ms; --pair-motion-duration-factor: 2"></main>
+<output>Running</output>
+<script>
+	/** Check real CSS transitions synchronously at each rendering boundary. */
+	function checkAppearance() {
+		const root = document.querySelector('main');
+		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const presets = { fade: 'opacity', rise: 'opacity,translate', zoom: 'opacity,scale', glide: 'opacity,translate', tilt: 'opacity,rotate,scale' };
+		for (const [preset, properties] of Object.entries(presets)) {
+			const card = document.createElement('article');
+			const button = document.createElement('button');
+			button.textContent = 'Open';
+			card.append(button);
+			card.dataset.pairMotionAppear = preset;
+			root.append(card);
+
+			/** Reading the animations flushes style without waiting for a timer or a paint. */
+			function checkEntrance() {
+				const animations = card.getAnimations();
+				const names = animations.map(animation => animation.transitionProperty).sort().join(',');
+				if (names !== (reduced ? '' : properties)) throw Error(preset + ': unexpected transitions ' + names);
+				if (animations.some(animation => animation.effect.getTiming().duration !== 800)) throw Error('Inherited tempo');
+			}
+
+			checkEntrance();
+			button.focus();
+			if (card.getAnimations().length || getComputedStyle(card).opacity !== '1') throw Error('Focused card');
+			button.blur();
+			if (card.getAnimations().length) throw Error('Entrance replayed on blur');
+			card.hidden = true;
+			if (card.getClientRects().length) throw Error('Hidden card');
+			card.hidden = false;
+			checkEntrance();
+			card.remove();
+		}
+	}
+	try {
+		checkAppearance();
+		document.querySelector('output').textContent = 'Passed';
+	} catch (error) {
+		document.querySelector('output').textContent = error.message;
+		throw error;
+	}
+</script>
+</html>

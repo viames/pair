@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="it">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>PairMotion · Controlli interattivi</title>
+	<link rel="stylesheet" href="../../assets/pair-motion.css?v=composed-controls">
+	<script defer src="../../assets/PairMotion.js?v=composed-controls"></script>
+	<script defer src="pair-motion-controls.js?v=composed-controls"></script>
+	<style>
+		:root { color-scheme: light; font: 1rem/1.45 system-ui,sans-serif; color: #192e34; background: #f3f5f2; --accent: #006858; --muted: #53666a; }
+		* { box-sizing: border-box; }
+		body { margin: 0; }
+		main { max-width: 68rem; margin: auto; padding: clamp(1rem,4vw,3rem); }
+		nav { display: flex; flex-wrap: wrap; gap: 1.15rem; }
+		a { color: var(--accent); text-underline-offset: .23em; }
+		h1 { font-size: clamp(2rem,5vw,3.75rem); line-height: 1.05; letter-spacing: -.055em; margin: 2rem 0 1.35rem; }
+		fieldset { padding: 0; border: 0; margin: 0; min-inline-size: 0; }
+		.families { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; }
+		.families label { padding: .6rem 1rem; border: 1px solid #c4cfca; border-radius: 2rem; cursor: pointer; position: relative; }
+		.families label:has(:checked) { color: white; background: #203c3b; border-color: #203c3b; }
+		.families label:focus-within { outline: 3px solid #388b85; outline-offset: 2px; }
+		.sr, .families input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+		.lab { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(16rem,1fr); background: white; border: 1px solid #b9cbc4; border-radius: 1rem; overflow: clip; }
+		.stage { min-height: 21rem; padding: 1.3rem; display: grid; place-items: center; background-color: #deebe4; background-image: radial-gradient(#b3c9bc 1px,transparent 1px); background-size: 18px 18px; }
+		.sample { width: min(100%,21rem); display: grid; justify-items: center; gap: 1rem; }
+		.sample[data-family="notification"] { grid-template-rows: auto minmax(5rem,auto); align-items: center; }
+		.panel { padding: 1.5rem; display: grid; gap: 1.25rem; align-content: center; }
+		.panel label { display: grid; gap: .4rem; font-size: .9rem; font-weight: 620; }
+		.row { display: flex; justify-content: space-between; gap: .5rem; }
+		output { font-variant-numeric: tabular-nums; color: var(--accent); }
+		select, button, input { font: inherit; accent-color: var(--accent); }
+		select, button { border-radius: .55rem; border: 1px solid #a8bbb4; padding: .55rem .85rem; min-height: 2.75rem; }
+		select { background: white; color: inherit; }
+		button { background: white; color: inherit; font-weight: 620; cursor: pointer; }
+		.primary { background: #124c44; color: white; border-color: #124c44; padding-inline: 1.35rem; }
+		button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #32827a; outline-offset: 3px; }
+		.sample > [data-pair-motion-switch], .notice { background: white; border: 1px solid #b9cbc4; border-radius: .85rem; padding: 1rem; }
+		.notice { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+		.notice strong, .notice small { display: block; }
+		small, .feedback { color: var(--muted); }
+		.feedback { min-block-size: 1.5em; font-size: .9rem; }
+		dialog { padding: 1.5rem; width: min(25rem,90vw); color: #192e34; background: white; border: 1px solid #9bb4aa; border-radius: 1rem; box-shadow: 0 16px 64px #102c2738; }
+		dialog h2 { margin: 0; } dialog::backdrop { background: #142c2a78; }
+		details { padding: 1rem 0; } summary { cursor: pointer; font-weight: 620; }
+		pre { padding: 1rem; background: #203735; color: #ecf8ef; border-radius: .7rem; overflow-x: auto; font-size: .87rem; }
+		[hidden] { display: none !important; }
+		@media(max-width: 640px) { .lab { grid-template-columns: 1fr; } .stage { min-height: 13rem; } .families label { padding-inline: .75rem; } }
+	</style>
+</head>
+<body>
+<main>
+	<nav aria-label="Esempi PairMotion"><a href="pair-motion.html">Componenti PairMotion</a><a href="pair-motion-dashboard.html">Dashboard</a><a href="pair-motion-sequences.html">Sequenze animate</a></nav>
+	<h1>Controlli interattivi</h1>
+	<fieldset class="families" id="families"><legend class="sr">Componente da provare</legend>
+		<label><input type="radio" name="family" value="button" checked>Pulsanti</label>
+		<label><input type="radio" name="family" value="switch">Switch</label>
+		<label><input type="radio" name="family" value="dialog">Dialog</label>
+		<label><input type="radio" name="family" value="notification">Notifiche</label>
+	</fieldset>
+	<div class="lab">
+		<div class="stage">
+			<div class="sample" data-family="button">
+				<button class="primary" id="press" type="button">Salva preferenze</button>
+				<span class="feedback" id="saved" role="status"></span>
+			</div>
+			<div class="sample" data-family="switch" hidden>
+				<label id="switch-label" data-pair-motion-switch="slide"><input type="checkbox" role="switch"><span data-pair-motion-track aria-hidden="true"></span>Aggiornamenti in tempo reale</label>
+			</div>
+			<div class="sample" data-family="dialog" hidden>
+				<button id="open-dialog" class="primary" type="button">Apri riepilogo</button>
+				<dialog id="dialog" data-pair-motion-dialog="lift" aria-labelledby="dialog-title">
+					<h2 id="dialog-title">Riepilogo ordine</h2><p>Due articoli pronti per il ritiro.</p>
+					<form method="dialog"><button class="primary" autofocus>Chiudi</button></form>
+				</dialog>
+			</div>
+			<div class="sample" data-family="notification" hidden>
+				<button id="show-notice" class="primary" type="button">Mostra notifica</button>
+				<div id="notice" class="notice" data-pair-motion-notification="slide" hidden inert>
+					<div><strong>Esportazione completata</strong><small>Il report è pronto.</small></div>
+					<button type="button" id="dismiss">Chiudi</button>
+				</div>
+				<span class="sr" role="status" id="announcement"></span>
+			</div>
+		</div>
+		<div class="panel">
+			<label>Variante<select id="variant"></select></label>
+			<label><span class="row"><span id="duration-label">Durata</span><output for="duration" id="duration-value"></output></span><input id="duration" aria-labelledby="duration-label" type="range" min="0" max="1000" step="10"></label>
+			<label><span class="row"><span id="amount-label"></span><output for="amount" id="amount-value"></output></span><input id="amount" type="range" aria-labelledby="amount-label"></label>
+			<label id="curve-label">Curva<select id="curve"><option value="ease-out">Uscita morbida</option><option value="ease-in-out">Entrata e uscita morbide</option><option value="linear">Lineare</option></select></label>
+		</div>
+	</div>
+	<details><summary>Codice della configurazione</summary><pre><code id="code"></code></pre></details>
+	<noscript>Attiva JavaScript per usare i controlli della demo.</noscript>
+</main>
+</body>
+</html>

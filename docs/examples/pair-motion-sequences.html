@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="it">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>PairMotion · Sequenze animate</title>
+	<link rel="stylesheet" href="../../assets/pair-motion.css?v=composed-controls">
+	<script defer src="../../assets/PairMotion.js?v=composed-controls"></script>
+	<script defer src="pair-motion-sequences.js"></script>
+	<style>
+		:root { color-scheme:light; font: 1rem/1.5 system-ui,sans-serif; color:#222c32; background:#f7f6f1; --ink:#202e34; --orange:#c45b37; --line:#d4d5cc; }
+		* {box-sizing:border-box} body {margin:0} main {max-width:68rem;margin:auto;padding:clamp(1rem,4vw,3.5rem)}
+		nav,.bar,.head,.actions,.row {display:flex;align-items:center;gap:.7rem;flex-wrap:wrap} nav a {color:#345951;text-underline-offset:.2em}
+		h1 {font-size:clamp(2.5rem,7vw,5rem);line-height:1;letter-spacing:-.065em;margin:2rem 0 1.4rem}
+		h2 {font-size:clamp(1.65rem,4vw,2.5rem);line-height:1.1;letter-spacing:-.04em;margin:0} h3,p {margin:0} h3 {font-size:1.18rem}
+		.bar {justify-content:space-between;gap:1rem;margin-bottom:1.2rem} .views {display:flex;gap:.3rem;flex-wrap:wrap}
+		.views a {border:1px solid var(--line);padding:.5rem .85rem;border-radius:2rem;text-decoration:none;color:var(--ink);background:white}
+		.views a[aria-current] {background:var(--ink);color:white;border-color:var(--ink)}
+		button,select {font:inherit;min-height:2.65rem;padding:.45rem .8rem;border:1px solid #9fada7;border-radius:.5rem;background:white;color:var(--ink)}
+		button,summary {cursor:pointer} button.primary {background:var(--ink);color:white;border-color:var(--ink)}
+		:focus-visible {outline:3px solid #ba5635;outline-offset:3px}
+		.scene {border:1px solid var(--line);border-radius:1rem;overflow:clip;background:white}
+		.head {justify-content:space-between;padding:clamp(1rem,3vw,2rem);border-bottom:1px solid var(--line)}
+		.stage {padding:clamp(1rem,4vw,3rem);display:grid;align-content:center;min-height:22rem}
+		.paper {background:#eae2d2}.document {width:min(100%,32rem);margin:auto;background:#fffdf7;padding:clamp(1.2rem,3vw,2rem);border-top:4px solid var(--orange);box-shadow:0 8px 22px #49381a14}
+		.meta {display:flex;align-items:center;justify-content:space-between;gap:.7rem;color:#54615d;font-size:.88rem}.document h3 {font-family:Georgia,serif;font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.15;margin:1.1rem 0 .5rem}
+		.receipt {border-top:1px solid var(--line);margin-top:1.25rem;padding-top:.75rem;min-block-size:3.2em}.receipt strong {display:inline-block;color:#246353}
+		.queue {background:#e4eeea}.queue ol {width:min(100%,36rem);margin:auto;padding:0;list-style:none;display:grid;gap:.55rem}
+		.queue li {background:#fff;border:1px solid #c3d3ca;border-radius:.6rem;padding:.65rem 1rem;display:flex;align-items:center;gap:1rem}
+		.rank {font-variant-numeric:tabular-nums;color:#487064;min-inline-size:2ch}.queue small {margin-inline-start:auto;color:#495959}
+		.report {background:#e7edf2}.sheet {width:min(100%,38rem);margin:auto;background:white;border:1px solid #c5d2dd;border-radius:.7rem;padding:1.3rem}
+		.total {font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.04em;font-weight:700}.bars {display:grid;gap:.55rem;margin:1rem 0}
+		.bar-row {display:grid;grid-template-columns:5.5rem 1fr 3ch;align-items:center;gap:.7rem;font-variant-numeric:tabular-nums}
+		[data-pair-motion-progress] {--pair-motion-progress-fill:#356e8b;--pair-motion-progress-height:.65rem}
+		@media(prefers-reduced-motion:no-preference) { .bars .pair-motion-progress-fill {transition-delay:calc(var(--delay,0ms) * var(--pair-motion-duration-factor,1))} }
+		.actions {padding:1rem clamp(1rem,3vw,2rem);min-height:4.6rem}
+		dialog {width:min(26rem,90vw);padding:1.5rem;border:1px solid var(--line);border-radius:1rem;color:var(--ink)} dialog h2 {font-size:1.65rem} dialog p {margin:.8rem 0 1.2rem} dialog::backdrop {background:#14242585}
+		[hidden] {display:none!important} @media(max-width:38rem){.stage{min-height:19rem}.head,.bar{align-items:flex-start}.head{flex-direction:column}}
+	</style>
+</head>
+<body><main>
+	<nav aria-label="Esempi PairMotion"><a href="pair-motion-controls.html">Controlli interattivi</a><a href="pair-motion.html">Componenti</a><a href="pair-motion-dashboard.html">Dashboard</a></nav>
+	<h1>Sequenze animate</h1>
+	<div class="bar"><nav class="views" aria-label="Scena"><a href="#salvataggio">Salvataggio</a><a href="#priorita">Priorità</a><a href="#report">Report</a></nav>
+		<label>Riproduzione <select id="speed"><option value=".65">Veloce</option><option value="1" selected>Normale</option><option value="2.4">Al rallentatore</option></select></label>
+	</div>
+	<section class="scene" id="salvataggio" data-pair-motion-page>
+		<header class="head"><h2>Salva la distinta</h2></header>
+		<div class="stage paper"><article class="document" data-pair-motion-enter><div class="meta"><span>Distinta di ritiro</span><span>Rev. <span id="revision" data-pair-motion-counter><span data-pair-motion-value>01</span></span></span></div>
+			<h3>Spedizione a Roma</h3><p>Due colli · Ritiro in magazzino</p>
+			<div class="receipt" role="status"><strong id="save-notice" data-pair-motion-notification="fan" hidden>Revisione salvata</strong></div>
+		</article></div>
+		<div class="actions"><button class="primary" id="review" type="button">Rivedi e salva</button></div>
+		<dialog id="save-dialog" data-pair-motion-dialog="iris" aria-labelledby="save-title"><h2 id="save-title">Salva una revisione</h2><p>Conferma i due colli nella distinta di ritiro.</p>
+			<form method="dialog" class="row"><button value="cancel" autofocus>Annulla</button><button value="save" class="primary">Salva revisione</button></form>
+		</dialog>
+	</section>
+	<section class="scene" id="priorita" data-pair-motion-page>
+		<header class="head"><h2>Coda di preparazione</h2><label data-pair-motion-switch="liquid"><input id="sort" type="checkbox" role="switch"><span aria-hidden="true" data-pair-motion-track></span>Prima le urgenze</label></header>
+		<div class="stage queue"><ol id="jobs" aria-label="Ordine di lavorazione">
+			<li data-pair-motion-key="48" data-priority="3" data-pair-motion-enter><span class="rank">01</span><strong>Roma</strong><small>Ordinaria</small></li>
+			<li data-pair-motion-key="49" data-priority="1" data-pair-motion-enter><span class="rank">02</span><strong>Torino</strong><small>Urgente</small></li>
+			<li data-pair-motion-key="50" data-priority="4" data-pair-motion-enter><span class="rank">03</span><strong>Parma</strong><small>Ordinaria</small></li>
+			<li data-pair-motion-key="51" data-priority="2" data-pair-motion-enter><span class="rank">04</span><strong>Bari</strong><small>Alta priorità</small></li>
+		</ol></div><div class="actions" role="status" id="queue-status">In ordine di arrivo.</div>
+	</section>
+	<section class="scene" id="report" data-pair-motion-page>
+		<header class="head"><h2>Consegne regionali</h2><label>Periodo <select id="period"><option>Ottobre</option><option>Novembre</option><option>Dicembre</option></select></label></header>
+		<div class="stage report"><div class="sheet" data-pair-motion-enter><p>Consegne completate</p>
+			<div class="total" id="volume" data-pair-motion-counter><span data-pair-motion-value>142</span></div>
+			<div class="bars">
+				<div class="bar-row"><span>Nord</span><div data-pair-motion-progress><progress aria-label="Nord" value="68" max="100"></progress></div><span>68</span></div>
+				<div class="bar-row" style="--delay:70ms"><span>Centro</span><div data-pair-motion-progress><progress aria-label="Centro" value="42" max="100"></progress></div><span>42</span></div>
+				<div class="bar-row" style="--delay:140ms"><span>Sud</span><div data-pair-motion-progress><progress aria-label="Sud" value="32" max="100"></progress></div><span>32</span></div>
+			</div><p id="reading" role="status">Il Nord guida le consegne.</p>
+		</div></div>
+	</section>
+	<noscript>Attiva JavaScript per interagire con le sequenze.</noscript>
+</main></body></html>

@@ -5,11 +5,11 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="description" content="Try PairMotion's rolling counters, sliding selection and transition effects in an operations interface.">
 	<title>PairMotion examples</title>
-	<link rel="stylesheet" href="../../assets/pair-motion.css?v=counter-alignment">
+	<link rel="stylesheet" href="../../assets/pair-motion.css?v=spatial-variants">
 	<script src="../../assets/PairMotionBoot.js"></script>
-	<script src="../../assets/PairMotion.js?v=counter-alignment" defer></script>
+	<script src="../../assets/PairMotion.js?v=spatial-variants" defer></script>
 	<script src="pair-motion-tempo.js?v=staged-composition" defer></script>
-	<script src="pair-motion-examples.js?v=scroll-layout" defer></script>
+	<script src="pair-motion-examples.js?v=spatial-variants" defer></script>
 	<style>
 		:root {
 			color-scheme: light dark;
@@ -72,9 +72,12 @@
 			scrollbar-gutter: stable;
 		}
 		#entrance > div { background: var(--card); border: 1px solid var(--line); border-radius: .4rem; padding: .4rem .6rem; }
+		#entrance:not(.viewport) { block-size: auto; }
 		#entrance.viewport > div { grid-column: 1 / -1; inline-size: calc((100% - var(--box-gap)) / 2); justify-self: center; }
 		#entrance strong { display: block; font-size: .9rem; }
 		#entrance span { color: var(--muted); font-size: .825rem; }
+		#delivery-cards { display: grid; gap: .5rem; }
+		#delivery-cards article { padding: .6rem .8rem; background: var(--card); border: 1px solid var(--line); border-radius: .4rem; }
 		.metric { margin: 0; font-size: clamp(2.4rem, 7vw, 3.25rem); font-weight: 720; line-height: 1.2; }
 		.metric small { color: var(--muted); font-size: .95rem; font-weight: 500; }
 		#counter, #progress-value { --pair-motion-counter-min-width: 3ch; }
@@ -106,6 +109,8 @@
 		<header>
 			<nav aria-label="PairMotion resources">
 				<a href="pair-motion-dashboard.html">Operations dashboard with cascaded animation</a>
+				<a href="pair-motion-controls.html" lang="it">Controlli interattivi</a>
+			<a href="pair-motion-sequences.html" lang="it">Sequenze animate</a>
 				<a href="https://github.com/viames/pair/wiki/PairMotion.js">API guide</a>
 				<a href="https://github.com/viames/pair/tree/main/docs/examples">Source on GitHub</a>
 			</nav>
@@ -129,10 +134,45 @@
 					<div data-pair-motion-enter="1" data-pair-motion-key="production"><strong>Production</strong><span>18 today</span></div>
 					<div data-pair-motion-enter="1" data-pair-motion-key="tasks"><strong>Open tasks</strong><span>3 remaining</span></div>
 					<div data-pair-motion-enter="2" data-pair-motion-key="goal"><strong>Goal</strong><span>84 of 100</span></div>
+					<div data-pair-motion-enter="3" data-pair-motion-key="packed"><strong>Packed</strong><span>6 parcels</span></div>
+					<div data-pair-motion-enter="3" data-pair-motion-key="pickup"><strong>Pickup</strong><span>At 16:00</span></div>
 				</div>
 				<div class="controls" data-pair-motion-content-enter data-demo-controls inert>
+					<label>Sequence <select id="grid-sequence"><option value="markup">Markup order</option><option value="center">Center out</option><option value="edges">Edges inward</option><option value="diagonal">Diagonal wave</option></select></label>
+					<label>Spacing <select id="grid-stagger"><option value="40">40 ms</option><option value="80" selected>80 ms</option><option value="140">140 ms</option></select></label>
+					<label id="grid-focus-label" hidden>Wave focus <select id="grid-focus"><option value="0.5">Center</option><option value="0">Top left</option><option value="1">Bottom right</option></select></label>
 					<button type="button" id="replay-entrance">Replay preview</button>
 					<button type="button" id="scroll-entrance" aria-pressed="false">Reveal on scroll</button>
+				</div>
+			</section>
+
+			<section data-pair-motion-enter>
+				<h2 data-pair-motion-content-enter>Card appearance</h2>
+				<div id="delivery-cards" class="stage" aria-live="polite">
+					<article><strong>Order received</strong><br>Warehouse · 09:15</article>
+				</div>
+				<template id="delivery-card">
+					<article><strong>Out for delivery</strong><br>Courier · 10:40</article>
+				</template>
+				<div class="controls" data-demo-controls inert>
+					<label>Entrance <select id="appearance"><option value="rise">Rise</option><option value="fade">Fade</option><option value="zoom">Zoom</option><option value="glide">Glide</option><option value="tilt">Tilt</option></select></label>
+					<button id="toggle-delivery" type="button" aria-controls="delivery-cards">Add delivery card</button>
+					<label>Tint <select id="card-tint"><option value="var(--tint)">Teal</option><option value="light-dark(#ffdda3, #674516)">Amber</option><option value="light-dark(#e7d6fa, #513566)">Violet</option></select></label>
+					<label>Color transition <select id="tint-mode"><option value="fade">Fade</option><option value="pulse">Pulse</option><option value="duotone" selected>Duotone</option></select></label>
+					<label id="accent-label">Second tint <select id="tint-accent"><option value="light-dark(#ccdffa, #263d5a)">Blue</option><option value="light-dark(#ffd8cb, #673c32)">Coral</option><option value="light-dark(#def2bb, #3a5030)">Lime</option></select></label>
+					<button id="tint-delivery" type="button">Highlight latest card</button>
+				</div>
+			</section>
+
+			<section data-pair-motion-enter>
+				<h2 data-pair-motion-content-enter>Progressive writing</h2>
+				<p class="stage" id="dispatch-update">Your parcel is on its way. The courier will arrive before noon.</p>
+				<div class="controls" data-demo-controls inert>
+					<label>Reveal by <select id="writing-unit"><option value="grapheme">Character</option><option value="word">Word</option><option value="sentence">Sentence</option></select></label>
+					<label>Punctuation pause <select id="writing-pause"><option value="0">None</option><option value="3" selected>Short</option><option value="8">Long</option></select></label>
+					<label>Duration <select id="writing-duration"><option value="700">700 ms</option><option value="1400" selected>1.4 s</option><option value="3000">3 s</option></select></label>
+					<button type="button" id="write-update">Replay message</button>
+					<button type="button" id="finish-update">Show full text</button>
 				</div>
 			</section>
 
