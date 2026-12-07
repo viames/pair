@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+	<title>Neighbourhood Bakery · PairMotion</title>
+	<link rel="stylesheet" href="../../assets/pair-motion.css">
+	<script defer src="../../assets/PairMotion.js"></script>
+	<script defer src="pair-motion-delivery.js"></script>
+	<style>
+		* { box-sizing: border-box; }
+		:root { font: 100%/1.45 system-ui, sans-serif; color: #31281f; background: #ece8df; accent-color: #964026; }
+		body { margin: 0; }
+		main { max-width: 31rem; margin: 0 auto; background: #fffaf1; padding: 1rem clamp(1rem,5vw,1.8rem) 1.5rem; min-height: 100svh; }
+		a { color: #78422d; text-underline-offset: .2em; }
+		h1,h2,h3,p { margin: 0; }
+		h1,h2 { font: 500 clamp(2rem,8vw,3rem)/1 Georgia,serif; letter-spacing: -.035em; }
+		h1 { margin: 1.2rem 0; }
+		.cover { position: relative; isolation: isolate; overflow: hidden; color: #fff3de; background: #492414; border-radius: .85rem; padding: clamp(1.25rem,6vw,2.3rem); }
+		.cover::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(85deg,#32190dee 10%,#32190dbb 42%,transparent),url('forno/focaccia.webp') center 48% / cover; }
+		.cover h2 { max-width: 5.8em; }
+		.cover p { margin-top: .6rem; }
+		ul, ol { padding: 0; list-style: none; }
+		li { border-bottom: 1px solid #dcd4c4; padding: .9rem 0; }
+		#menu-list { display: grid; gap: .55rem; }
+		#menu-list li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .45rem; padding: .7rem; border: 1px solid #dcd4c4; border-radius: .8rem; background: #fffdf7; }
+		.product-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: .6rem; text-align: start; border: 0; background: transparent; padding: 0; }
+		.product-link img { width: clamp(2.5rem,9vw,3.5rem); aspect-ratio: 1; object-fit: cover; border-radius: .5rem; }
+		.product-link::after { content: ''; position: absolute; inset: 0; border-radius: .8rem; }
+		.product-link strong::after { content: ' ›'; color: #964026; }
+		#menu-list [data-pair-motion-stepper] { position: relative; }
+		#menu-list strong,#menu-list small { display: block; }
+		small,summary { color: #635344; }
+		button,select { font: inherit; cursor: pointer; color: inherit; }
+		button,select { border: 1px solid #c6bcaa; background: #fffaf1; border-radius: .6rem; padding: .5rem .7rem; min-height: 44px; }
+		button:disabled { opacity: .45; cursor: default; }
+		button:focus-visible,select:focus-visible,summary:focus-visible { outline: 3px solid #167d72; outline-offset: 2px; }
+		[data-pair-motion-stepper] { padding: .1rem; background: #f4ede1; border-radius: 2rem; }
+		[data-pair-motion-stepper] button { border: 0; border-radius: 50%; background: transparent; font-size: 1.3rem; }
+		[data-pair-motion-stepper] output { min-width: 1.2em; text-align: center; font-weight: 650; }
+		[data-pair-motion-actionbar] { border-radius: .8rem; padding: .7rem .85rem; color: white; background: #294a3d; box-shadow: 0 .25rem .9rem #332d2324; }
+		.cart-summary { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .75rem; }
+		#bag { grid-row: span 2; position: relative; width: 1.5rem; height: 1.3rem; margin-top: .4rem; background: #f2c788; border-radius: .1rem .1rem .35rem .35rem; transform-origin: bottom; }
+		#bag::before { content: ''; position: absolute; left: 24%; right: 24%; bottom: 77%; height: .63rem; border: 2px solid #f2c788; border-bottom: none; border-radius: 1rem 1rem 0 0; }
+		#pieces { font-size: .82rem; }
+		/* The real text alone sizes the line. Reels paint in the very same slot. */
+		[data-pair-motion-counter] { position: relative; line-height: 1.25; vertical-align: middle; }
+		[data-pair-motion-counter] > .pair-motion-counter-visual { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
+		#total { justify-self: start; font-size: 1.22rem; }
+		#parcel { position: fixed; z-index: 5; top: 0; left: 0; width: 2.5rem; height: 2.5rem; object-fit: cover; border: 2px solid #fff4df; border-radius: 35%; pointer-events: none; box-shadow: 0 .3rem .7rem #38200c40; }
+		[data-pair-motion-actionbar] button { color: #294a3d; border: 0; }
+		#menu { padding-bottom: .25rem; }
+		#tracking h2 { margin-top: 1rem; }
+		#tracking svg { display: block; width: 100%; border-radius: .6rem; background: #e6ebd9; margin: 1.2rem 0 .5rem; }
+		#tracking ol { display: flex; margin-top: .4rem; }
+		#tracking li { flex: 1; border-top: 3px solid #c7bfad; border-bottom: 0; font-size: .78rem; }
+		#tracking li[aria-current] { color: #793b25; border-color: currentColor; font-weight: 750; }
+		#tracking button { margin-bottom: .5rem; }
+		details { margin: 1.2rem 0; }
+		summary { cursor: pointer; padding: .5rem 0; }
+		label { display: grid; gap: .25rem; margin-bottom: .6rem; }
+		dialog { width: min(100% - 1rem, 30rem); max-height: 80svh; border: 0; color: inherit; background: #fffaf1; border-radius: 1.2rem 1.2rem 0 0; padding: 1.4rem 1.4rem calc(1.4rem + env(safe-area-inset-bottom,0px)); }
+		dialog::backdrop { background: #241d1859; }
+		dialog h2 { font-size: 2rem; }
+		dialog button { margin-top: .7rem; }
+		#product-detail { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border-radius: 0; background: transparent; overflow: clip; }
+		#product-detail::backdrop { background: transparent; }
+		#product-detail::before { content: ''; position: absolute; inset: 0; background: #241d1859; opacity: var(--reveal,1); }
+		.product-sheet { position: absolute; inset: auto 0 0; width: min(100% - 1rem,30rem); max-height: 86%; margin: auto; padding: 0 1.4rem calc(1.4rem + env(safe-area-inset-bottom,0px)); overflow-y: auto; overscroll-behavior: contain; border-radius: 1.2rem 1.2rem 0 0; background: #fffaf1; opacity: var(--reveal,1); transform: translateY(var(--pull,0px)); }
+		#moving-photo { position: absolute; inset: 0 auto auto 0; object-fit: cover; border-radius: .55rem; pointer-events: none; }
+		.sheet-head { cursor: grab; touch-action: none; user-select: none; padding: .8rem 0 1rem; }
+		.sheet-head::before { content: ''; display: block; width: 2.6rem; height: .3rem; margin: 0 auto 1.3rem; border-radius: 1rem; background: #b6aa98; }
+		.sheet-head:active { cursor: grabbing; }
+		.product-photo { overflow: hidden; border-radius: .65rem; margin: 0 0 .9rem; }
+		.product-photo img { display: block; width: 100%; height: clamp(5rem,17svh,9rem); object-fit: cover; }
+		#delivery-finish { position: relative; --pair-motion-particle-color: #c07328; --pair-motion-particle-accent: #518360; }
+		.printer { position: relative; margin: 1rem 0; padding: 0 .45rem; overflow: hidden; }
+		.printer::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: .3rem; border-radius: 1rem; background: #604b3a; box-shadow: 0 2px 3px #382c2640; }
+		.paper { position: relative; background: #f4ecdc; padding: .7rem 1rem 1rem; }
+		.paper::after { content: ''; position: absolute; inset: 100% 0 auto; height: .35rem; background: linear-gradient(135deg,#f4ecdc 25%,transparent 25%) 0 0 / .7rem .7rem,linear-gradient(225deg,#f4ecdc 25%,transparent 25%) 0 0 / .7rem .7rem; }
+		.printer { padding-bottom: .4rem; }
+		#receipt { margin: 0 0 .55rem; }
+		#receipt li { display: flex; justify-content: space-between; gap: .5rem; border-bottom-style: dashed; }
+		@media (prefers-reduced-motion: no-preference) {
+			.cover::before { animation: bakery-photo .65s cubic-bezier(.22,.65,.25,1) both; }
+			#cart[open] .paper { animation: receipt-print .64s cubic-bezier(.25,.25,.3,1) both; }
+			@keyframes bakery-photo { from { transform: scale(1.12); } to { transform: scale(1); } }
+			@keyframes receipt-print { from { transform: translateY(calc(-100% - .5rem)); } 84% { transform: translateY(2px); } to { transform: translateY(0); } }
+		}
+		#product-price { display: block; margin-top: .35rem; color: #78422d; }
+		#product-cart-status { min-height: 1.5em; margin-top: .6rem; }
+		.primary { color: white; background: #294a3d; border-color: #294a3d; }
+		[hidden] { display: none !important; }
+	</style>
+</head>
+<body><main>
+	<a href="pair-motion.html">← PairMotion examples</a>
+	<h1>Neighbourhood Bakery</h1>
+	<noscript>Enable JavaScript to try the basket and simulated delivery.</noscript>
+	<section id="menu" data-pair-motion-page aria-labelledby="menu-title">
+		<header class="cover"><h2 id="menu-title" tabindex="-1">The bakery counter</h2><p>Bread and focaccia · Sample menu</p></header>
+		<ul id="menu-list"></ul>
+		<div data-pair-motion-actionbar data-pair-motion-appear="fade" id="bar" hidden>
+			<span class="cart-summary"><i id="bag" aria-hidden="true"></i><span id="pieces"></span><strong id="total" data-pair-motion-counter><span data-pair-motion-value>€0.00</span></strong></span>
+			<button type="button" id="open-cart">View basket</button>
+		</div>
+	</section>
+	<img id="parcel" alt="" hidden>
+	<dialog id="product-detail" aria-labelledby="product-title" aria-describedby="product-description">
+		<div class="product-sheet">
+		<header class="sheet-head">
+			<div class="product-photo"><img id="detail-photo" alt=""></div>
+			<h2 id="product-title" tabindex="-1" autofocus></h2>
+			<strong id="product-price"></strong>
+		</header>
+		<p id="product-description"></p>
+		<p id="product-cart-status" role="status">In your basket: <strong id="detail-count" data-pair-motion-counter><span data-pair-motion-value>0</span></strong></p>
+		<button type="button" id="product-add" class="primary">Add to basket</button>
+		<button type="button" id="product-close">Close details</button>
+		</div>
+		<img id="moving-photo" alt="" hidden>
+	</dialog>
+	<dialog id="cart" data-pair-motion-dialog="sheet" aria-labelledby="cart-title">
+		<h2 id="cart-title">Your basket</h2><div class="printer"><div class="paper"><ul id="receipt"></ul><p id="receipt-total"></p></div></div>
+		<button type="button" id="simulate" class="primary">Simulate delivery</button>
+		<button type="button" id="close-cart">Back to menu</button>
+	</dialog>
+	<section id="tracking" hidden aria-labelledby="tracking-title">
+		<button type="button" id="back">← Back to menu</button>
+		<h2 tabindex="-1" id="tracking-title">Your delivery</h2>
+		<svg viewBox="0 0 360 165" aria-label="Illustrated route from the bakery to the delivery address" role="img">
+			<defs><pattern id="blocks" width="42" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)"><rect width="35" height="25" rx="5" fill="#d3dcc6"/></pattern></defs>
+			<rect width="360" height="165" fill="url(#blocks)"/>
+			<path d="M220 -20 Q140 48 212 100 T194 190" fill="none" stroke="#a7d2d3" stroke-width="22"/>
+			<path id="route" d="M32 116 C70 116 60 59 105 59 S158 101 208 84 S247 40 325 40" fill="none" stroke="#81422d" stroke-width="5" stroke-linecap="round"/>
+			<g fill="#fffaf1" stroke="#593927" stroke-width="3"><circle cx="32" cy="116" r="6"/><circle cx="325" cy="40" r="6"/></g>
+			<g id="marker" transform="translate(32 116)"><circle r="10" fill="#284b3c" stroke="white" stroke-width="3"/></g>
+		</svg>
+		<p id="delivery-status" role="status"></p>
+		<ol aria-label="Delivery stages"><li>At the bakery</li><li>On the road</li><li>Almost there</li><li id="delivery-finish">Delivered<span data-pair-motion-burst aria-hidden="true"></span></li></ol>
+		<button type="button" id="next" class="primary">Next stage</button>
+		<button type="button" id="restart">Restart at the bakery</button>
+		<details><summary>Motion settings</summary>
+			<label>Travel duration <select id="duration"><option value="0">Instant</option><option value="480">480 ms</option><option selected value="900">900 ms</option><option value="1800">1.8 s</option></select></label>
+			<label>Easing <select id="easing"><option value="ease-in-out">Ease in and out</option><option value="ease-out">Ease out</option><option value="linear">Linear</option></select></label>
+		</details>
+	</section>
+</main></body>
+</html>

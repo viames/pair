@@ -63,6 +63,8 @@ repetition prevents a likely mistake.
 | [PAIR_V4_DESIGN.md](PAIR_V4_DESIGN.md) | v4 design rationale; verify proposals against current source. |
 | [RELEASING.md](RELEASING.md) | Branch and release process. |
 | [Composer dist contents](docs/COMPOSER_DIST_CONTENTS.md) | Files shipped to consuming applications. |
+| [Mobile auth setup](docs/MOBILE_AUTH_APP_SETUP.md) | Shared native authentication contract, backend setup and revocation. |
+| [iOS stack](docs/MOBILE_IOS_STACK.md), [Android stack](docs/MOBILE_ANDROID_STACK.md) | Platform-specific client integration, build requirements and verification. |
 
 ### Reading order
 

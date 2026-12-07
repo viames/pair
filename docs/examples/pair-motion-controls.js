@@ -12,14 +12,32 @@
 	const button = byId('press');
 	const samples = [...document.querySelectorAll('.sample')];
 	const families = {
-		button: { variants: { press: 'Compressione', lift: 'Balzo', tilt: 'Oscillazione', elastic: 'Rimbalzo elastico', flick: 'Slancio laterale' }, duration: 240 },
-		switch: { variants: { slide: 'Scorrimento', spring: 'Molla', roll: 'Rotazione', liquid: 'Allungamento fluido', relay: 'Staffetta' }, duration: 220 },
-		dialog: { variants: { lift: 'Sollevamento', zoom: 'Zoom', fold: 'Inclinazione 3D', iris: 'Iride', sheet: 'Pannello dal basso' }, duration: 300 },
-		notification: { variants: { slide: 'Scorrimento laterale', drop: 'Discesa', pop: 'Espansione', unroll: 'Srotolamento', fan: 'A ventaglio' }, duration: 280 },
+		button: { variants: { press: 'Press', lift: 'Lift', tilt: 'Tilt', elastic: 'Elastic rebound', flick: 'Sideways flick' }, duration: 240 },
+		switch: { variants: { slide: 'Slide', spring: 'Spring', roll: 'Rotation', liquid: 'Fluid stretch', relay: 'Relay' }, duration: 220 },
+		dialog: { variants: { lift: 'Lift', zoom: 'Zoom', fold: '3D fold', iris: 'Iris', sheet: 'Bottom sheet' }, duration: 300 },
+		notification: { variants: { slide: 'Slide in', drop: 'Drop', pop: 'Pop', unroll: 'Unroll', fan: 'Fan out' }, duration: 280 },
 	};
 	const settings = new Map();
 	let family = 'button';
 	let saves = 0;
+	const prints = [
+		{ file: 'lago', caption: 'The Lake Line' },
+		{ file: 'posta', caption: 'Last Collection' },
+		{ file: 'studio', caption: 'Recording Studio' }
+	];
+	let printIndex = 0;
+
+	/** Give the directional presets an object that can actually rise or move sideways. */
+	function showPrint(animate) {
+		const print = prints[printIndex];
+		const image = document.createElement('img');
+		image.src = 'atelier/' + print.file + '.webp';
+		image.alt = print.caption;
+		if (animate) image.dataset.pairMotionAppear = variant.value === 'lift' ? 'rise' : 'glide';
+		const caption = document.createElement('figcaption');
+		caption.textContent = print.caption;
+		byId('prints').replaceChildren(image, caption);
+	}
 
 	/** Share the exact public options between activation and its code example. */
 	function buttonOptions() {
@@ -28,12 +46,12 @@
 
 	/** Choose the one amplitude parameter that actually affects the selected variant. */
 	function amplitude() {
-		if (family === 'button') return { label: 'Intensità', min: 0, max: 2, step: .1, value: 1, unit: '×' };
-		if (family === 'switch') return { label: 'Corsa', min: 8, max: 40, step: 1, value: 20, unit: 'px', token: 'switch-travel' };
-		if (variant.value === 'iris') return { label: 'Origine orizzontale', min: 0, max: 100, step: 1, value: 50, unit: '%', token: 'control-focus' };
-		if (['fold', 'unroll', 'fan'].includes(variant.value)) return { label: 'Angolo iniziale', min: -75, max: 75, step: 1, value: variant.value === 'fan' ? -12 : -35, unit: 'deg', token: 'control-angle' };
-		if (['zoom', 'pop'].includes(variant.value)) return { label: 'Scala iniziale', min: .6, max: 1.2, step: .01, value: .86, unit: '', token: 'control-scale' };
-		return { label: 'Distanza', min: 0, max: 64, step: 1, value: 24, unit: 'px', token: 'control-distance' };
+		if (family === 'button') return { label: 'Strength', min: 0, max: 2, step: .1, value: 1, unit: '×' };
+		if (family === 'switch') return { label: 'Travel', min: 8, max: 40, step: 1, value: 20, unit: 'px', token: 'switch-travel' };
+		if (variant.value === 'iris') return { label: 'Horizontal origin', min: 0, max: 100, step: 1, value: 50, unit: '%', token: 'control-focus' };
+		if (['fold', 'unroll', 'fan'].includes(variant.value)) return { label: 'Starting angle', min: -75, max: 75, step: 1, value: variant.value === 'fan' ? -12 : -35, unit: 'deg', token: 'control-angle' };
+		if (['zoom', 'pop'].includes(variant.value)) return { label: 'Starting scale', min: .6, max: 1.2, step: .01, value: .86, unit: '', token: 'control-scale' };
+		return { label: 'Distance', min: 0, max: 64, step: 1, value: 24, unit: 'px', token: 'control-distance' };
 	}
 
 	/** Use identical settings for the sample, its labels and the reusable snippet. */
@@ -51,8 +69,8 @@
 		byId('curve-label').hidden = family === 'switch';
 		const code = byId('code');
 		if (family === 'button') {
-			code.textContent = '<button type="button" id="save">Salva preferenze</button>\n<script>\n' +
-				"const button = document.getElementById('save');\nbutton.addEventListener('click', () => {\n  PairMotion.button.press(button, " +
+			code.textContent = '<button type="button" id="action">' + button.textContent + '</button>\n<script>\n' +
+				"const button = document.getElementById('action');\nbutton.addEventListener('click', () => {\n  PairMotion.button.press(button, " +
 				JSON.stringify(buttonOptions()) + ");\n});\n</script>";
 			return;
 		}
@@ -66,11 +84,11 @@
 		const styles = Object.entries(css).map(([key, val]) => '  ' + key + ': ' + val + ';').join('\n');
 		const marker = attribute + '="' + effect + '"';
 		let usage;
-		if (family === 'switch') usage = '<label ' + marker + '>\n  <input type="checkbox" role="switch">\n  <span data-pair-motion-track aria-hidden="true"></span>\n  Aggiornamenti in tempo reale\n</label>';
-		else if (family === 'dialog') usage = '<button type="button" id="open-summary">Apri riepilogo</button>\n' +
-			'<dialog id="summary" ' + marker + ' aria-label="Riepilogo">\n  <form method="dialog"><button autofocus>Chiudi</button></form>\n</dialog>\n' +
+		if (family === 'switch') usage = '<label ' + marker + '>\n  <input type="checkbox" role="switch">\n  <span data-pair-motion-track aria-hidden="true"></span>\n  Switch on the lightbox\n</label>';
+		else if (family === 'dialog') usage = '<button type="button" id="open-summary">' + byId('open-dialog').textContent + '</button>\n' +
+			'<dialog id="summary" ' + marker + ' aria-label="' + byId('dialog-title').textContent + '">\n  <form method="dialog"><button autofocus>Close</button></form>\n</dialog>\n' +
 			"<script>\ndocument.getElementById('open-summary').addEventListener('click', () => {\n  document.getElementById('summary').showModal();\n});\n</script>";
-		else usage = '<button type="button" id="toggle-notice">Mostra / nascondi</button>\n<div id="report-notice" ' + marker + ' hidden inert>Report pronto</div>\n' +
+		else usage = '<button type="button" id="toggle-notice">Show / hide</button>\n<div id="report-notice" ' + marker + ' hidden inert>Report ready</div>\n' +
 			"<script>\nconst notice = document.getElementById('report-notice');\ndocument.getElementById('toggle-notice').addEventListener('click', () => {\n  const visible = notice.hidden;\n  notice.inert = !visible;\n  notice.hidden = !visible;\n});\n</script>";
 		code.textContent = '<style>\n[' + marker + '] {\n' + styles + '\n}\n</style>\n\n' + usage;
 	}
@@ -79,6 +97,17 @@
 	function loadVariant() {
 		const spec = amplitude();
 		const saved = settings.get(family + '/' + variant.value);
+		if (family === 'button') {
+			button.textContent = variant.value === 'lift' ? 'Lift a print' : variant.value === 'flick' ? 'Browse prints →' : 'Stamp the proof';
+			byId('saved').textContent = '';
+			showPrint(false);
+		} else if (family === 'dialog') {
+			const story = variant.value === 'iris';
+			byId('open-dialog').textContent = story ? 'Reveal photograph' : 'Open proof';
+			byId('dialog-photo').hidden = false;
+			byId('dialog-title').textContent = 'The Lake Line';
+			byId('dialog-copy').textContent = 'Colour proof · Landscape series · Square format';
+		}
 		amount.min = spec.min;
 		amount.max = spec.max;
 		amount.step = spec.step;
@@ -104,8 +133,8 @@
 		if (!visible && notice.contains(document.activeElement)) byId('show-notice').focus();
 		notice.inert = !visible;
 		notice.hidden = !visible;
-		byId('announcement').textContent = visible ? 'Esportazione completata. Il report è pronto.' : '';
-		byId('show-notice').textContent = visible ? 'Nascondi notifica' : 'Mostra notifica';
+		byId('announcement').textContent = visible ? 'Your print is ready to download.' : '';
+		byId('show-notice').textContent = visible ? 'Dismiss notification' : 'Prepare print';
 	}
 
 	byId('families').addEventListener('change', event => showFamily(event.target.value));
@@ -113,7 +142,18 @@
 	for (const control of [duration, amount, curve]) control.addEventListener('input', update);
 	button.addEventListener('click', () => {
 		PairMotion.button.press(button, buttonOptions());
-		byId('saved').textContent = 'Preferenze salvate · ' + ++saves;
+		if (!['lift', 'flick'].includes(variant.value)) {
+			const stamp = document.createElement('span');
+			stamp.className = 'proof-stamp';
+			stamp.textContent = 'Approved · ' + String(saves + 1).padStart(2, '0');
+			byId('prints').querySelector('.proof-stamp')?.remove();
+			byId('prints').append(stamp);
+			byId('saved').textContent = 'Proof stamped · ' + ++saves;
+		} else {
+			printIndex = (printIndex + 1) % prints.length;
+			showPrint(true);
+			byId('saved').textContent = prints[printIndex].caption;
+		}
 	});
 	byId('open-dialog').addEventListener('click', () => dialog.showModal());
 	byId('show-notice').addEventListener('click', () => setNotice(notice.hidden));

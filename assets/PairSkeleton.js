@@ -41,6 +41,11 @@
   }
 
   class PairSkeleton {
+    /** Report whether PairSkeleton currently owns the busy state of this area. */
+    static isActive(area) {
+      return activeAreas.has(area);
+    }
+
     /**
      * Mark an opt-in area as busy and return a callback that settles only this update.
      * Navigation mode also settles when the page is restored or a browser load is stopped.
@@ -199,7 +204,7 @@
     for (const area of pendingNavigations) resetArea(area, activeAreas.get(area));
   });
 
-  PairSkeleton.version = "0.3.0";
+  PairSkeleton.version = "0.4.0";
 
   global.Pair = global.Pair || {};
   global.Pair.Skeleton = PairSkeleton;

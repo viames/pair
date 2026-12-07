@@ -1,0 +1,81 @@
+/* Optional bottom navigation with theme tokens and ordinary links as a fallback. */
+.pair-navigation { display: none; }
+
+@media (max-width: 767.98px) {
+  .pair-navigation {
+    background: var(--pair-navigation-surface, Canvas);
+    border-block-start: 1px solid var(--pair-navigation-border, color-mix(in srgb, CanvasText 14%, transparent));
+    bottom: 0;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-template-columns: var(--pair-navigation-columns, none);
+    inset-inline: 0;
+    min-block-size: var(--pair-navigation-height, 3.75rem);
+    padding-block: .25rem max(.25rem, env(safe-area-inset-bottom));
+    padding-inline: max(.25rem, env(safe-area-inset-left)) max(.25rem, env(safe-area-inset-right));
+    position: fixed;
+    z-index: var(--pair-navigation-z-index, 980);
+  }
+
+  .pair-navigation .pair-navigation__item {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--pair-navigation-radius, .5rem);
+    color: var(--pair-navigation-text, CanvasText);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    font: inherit;
+    font-size: var(--pair-navigation-font-size, .75rem);
+    font-weight: var(--pair-navigation-font-weight, 500);
+    gap: .25rem;
+    justify-content: center;
+    line-height: 1.15;
+    min-block-size: var(--pair-navigation-target, max(44px, 2.75rem));
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    padding: .25rem 0;
+    position: relative;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .pair-navigation__item > :is(i, svg) {
+    font-size: 1.125rem;
+    line-height: 1;
+  }
+
+  .pair-navigation .pair-navigation__item:is(:hover, :focus-visible, [aria-current="page"], [aria-expanded="true"]) {
+    background: var(--pair-navigation-highlight, color-mix(in srgb, LinkText 9%, Canvas));
+    color: var(--pair-navigation-accent, LinkText);
+  }
+
+  .pair-navigation .pair-navigation__item:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  .pair-navigation__item[aria-current="page"] {
+    font-weight: var(--pair-navigation-active-weight, 600);
+  }
+
+  .pair-navigation__badge {
+    background: var(--pair-navigation-badge-surface, CanvasText);
+    border-radius: 999px;
+    color: var(--pair-navigation-badge-text, Canvas);
+    font-size: .625rem;
+    font-weight: var(--pair-navigation-active-weight, 600);
+    inset-block-start: .25rem;
+    inset-inline-start: calc(50% + .5rem);
+    padding-inline: .25rem;
+    position: absolute;
+  }
+
+  .pair-navigation__badge--dot {
+    block-size: .5rem;
+    inline-size: .5rem;
+    padding: 0;
+  }
+}

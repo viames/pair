@@ -4,17 +4,19 @@ This guide shows how a Pair v4 application can enable the built-in mobile authen
 
 ## 1. Apply The Token Migration
 
-Apply the framework migration that creates `api_tokens`:
+Run the application's standard migration runner. From an installed Pair
+starter, use:
 
 ```sh
-php migrate.php
+php migrate-cli.php
 ```
 
-or apply the file explicitly in projects that run migrations manually:
+If the application runs framework migrations separately, apply these files from
+the installed Pair package in order:
 
 ```text
-migrations/20260510_api_tokens.sql
-migrations/20260510_api_tokens_device_metadata.sql
+vendor/viames/pair/migrations/20260510_api_tokens.sql
+vendor/viames/pair/migrations/20260510_api_tokens_device_metadata.sql
 ```
 
 The table stores only token hashes. Raw access and refresh tokens are returned once, in login, registration, or refresh responses.
@@ -48,7 +50,9 @@ POST /api/auth/passkeys/verify
 DELETE /api/auth/passkeys/{id}
 ```
 
-The same contract works under versioned API prefixes such as `/api/v1` when the application router maps the API module there.
+Use a prefix such as `/api/v1` when your application routes requests there.
+The runtime also accepts `DELETE` for logout. The OpenAPI helper publishes
+`POST` as the standard logout method.
 
 ## 4. Override Registration And Payload Hooks
 
@@ -59,16 +63,13 @@ The same contract works under versioned API prefixes such as `/api/v1` when the 
 
 namespace App\Modules\Api;
 
-use App\Models\User;
 use Pair\Api\ApiController as BaseApiController;
-use Pair\Api\ApiErrorResponse;
+use Pair\Models\User;
 
 class ApiController extends BaseApiController {
 
-	/**
-	 * Return the user snapshot exposed to native clients.
-	 */
-	protected function mobileAuthUserSnapshot(\Pair\Models\User $user): array {
+	/** Return the user snapshot exposed to native clients. */
+	protected function mobileAuthUserSnapshot(User $user): array {
 
 		return [
 			'id' => (int)$user->id,
@@ -78,42 +79,22 @@ class ApiController extends BaseApiController {
 
 	}
 
-	/**
-	 * Return optional application context restored at startup.
-	 */
-	protected function mobileAuthContext(\Pair\Models\User $user): ?array {
+	/** Return optional application context restored at startup. */
+	protected function mobileAuthContext(User $user): ?array {
 
-		return [
-			'tenant' => 'default',
-		];
-
-	}
-
-	/**
-	 * Validate signup input and create the application user.
-	 */
-	protected function mobileAuthRegisterUser(array $body): \Pair\Models\User|ApiErrorResponse {
-
-		if (empty($body['email']) or empty($body['password']) or empty($body['privacy_accepted'])) {
-			return $this->errorResponse('BAD_REQUEST');
-		}
-
-		$user = new User();
-		$user->email = trim((string)$body['email']);
-		$user->username = $user->email;
-		$user->name = trim((string)($body['name'] ?? ''));
-		$user->hash = User::getHashedPasswordWithSalt((string)$body['password']);
-		$user->enabled = true;
-		$user->store();
-
-		return $user;
+		return ['tenant' => 'default'];
 
 	}
 
 }
 ```
 
-Adapt the example to the application's actual user fields, tenant ownership, validation rules, and consent records.
+To enable registration, override
+`protected function mobileAuthRegisterUser(array $body): User|ApiErrorResponse`.
+Apply the application's signup validation, consent and tenant policy, then
+return the stored user or an explicit error. The default hook returns
+`NOT_IMPLEMENTED`. Use the same public user fields in the snapshot and the
+native models.
 
 ## 5. Publish The OpenAPI Contract
 
@@ -132,15 +113,64 @@ The helper adds the standard auth paths, component schemas, and `bearerAuth` sec
 
 ## 6. Wire The Native Client
 
-Both native libraries expect:
+Use the API prefix configured in each native client. Calls that require a
+session send `Authorization: Bearer <access_token>`. The built-in Pair
+handlers return successful payloads under `data`.
 
-* `access_token`
-* optional `refresh_token`
-* `expires_in` or `expires_at`
-* `user`
-* optional `context`
+### Password login and registration
 
-Startup must run through the platform session manager before internal screens are shown. Network failures should keep the local snapshot; definitive auth failures should clear it.
+Send JSON to `POST /api/auth/login`. Use the application's configured login
+identifier. Both native libraries send `remember_me: true`.
+
+```json
+{
+  "email": "mario@example.test",
+  "password": "example-password",
+  "remember_me": true
+}
+```
+
+Registration sends JSON to `POST /api/auth/register`. Include the extra fields
+your application requires, such as a display name or explicit privacy consent.
+Login, registration, refresh and verified passkey login return a session:
+
+```json
+{
+  "data": {
+    "user": {
+      "id": 1,
+      "email": "mario@example.test",
+      "name": "Mario Rossi"
+    },
+    "access_token": "short-lived-access-token",
+    "refresh_token": "persistent-refresh-token",
+    "token_type": "Bearer",
+    "expires_in": 900,
+    "expires_at": "2027-01-01T12:15:00+00:00"
+  }
+}
+```
+
+The example uses a custom user snapshot. Pair can also return `context`.
+The native clients accept either expiry field. A response can omit
+`refresh_token` if no persistent session was issued.
+
+### Restore, refresh and logout
+
+Run the platform session manager before showing internal screens. Use
+`GET /api/auth/me` to validate an access token and retrieve the user snapshot.
+Send `{"refresh_token":"persistent-refresh-token"}` as JSON to
+`POST /api/auth/refresh` to rotate a session. Persist the new token snapshot
+after a successful refresh. Pair rotates the old refresh token atomically.
+
+Send `POST /api/auth/logout` with the current Bearer token and, when available,
+the same JSON shape with the stored refresh token. The refresh token allows
+revocation even if the access token has expired. On startup, preserve the
+stored session for a temporary network failure and clear it after a definitive
+authentication failure.
+
+See the platform integration steps for [iOS](MOBILE_IOS_STACK.md) and
+[Android](MOBILE_ANDROID_STACK.md).
 
 ## 7. Administrative Revocation
 

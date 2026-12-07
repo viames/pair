@@ -1,7 +1,7 @@
 ---
 name: "Pair Framework"
 slug: "pair"
-version: "4.4.7"
+version: "4.4.8"
 description: "Entry skill for assistants working on the Pair v4 framework repository."
 tags:
   - php
@@ -55,6 +55,8 @@ Paths are relative to the framework repository, not a consuming application's
 | `src/Exceptions` | Framework exceptions and error codes. |
 | `assets`, `translations`, `migrations` | Frontend helpers, localization and framework schema migrations. |
 | PairMotion | `assets/PairMotion.js`, `assets/pair-motion.css`, and optional `assets/PairMotionBoot.js`. See the [PairMotion guide](https://github.com/viames/pair/wiki/PairMotion.js) and [interactive examples](docs/examples/pair-motion.html). |
+| Scoped loading | `assets/PairSkeleton.js` and `assets/pair-skeleton.css`. See [skeletons for an area](https://github.com/viames/pair/wiki/PairUI.js#skeletons-for-an-area). |
+| PairNavigation | Optional bottom navigation since Pair 4.4.8. See the [PairNavigation guide](https://github.com/viames/pair/wiki/PairNavigation.js) and `tests/js/pair-navigation.test.cjs`. |
 | `mobile` | Native iOS and Android client sources; excluded from Composer dist. |
 | `tests/Unit`, `tests/Support`, `tests/Fixtures` | Behavioral tests, isolated doubles and fixture applications. |
 
@@ -104,8 +106,8 @@ disposable MySQL credentials and local artifact fixtures.
 Choose the relevant test path for a focused check. Use `composer run benchmark-v4`
 when assessing v4 migration/performance behavior; it is not required for every edit.
 For documentation-only work, check links, source references and example syntax.
-Run `node --test tests/js/pair-motion.test.cjs` for PairMotion changes. Regression
-tests cover reduced motion, focus and cancellation, as well as updates and entrances.
+Run `node --test tests/js/*.test.cjs` to check the JavaScript assets. For a focused
+run, pass the matching test file, such as `tests/js/pair-motion.test.cjs`.
 
 Run generators from a consuming application with Pair installed:
 

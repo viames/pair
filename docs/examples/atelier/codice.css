@@ -1,0 +1,10 @@
+.sequence-source { border-top: 1px solid var(--line); padding: 0 clamp(1rem, 3vw, 2rem); background: #fcfbf7; color: var(--ink); }
+.sequence-source summary { width: fit-content; padding: .85rem 0; font-weight: 650; }
+.sequence-source summary::marker { color: #47665b; }
+.source-toolbar { display: flex; gap: .6rem 1rem; align-items: center; flex-wrap: wrap; }
+.source-toolbar label { display: flex; gap: .5rem; align-items: center; }
+.source-toolbar [role="status"], .source-note { font-size: .87rem; }
+.source-note { margin: .7rem 0; }
+.source-note a { color: #345951; }
+.sequence-source pre { margin: 0 0 1rem; padding: 1rem; max-height: 26rem; overflow: auto; background: #202c2b; color: #e6f1df; border-radius: .5rem; tab-size: 4; }
+.sequence-source code { font: .86rem/1.6 ui-monospace, monospace; }

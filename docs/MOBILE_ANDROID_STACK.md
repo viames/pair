@@ -53,115 +53,20 @@ Applications that include this checkout as a Gradle subproject should align thei
 
 ## Minimum API Contract
 
-Pair v4 ships a default mobile auth action in `Pair\Api\ApiController`. Applications that expose the standard API module can use:
-
-- `POST /api/v1/auth/login`
-- `POST /api/v1/auth/register`
-- `POST /api/v1/auth/refresh`
-- `GET /api/v1/auth/me`
-- `POST /api/v1/auth/logout`
-- `POST /api/v1/auth/passkey/options`
-- `POST /api/v1/auth/passkey/verify`
-- `GET /api/v1/auth/passkeys`
-- `POST /api/v1/auth/passkeys/options`
-- `POST /api/v1/auth/passkeys/verify`
-- `DELETE /api/v1/auth/passkeys/{id}`
-
-Auth endpoints use JSON and respond with a `data` envelope.
-
-Login:
-
-```http
-POST /api/v1/auth/login
-```
-
-```json
-{
-  "email": "mario@example.test",
-  "password": "password",
-  "remember_me": true
-}
-```
-
-Registration:
-
-```http
-POST /api/v1/auth/register
-```
-
-```json
-{
-  "name": "Mario Rossi",
-  "email": "mario@example.test",
-  "password": "password",
-  "privacy_accepted": true,
-  "remember_me": true
-}
-```
-
-Response:
-
-```json
-{
-  "data": {
-    "user": {
-      "id": 1,
-      "email": "mario@example.test",
-      "name": "Mario Rossi"
-    },
-    "access_token": "short-lived-access-token",
-    "refresh_token": "persistent-refresh-token",
-    "expires_in": 900
-  }
-}
-```
-
-`expires_at` may be returned instead of `expires_in`. The refresh token is optional in the model, but short-lived access-token deployments should return one so the app can refresh without sending the user back to login. Backends may rotate the refresh token; apps must persist the refreshed snapshot only after the refresh response succeeds.
-
-Refresh:
-
-```http
-POST /api/v1/auth/refresh
-```
-
-```json
-{
-  "refresh_token": "persistent-refresh-token"
-}
-```
-
-The response has the same token payload as login and may contain a rotated `refresh_token`.
-
-`PairAuthService.refresh(refreshToken:)` calls the standard refresh endpoint. `PairAuthSessionManager` still receives a `refresh` closure so the host app can update the shared API client, preserve app context, and adapt custom endpoint paths when needed.
-
-Logout:
-
-```http
-POST /api/v1/auth/logout
-```
-
-```json
-{
-  "refresh_token": "persistent-refresh-token"
-}
-```
-
-The refresh token is optional on logout. Sending it lets the backend revoke the persisted token row even when the current access token is no longer useful.
+The built-in backend contract for both native libraries is documented in
+[Expose the standard API module](MOBILE_AUTH_APP_SETUP.md#3-expose-the-standard-api-module)
+and [Wire the native client](MOBILE_AUTH_APP_SETUP.md#6-wire-the-native-client).
+Use the API prefix and user snapshot configured by your application.
 
 ## Backend Storage
 
-Pair v4 stores mobile bearer sessions in `api_tokens`. Apply the Pair auth migrations, including `migrations/20260510_api_tokens.sql` and `migrations/20260510_api_tokens_device_metadata.sql`, before enabling the default mobile auth endpoints in an application.
-
-The table stores only SHA-256 token hashes. Access tokens are short lived and refresh tokens are optional but rotated atomically by `ApiToken::refresh()`. Concurrent refresh calls using the same old refresh token result in one successful rotation; later calls fail because the old hash no longer matches. Applications can also persist a safe `device_hash` and `password_version_hash` for device-scoped logout and password-change invalidation without storing raw credentials.
-
-Token lifetimes are configured with:
-
-```ini
-PAIR_MOBILE_ACCESS_TOKEN_LIFETIME=900
-PAIR_MOBILE_REFRESH_TOKEN_LIFETIME=2592000
-```
-
-Applications can override `mobileAuthUserSnapshot()`, `mobileAuthContext()`, and `mobileAuthRegisterUser()` in their API controller. The default registration hook returns `NOT_IMPLEMENTED` so each product owns its signup validation and consent requirements. See `docs/MOBILE_AUTH_APP_SETUP.md` for the end-to-end application guide.
+Pair stores SHA-256 token hashes in `api_tokens`. Install the
+[token migrations](MOBILE_AUTH_APP_SETUP.md#1-apply-the-token-migration) and
+configure [token lifetimes](MOBILE_AUTH_APP_SETUP.md#2-configure-token-lifetimes).
+Pair atomically rotates refresh tokens. It can store a device hash and a
+password-version hash for device-scoped revocation and password-change
+invalidation. See [administrative revocation](MOBILE_AUTH_APP_SETUP.md#7-administrative-revocation)
+for app-owned support flows.
 
 ## Session and Device Transfer
 

@@ -362,6 +362,61 @@ test('elastic and flick combine multiple properties and mirror the arc in RTL', 
 	}
 });
 
+test('route markers settle immediately, retarget from the painted fraction and respect reduced motion', async () => {
+	const { api, element, runs, preference } = fixture();
+	const marker = element();
+	const path = { getTotalLength: () => 100, getPointAtLength: x => ({ x, y: x * x / 100 }) };
+	api.path.track(marker, path, -.5);
+	assert.equal(marker.getAttribute('transform'), 'translate(0 0)');
+	api.path.track(marker, path, 2);
+	assert.equal(marker.getAttribute('transform'), 'translate(100 100)');
+	assert.equal(runs[0].frames[10].transform, 'translate(50px, 25px)');
+	runs[0].progress = .6;
+	api.path.track(marker, path, .2);
+	assert.ok(runs[0].cancelled);
+	assert.equal(runs[1].frames[0].transform, 'translate(60px, 36px)');
+	preference.matches = true;
+	preference.dispatchEvent(new Event('change'));
+	await Promise.resolve();
+	assert.ok(runs[1].cancelled);
+	assert.equal(marker.getAttribute('transform'), 'translate(20 4)');
+	api.path.track(marker, path, .9);
+	assert.equal(marker.getAttribute('transform'), 'translate(90 81)');
+	assert.equal(runs.length, 2);
+});
+
+test('particle bursts replace previous decorations, respect bounds and settle on reduced motion', async () => {
+	const { api, element, runs, preference } = fixture();
+	const origin = element();
+	api.effect.burst(origin);
+	assert.equal(runs.length, 0);
+	origin.matches = selector => selector === '[data-pair-motion-burst][aria-hidden="true"]';
+	origin.tempo = 2;
+	api.effect.burst(origin, { count: 32, distance: 140, duration: 1600 });
+	assert.equal(origin.children.length, 24);
+	assert.equal(runs[0].options.duration, 2400);
+	assert.equal(parseFloat(runs[0].frames.at(-1).translate.split(' ')[1]), -120);
+
+	api.effect.burst(origin, { count: 1, shape: 'fountain', distance: 40 });
+	await Promise.resolve();
+	assert.equal(origin.children.length, 1);
+	assert.ok(runs.slice(0, 24).every(run => run.cancelled));
+	const last = runs.at(-1);
+	assert.equal(parseFloat(last.frames.at(-1).translate.split(' ')[1]), -14);
+	last.finish();
+	await Promise.resolve();
+	assert.equal(origin.children.length, 0);
+	api.effect.burst(origin);
+	api.effect.burst(origin, { count: 0 });
+	assert.equal(origin.children.length, 0);
+	api.effect.burst(origin);
+	preference.matches = true;
+	preference.dispatchEvent(new Event('change'));
+	await Promise.resolve();
+	api.effect.burst(origin);
+	assert.equal(origin.children.length, 0);
+});
+
 test('card tint honors the chosen color, tempo and immediate completion', () => {
 	const { api, element, runs } = fixture();
 	const card = element();
@@ -1458,4 +1513,69 @@ test('partial SVG traces wait for a cue without reviving cancelled or replaced r
 	await new Promise(setImmediate);
 	assert.equal(failed.cancelled, true);
 	assert.equal(api.path.draw(path, { fraction: 0 }), null);
+});
+
+test('elastic choice follows the painted surface and traces only the latest check', async () => {
+	const { api, document, element, preference, runs } = fixture();
+	const root = element();
+	root.offsetWidth = 240;
+	root.offsetHeight = 125;
+	root.setAttribute('data-pair-motion-selection-effect', 'elastic');
+	document.createElementNS = element;
+	const items = [element(), element(), element()];
+	let active = items[0];
+	for (const [index, item] of items.entries()) {
+		item.offsetLeft = index === 1 ? 108 : 4;
+		item.offsetTop = index === 2 ? 68 : 4;
+		item.offsetWidth = index === 1 ? 128 : 92;
+		item.matches = selector => selector !== 'button, label' && item === active;
+		const label = element();
+		item.querySelector = selector => selector === ':scope > label' ? label : null;
+		item.append(label);
+	}
+	root.append(...items);
+	root.querySelectorAll = () => items;
+	api.selection.mount(root);
+	const indicator = root.firstElementChild;
+	assert.equal(runs.length, 0);
+	assert.ok(items.every(item => item.firstElementChild.firstElementChild.getAttribute('aria-hidden') === 'true'));
+	indicator.getBoundingClientRect = () => ({ left: 4, top: 4, width: 92, height: 40 });
+	active = items[1];
+	api.selection.sync(root);
+	assert.equal(runs.length, 4);
+	assert.equal(runs[0].frames.length, 25);
+	assert.equal(runs[0].frames[0].transform, 'translate(-14px, 4px) scale(0.71875, 1)');
+	assert.equal(runs[0].frames.at(-1).transform, 'translate(108px, 4px) scale(1, 1)');
+	assert.equal(runs[0].options.duration, 250);
+	/** Capture the horizontal travel without including the decorative stretch. */
+	const positionX = index => Number.parseFloat(runs[0].frames[index].transform.slice('translate('.length));
+	const start = positionX(0);
+	const distance = positionX(24) - start;
+	assert.ok(positionX(4) - start < distance * .1);
+	assert.ok(Math.abs((positionX(12) - start) / distance - .5) < .001);
+	assert.ok(positionX(24) - positionX(20) < distance * .1);
+	assert.deepEqual(runs.slice(1).map(run => run.options.duration), [185, 135, 95]);
+	assert.ok(runs.slice(1).every(run => run.options.delay === 160 && run.options.easing === 'ease-in-out'));
+	assert.equal(runs[3].frames[0].strokeDashoffset, '1');
+	assert.equal(runs[3].frames[1].strokeDashoffset, '0');
+
+	indicator.getBoundingClientRect = () => ({ left: 75, top: 6, width: 114, height: 38 });
+	active = items[2];
+	api.selection.sync(root);
+	assert.ok(runs.slice(0, 4).every(run => run.cancelled));
+	assert.equal(runs[4].frames[0].transform, 'translate(86px, 5px) scale(1.2391304347826086, 0.95)');
+	assert.equal(runs[4].frames.at(-1).transform, 'translate(4px, 68px) scale(1, 1)');
+
+	preference.matches = true;
+	preference.dispatchEvent(new Event('change'));
+	await Promise.resolve();
+	assert.ok(runs.every(run => run.cancelled));
+	active = items[0];
+	api.selection.sync(root);
+	assert.equal(runs.length, 8);
+	assert.equal(indicator.style.transform, 'translate(4px, 4px)');
+
+	api.selection.unmount(root);
+	assert.ok(items.every(item => item.firstElementChild.children.length === 0));
+	assert.equal(root.children.length, 3);
 });

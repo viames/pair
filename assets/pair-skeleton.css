@@ -4,6 +4,10 @@
   display: none !important;
 }
 
+[data-pair-skeleton-placeholder] {
+  pointer-events: none;
+}
+
 .pair-skeleton__row {
   display: grid;
   gap: var(--pair-skeleton-gap, .5rem);
@@ -15,19 +19,34 @@
 }
 
 .pair-skeleton__line {
+  display: block;
   background: var(--pair-skeleton-color, currentColor);
   block-size: var(--pair-skeleton-line-height, .75em);
   border-radius: var(--pair-skeleton-radius, .25rem);
   inline-size: var(--pair-skeleton-line-width, 100%);
-  opacity: .24;
+  opacity: var(--pair-skeleton-idle-opacity, .3);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pair-skeleton__line {
-    animation: pair-skeleton-pulse var(--pair-skeleton-duration, 1.4s) ease-in-out infinite alternate;
+  [data-pair-skeleton-placeholder]:not([hidden]) .pair-skeleton__line {
+    animation: pair-skeleton-pulse var(--pair-skeleton-duration, 1.2s) ease-in-out infinite;
+    animation-delay: var(--pair-skeleton-phase, 0ms);
+  }
+
+  /* Repeat the same four phases across cards, list rows and native table rows. */
+  [data-pair-skeleton-placeholder] > :is(.pair-skeleton__row, tr):nth-child(4n + 2) {
+    --pair-skeleton-phase: 110ms;
+  }
+
+  [data-pair-skeleton-placeholder] > :is(.pair-skeleton__row, tr):nth-child(4n + 3) {
+    --pair-skeleton-phase: 220ms;
+  }
+
+  [data-pair-skeleton-placeholder] > :is(.pair-skeleton__row, tr):nth-child(4n) {
+    --pair-skeleton-phase: 330ms;
   }
 }
 
 @keyframes pair-skeleton-pulse {
-  to { opacity: .42; }
+  50% { opacity: var(--pair-skeleton-peak-opacity, .56); }
 }

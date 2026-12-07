@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Bakery counter alignment</title>
+<output id="result">Running</output>
+<iframe title="Bakery demo" width="390" height="700" src="../../docs/examples/pair-motion-delivery.html"></iframe>
+<script>
+	/** Check the real demo layout while WAAPI is actually rotating the digits. */
+	document.querySelector('iframe').addEventListener('load', async event => {
+		const page = event.target.contentDocument;
+		const total = page.getElementById('total');
+		const plus = page.querySelector('[data-pair-motion-stepper] button:last-child');
+		const minus = page.querySelector('[data-pair-motion-stepper] button');
+		const value = total.querySelector('[data-pair-motion-value]');
+		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		try {
+			if (page.documentElement.lang !== 'en') throw Error('The bakery must declare English');
+			plus.click();
+			const parcel = page.getElementById('parcel');
+			const flight = parcel.getAnimations()[0];
+			const baseline = value.getBoundingClientRect().top;
+			const sameLine = element => Math.abs(element.getBoundingClientRect().top - baseline) < .5;
+			for (const [index, button] of [plus, plus, minus].entries()) {
+				button.click();
+				if (index === 0 && flight && parcel.getAnimations()[0] !== flight) throw Error('A repeated tap restarted the flight');
+				const reels = total.getAnimations({ subtree: true });
+				if (!reduced && !reels.length) throw Error('Missing reel animation');
+				if (reduced && reels.length) throw Error('Unexpected reduced-motion animation');
+				for (const time of [0, 110, 290, 419]) {
+					for (const reel of reels) { reel.pause(); reel.currentTime = time; }
+					const windows = [...total.querySelectorAll('.pair-motion-reel-window')];
+					if (!sameLine(value) || (!reduced && (!windows.length || !windows.every(sameLine)))) {
+						throw Error('Reel and final amount occupy different lines');
+					}
+				}
+				for (const reel of reels) reel.finish();
+				await Promise.all(reels.map(reel => reel.finished.catch(() => {})));
+				if (!sameLine(value)) throw Error('Amount moved at settlement');
+			}
+			if (value.textContent !== '€9.00') throw Error('Wrong final amount');
+			page.querySelector('.product-link').click();
+			const detail = page.getElementById('product-detail');
+			if (!detail.open || page.getElementById('detail-count').innerText.trim() !== '2') throw Error('Wrong product detail');
+			page.getElementById('product-add').click();
+			if (page.querySelector('#detail-count [data-pair-motion-value]').textContent !== '3') throw Error('Detail quantity');
+			page.getElementById('product-close').click();
+			if (detail.open) await new Promise(resolve => detail.addEventListener('close', resolve, { once: true }));
+			if (page.activeElement !== page.querySelector('.product-link')) throw Error('Missing return focus');
+			page.getElementById('open-cart').click();
+			if (!page.querySelector('.paper').contains(page.getElementById('receipt-total'))) throw Error('Total outside paper');
+			page.getElementById('simulate').click();
+			for (let step = 0; step < 3; step++) page.getElementById('next').click();
+			if (!page.getElementById('next').disabled || !page.getElementById('delivery-finish').hasAttribute('aria-current')) throw Error('Delivery incomplete');
+			document.querySelector('#result').textContent = 'Passed';
+		} catch (error) {
+			document.querySelector('#result').textContent = error.message;
+			throw error;
+		}
+	});
+</script>
+</html>

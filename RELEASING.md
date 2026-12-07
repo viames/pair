@@ -4,7 +4,7 @@ This document defines the Git workflow for releasing Pair 4 from `main` and main
 
 ## Branch strategy
 
-- `main`: current stable Pair v4 branch.
+- `main`: development branch for Pair v4. Published tags identify stable releases.
 - `v3`: Pair v3 maintenance branch.
 - Short-lived work branches should start from the target maintenance branch or from `main`.
 
@@ -20,31 +20,41 @@ This document defines the Git workflow for releasing Pair 4 from `main` and main
 
 - Stable Pair 3 releases use normal semver tags: `3.0.0`, `3.0.1`, `3.1.0`.
 - Stable Pair 4 releases use normal semver tags: `4.0.0`, `4.0.1`, `4.1.0`.
-- Pair 4 pre-releases, when needed, use semver suffixes such as `4.1.0-beta.1` or `5.0.0-rc.1`.
+- Pre-releases use semver suffixes such as `4.1.0-beta.1` or `5.0.0-rc.1`.
 - Tags must be created from a clean commit on the intended branch.
 - Never move an existing published tag.
 
 ## Stable Pair 3 Release Sequence
 
 ```sh
-git checkout v3
+git switch v3
 vendor/bin/phpunit -c phpunit.xml.dist
-git tag 3.0.1
-git push origin 3.0.1
 ```
 
-Create the GitHub Release from the pushed tag and include user-facing upgrade or rollback notes.
+Use the tagging and publication steps below with the next unused `3.x.y` version.
 
 ## Stable Pair 4 Release Sequence
 
 ```sh
-git checkout main
-vendor/bin/phpunit -c phpunit.xml.dist
-git tag 4.0.0
-git push origin 4.0.0
+git switch main
+composer install
+composer test
+node --test tests/js/*.test.cjs
 ```
 
-Create the GitHub Release from the pushed tag and include user-facing upgrade, compatibility and rollback notes.
+After the release checklist passes and the release commit is on the target
+branch upstream, set `PAIR_RELEASE_TAG` to the intended unused version and tag
+the verified commit:
+
+```sh
+git status --short
+git tag -a "${PAIR_RELEASE_TAG:?Set the intended version}" -m "Pair ${PAIR_RELEASE_TAG}"
+git push origin "refs/tags/${PAIR_RELEASE_TAG}"
+```
+
+Create the GitHub Release from that tag and include upgrade, compatibility and
+rollback notes. Verify the version is available on Packagist before updating
+consumer instructions.
 
 ## Composer and Packagist notes
 
@@ -55,7 +65,9 @@ Create the GitHub Release from the pushed tag and include user-facing upgrade, c
 
 ## Release checklist
 
-- Run the full test suite before tagging.
+- Run the full test suite before tagging. For native client changes, also run
+  the checks listed in the [iOS](docs/MOBILE_IOS_STACK.md#required-checks) or
+  [Android](docs/MOBILE_ANDROID_STACK.md#required-checks) guide.
 - Run `composer test:install` for changes to binaries, packaging or Composer metadata.
 - For database changes, run the [MySQL integration suite](tests/Integration/MySql/README.md)
   on the supported PHP/MySQL matrix as well. A green unit suite alone does not
@@ -72,8 +84,7 @@ Create the GitHub Release from the pushed tag and include user-facing upgrade, c
 
 ## Coordinated Pair 4 starter release
 
-Pair 4.1.12 and `pair_boilerplate` 4.0.0 coordinate the Composer CLI/starter
-corrections. Test the two working trees with
+Starter 4.0.0 requires Pair ^4.1.12. For a coordinated release, test the two working trees with
 `composer test:install -- ../pair_boilerplate`, including the starter's optional
 disposable MySQL test. Local artifact versions are fixtures, not published tags.
 

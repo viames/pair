@@ -14,7 +14,9 @@
 	const sharedElements = new WeakMap();
 	const effects = new WeakMap();
 	const presses = new WeakMap();
+	const bursts = new WeakMap();
 	const strokes = new WeakMap();
+	const markers = new WeakMap();
 	const writing = new WeakMap();
 	const disclosures = new WeakMap();
 	const regions = new WeakMap();
@@ -319,16 +321,118 @@
 		state.flow = animation;
 	}
 
+	/** Sample the rounded Profumeria-style surface with a gentle start and stop. */
+	function elasticSelectionFrames(root, from, to) {
+		const bounds = root.getBoundingClientRect();
+		const dx = to.left + (to.width - from.width) / 2 - from.left;
+		const dy = to.top + (to.height - from.height) / 2 - from.top;
+		const vertical = Math.abs(dy) > Math.abs(dx);
+		const stretchLimit = .075 * Math.min(1, vertical ? Math.abs(dy) / to.height : Math.abs(dx) / to.width);
+
+		/** Keep the moving surface inside the group's bounds, even between wrapped rows. */
+		function frame(_, index) {
+			const offset = index / 24;
+			// A smoothstep with zero velocity and acceleration at both ends.
+			const progress = offset ** 3 * (10 + offset * (-15 + 6 * offset));
+			const stretch = stretchLimit * Math.sin(Math.PI * progress) ** 2;
+			const width = from.width + (to.width - from.width) * progress + to.width * stretch * (vertical ? -.4 : 1);
+			const height = from.height + (to.height - from.height) * progress + to.height * stretch * (vertical ? 1 : -.4);
+			const x = Math.max(width / 2, Math.min(bounds.width - width / 2, from.left + from.width / 2 + dx * progress)) - to.width / 2;
+			const y = Math.max(height / 2, Math.min(bounds.height - height / 2, from.top + from.height / 2 + dy * progress)) - to.height / 2;
+			return { offset, transform: 'translate(' + x + 'px, ' + y + 'px) scale(' + width / to.width + ', ' + height / to.height + ')' };
+		}
+		return Array.from({ length: 25 }, frame);
+	}
+
+	/** Add a non-interactive check to a native label or to an existing pressed button. */
+	function selectionCheck(item) {
+		const surface = item.matches('button, label') ? item : item.querySelector(':scope > label');
+		if (!surface || !document.createElementNS) return null;
+		const ns = 'http://www.w3.org/2000/svg';
+		const mark = document.createElement('span');
+		const ring = document.createElement('span');
+		const icon = document.createElementNS(ns, 'svg');
+		const path = document.createElementNS(ns, 'path');
+		mark.className = 'pair-motion-selection-check';
+		mark.setAttribute('aria-hidden', 'true');
+		ring.className = 'pair-motion-selection-ring';
+		icon.setAttribute('viewBox', '0 0 16 16');
+		icon.setAttribute('focusable', 'false');
+		path.setAttribute('d', 'M3 8l3.25 3.25L13 4.5');
+		path.setAttribute('pathLength', '1');
+		icon.append(path);
+		mark.append(ring, icon);
+		surface.append(mark);
+		return { mark, ring, icon, path };
+	}
+
+	/** Cancel only this group's feedback and retain its native selected state. */
+	function settleSelection(state) {
+		state.flow?.cancel();
+		state.flow = null;
+		for (const animation of state.feedback) animation?.cancel();
+		state.feedback = [];
+	}
+
+	/** Stretch the selection, then trace its check with a spring and a fading ring. */
+	function playElasticSelection(root, state, active, from, to) {
+		const indicator = state.indicator;
+		if (!canAnimate(indicator) || global.matchMedia('(forced-colors: active)').matches) return;
+		const resting = indicator.style.transform;
+		const frames = from ? elasticSelectionFrames(root, from, to) : [
+			{ transform: resting + ' scale(.94)', opacity: .6, easing: 'ease-in-out' },
+			{ transform: resting, opacity: 1 }
+		];
+		state.flow = animate(indicator, frames, { duration: from ? 250 : 160 }, null, root);
+		const check = state.checks.get(active);
+		if (!check) return;
+		// Start the confirmation as the moving surface approaches its destination.
+		const delay = from ? 160 : 45;
+		state.feedback = [
+			animate(check.ring, [
+				{ opacity: 0, transform: 'scale(.32)' },
+				{ opacity: .46, offset: .28 },
+				{ opacity: 0, transform: 'scale(1.13)' }
+			], { delay, duration: 185, easing: 'ease-in-out', fill: 'backwards' }),
+			animate(check.icon, [
+				{ opacity: 0, transform: 'scale(.62)' },
+				{ opacity: 1, transform: 'scale(.91)', offset: .37 },
+				{ opacity: 1, transform: 'scale(1.13)', offset: .64 },
+				{ opacity: 1, transform: 'scale(.98)', offset: .84 },
+				{ opacity: 1, transform: 'scale(1)' }
+			], { delay, duration: 135, easing: 'ease-in-out', fill: 'backwards' }),
+			// The check has a calibrated length, so the trace needs no SVG geometry read.
+			animate(check.path, [
+				{ strokeDasharray: '1 1', strokeDashoffset: '1' },
+				{ strokeDasharray: '1 1', strokeDashoffset: '0' }
+			], { delay, duration: 95, easing: 'ease-in-out', fill: 'backwards' })
+		];
+	}
+
 	/** Read the selected item without modifying the app's radio or ARIA state. */
 	function syncSelection(root, immediate = false) {
 		const state = selections.get(root);
 		if (!state) return;
 		const items = new Set(root.querySelectorAll(choiceItems));
+		const elastic = root.getAttribute('data-pair-motion-selection-effect') === 'elastic';
+		for (const [item, check] of state.checks) {
+			if (!elastic || !items.has(item)) {
+				check.mark.remove();
+				state.checks.delete(item);
+			}
+		}
 		for (const item of state.items) {
 			if (!items.has(item)) state.observer?.unobserve(item);
 		}
 		for (const item of items) {
 			if (!state.items.has(item)) state.observer?.observe(item);
+		}
+		if (elastic) {
+			for (const item of items) {
+				if (state.checks.has(item)) continue;
+				const check = selectionCheck(item);
+				if (check) state.checks.set(item, check);
+			}
 		}
 		state.items = items;
 		const active = Array.from(items).find(item =>
@@ -337,14 +441,21 @@
 		const indicator = state.indicator;
 		const changed = state.active !== (visible ? active : null);
 		const arriving = !immediate && changed && visible && state.active && !indicator.hidden;
-		const from = arriving ? selectionSurface(state) : null;
+		let from = null;
+		if (arriving && elastic) {
+			const bounds = root.getBoundingClientRect();
+			const painted = indicator.getBoundingClientRect();
+			from = { left: painted.left - bounds.left, top: painted.top - bounds.top, width: painted.width, height: painted.height };
+		} else if (arriving) {
+			from = selectionSurface(state);
+		}
 		state.active = visible ? active : null;
 		const to = visible ? {
 			left: active.offsetLeft, top: active.offsetTop, width: active.offsetWidth, height: active.offsetHeight,
 		} : null;
-		const instant = immediate || from;
+		const instant = immediate || elastic || from;
 		if (instant) indicator.classList.add('pair-motion-selection-instant');
-		if (changed || immediate) state.flow?.cancel();
+		if (changed || immediate) settleSelection(state);
 		if (to) {
 			indicator.style.width = to.width + 'px';
 			indicator.style.height = to.height + 'px';
@@ -357,7 +468,9 @@
 			indicator.getBoundingClientRect();
 			indicator.classList.remove('pair-motion-selection-instant');
 		}
-		if (from) flowSelection(state, from, to);
+		if (elastic && state.ready && !immediate && changed && to) playElasticSelection(root, state, active, from, to);
+		else if (!elastic && from) flowSelection(state, from, to);
+		state.ready = true;
 	}
 
 	/** Add one decorative layer and observe size changes for this group only. */
@@ -371,7 +484,7 @@
 			const update = () => syncSelection(root);
 			const resize = () => syncSelection(root, true);
 			const observer = global.ResizeObserver ? new global.ResizeObserver(resize) : null;
-			selections.set(root, { indicator, observer, update, resize, items: new Set() });
+			selections.set(root, { indicator, observer, update, resize, items: new Set(), checks: new Map(), feedback: [] });
 			observer?.observe(root);
 			root.addEventListener('change', update);
 			if (!observer) global.addEventListener('resize', resize);
@@ -383,7 +496,8 @@
 	function unmountSelection(root) {
 		const state = selections.get(root);
 		if (!state) return;
-		state.flow?.cancel();
+		settleSelection(state);
+		for (const check of state.checks.values()) check.mark.remove();
 		state.observer?.disconnect();
 		root.removeEventListener('change', state.update);
 		if (!state.observer) global.removeEventListener('resize', state.resize);
@@ -632,6 +746,50 @@
 		}
 		const animation = animate(button, frames, { duration, easing: motionCurve(options.easing), composite: 'add' }, settle);
 		presses.set(button, animation);
+	}
+
+	/** Emit a short decorative ring or fountain from an explicitly positioned particle origin. */
+	function burst(origin, options = {}) {
+		if (!origin || !origin.matches('[data-pair-motion-burst][aria-hidden="true"]')) return;
+		const previous = bursts.get(origin);
+		if (previous) {
+			for (const [particle, animation] of previous) {
+				animation.cancel();
+				particle.remove();
+			}
+			bursts.delete(origin);
+		}
+		const count = Math.round(boundedOption(options.count, 10, 0, 24));
+		const distance = boundedOption(options.distance, 32, 0, 120);
+		const duration = boundedOption(options.duration, 480, 0, 1200);
+		if (!count || !distance || !duration || !canAnimate(origin)) return;
+
+		const fountain = options.shape === 'fountain';
+		const particles = new Map();
+		bursts.set(origin, particles);
+		for (let index = 0; index < count; index++) {
+			// A ring closes evenly. A fountain spans an upward arc and falls past its apex.
+			const angle = fountain ? -Math.PI / 2 + Math.PI * .76 * (count === 1 ? 0 : index / (count - 1) - .5)
+				: Math.PI * (2 * index / count - .5);
+			const reach = distance * (index % 2 ? .76 : 1);
+			const x = Math.cos(angle) * reach;
+			const y = Math.sin(angle) * reach;
+			const particle = document.createElement('span');
+			origin.append(particle);
+			const frames = [
+				{ translate: '0 0', scale: .4, opacity: 0 },
+				{ opacity: 1, offset: .12 },
+				{ translate: x * .7 + 'px ' + y * .86 + 'px', scale: 1, opacity: 1, offset: .56 },
+				{ translate: x + 'px ' + (y + (fountain ? distance * .65 : 0)) + 'px', scale: .25, opacity: 0 }
+			];
+			/** Remove only this run's decorations, even after a second activation. */
+			function settled() {
+				particle.remove();
+				particles.delete(particle);
+				if (!particles.size && bursts.get(origin) === particles) bursts.delete(origin);
+			}
+			particles.set(particle, animate(particle, frames, { duration, easing: motionCurve(options.easing) }, settled, origin));
+		}
 	}
 
 	/** Paint a fading tint, a single pulse or a two-color transition on the card surface. */
@@ -1278,6 +1436,44 @@
 		return animation;
 	}
 
+	/** Move a dedicated SVG group along a path in the same user coordinate system. */
+	function trackPath(marker, path, fraction, options = {}) {
+		if (!marker || !Number.isFinite(fraction) || typeof path?.getPointAtLength !== 'function') return;
+		const target = Math.max(0, Math.min(1, fraction));
+		const previous = markers.get(marker);
+		const samePath = previous?.path === path;
+		const duration = boundedOption(options.duration, 460, 0, 2400);
+		if (samePath && previous.animation && previous.target === target && previous.duration === duration && canAnimate(marker)) return;
+		const progress = previous?.animation?.effect.getComputedTiming().progress ?? 1;
+		const start = samePath ? previous.start + (previous.target - previous.start) * progress : target;
+		let end;
+		const frames = [];
+		try {
+			const length = path.getTotalLength();
+			if (!Number.isFinite(length) || length <= 0) return;
+			end = path.getPointAtLength(length * target);
+			if (start !== target && duration && canAnimate(marker)) {
+				// Bound the geometry reads per update, sampling only the segment being travelled.
+				const steps = Math.max(2, Math.min(64, Math.ceil(length * Math.abs(target - start) / 5)));
+				for (let i = 0; i <= steps; i++) {
+					const point = path.getPointAtLength(length * (start + (target - start) * i / steps));
+					frames.push({ transform: 'translate(' + point.x + 'px, ' + point.y + 'px)' });
+				}
+			}
+		} catch {
+			return; // Detached SVG geometry can be unavailable.
+		}
+		previous?.animation?.cancel();
+		marker.setAttribute('transform', 'translate(' + end.x + ' ' + end.y + ')');
+		const state = { path, start, target, duration, animation: null };
+		markers.set(marker, state);
+		if (frames.length) {
+			state.animation = animate(marker, frames, { duration, easing: motionCurve(options.easing) }, () => {
+				state.animation = null;
+			});
+		}
+	}
+
 	/** Resolve a shared motion curve without passing untrusted CSS to the animation engine. */
 	function motionCurve(curve) {
 		const curves = { 'ease-out': easing, 'ease-in-out': 'ease-in-out', linear: 'linear' };
@@ -1606,13 +1802,13 @@
 	motion.addEventListener?.('change', reduce);
 	const api = {
 		button: { press: pressButton },
-		path: { draw: drawPath },
+		path: { draw: drawPath, track: trackPath },
 		text: { write: writeText, finish: finishText },
 		counter: { capture: captureCounter, set: setCounter, enter: enterCounter },
 		selection: { mount: mountSelection, sync: syncSelection, unmount: unmountSelection },
 		progress: { capture: captureProgress, set: setProgress },
 		layout: { capture: captureLayout, play: playLayout, update: updateLayout },
-		effect: { fade, highlight, confirm: confirmEffect, clearConfirmation },
+		effect: { fade, burst, highlight, confirm: confirmEffect, clearConfirmation },
 		element: { capture: captureElement, enter: enterElement },
 		disclosure: { mount: mountDisclosure, set: setDisclosure, unmount: unmountDisclosure },
 		region: { replace: replaceRegion },

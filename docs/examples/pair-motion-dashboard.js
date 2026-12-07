@@ -26,20 +26,44 @@
 	};
 	let snapshot = 0;
 	let chart;
+	let selectedDay = 0;
+	const strip = dashboard.querySelector('.day-strip');
+	const dayButtons = days.map((day, index) => {
+		const label = document.createElement('label');
+		const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'inspected-day', checked: index === 0 });
+		const count = document.createElement('strong');
+		label.append(radio, day, count);
+		strip.append(label);
+		radio.addEventListener('change', () => {
+			selectedDay = index;
+			summarizeDay(states[period.value][snapshot]);
+			if (chart) chart.update('none');
+		});
+		return count;
+	});
+	strip.hidden = false;
+
+	/** Keep the independent daily inspection available while the optional chart loads. */
+	function summarizeDay(data) {
+		const value = data.values[selectedDay];
+		const share = Math.round(100 * value / data.values.reduce((sum, n) => sum + n, 0));
+		document.getElementById('day-summary').textContent = days[selectedDay] + ' · ' + value + ' deliveries · ' + share + '% of the weekly total';
+	}
 
 	/** Preserve the visible chart when the compatible series or period is replaced. */
 	function draw(data, kind, after) {
 		if (!window.Chart) return;
 		const previous = chart && kind !== 'entrance' ? motion.chart.capture(chart) : null;
 		chart?.destroy();
+		canvas.parentElement.hidden = false;
 		canvas.parentElement.inert = false;
 		const colors = getComputedStyle(canvas);
 		const labelColor = getComputedStyle(dashboard).color;
-		const reveal = kind !== 'refresh' && motion.chart.reveal({ after, origin: chartOrigin.value,
+		const reveal = kind === 'entrance' && motion.chart.reveal({ after, origin: chartOrigin.value,
 			easing: chartCurve.value, focalX: Number(chartFocus.value), duration: 650 });
 		const config = {
 			type: 'line',
-			data: { labels: days, datasets: [{ label: 'Delivered orders', data: data.values, borderColor: colors.color, tension: .25 }] },
+			data: { labels: days, datasets: [{ label: 'Orders delivered', data: data.values, borderColor: colors.color, tension: .25, pointRadius: ctx => ctx.dataIndex === selectedDay ? 6 : 2 }] },
 			options: {
 				responsive: true, maintainAspectRatio: false, animation: false,
 				plugins: { legend: { display: false } },
@@ -50,7 +74,7 @@
 			},
 			plugins: reveal ? [reveal] : []
 		};
-		chart = new Chart(canvas, motion.chart.transition(config, previous, { morph: kind === 'refresh' }));
+		chart = new Chart(canvas, motion.chart.transition(config, previous, { morph: kind !== 'entrance' }));
 	}
 
 	/** Update the real KPIs and table immediately before animating their visual presentation. */
@@ -77,11 +101,16 @@
 			motion.counter.set(orders, total);
 			motion.counter.set(pickup, data.pickup);
 			motion.progress.set(target, total, 100);
-			motion.region.replace(note.parentElement, () => {
-				note.textContent = data.pickup > 10 ? 'Next pickup Friday afternoon.' : 'Next pickup Friday morning.';
-			});
+			const nextNote = data.pickup > 10 ? 'Next collection on Friday afternoon.' : 'Next collection on Friday morning.';
+			if (note.textContent !== nextNote) motion.region.replace(note.parentElement, () => { note.textContent = nextNote; });
 		}
-		for (const [index, row] of [...table.rows].entries()) row.cells[1].textContent = data.values[index];
+		for (const [index, row] of [...table.rows].entries()) {
+			const value = data.values[index];
+			row.cells[1].textContent = value;
+			dayButtons[index].textContent = value;
+			dayButtons[index].parentElement.style.setProperty('--volume', value / 20);
+		}
+		summarizeDay(data);
 		draw(data, kind, after);
 	}
 
@@ -113,7 +142,11 @@
 		document.getElementById('iris-focus').hidden = chartOrigin.value !== 'iris';
 		draw(states[period.value][snapshot], 'entrance');
 	}
-	chartControls.hidden = !window.Chart;
+	document.getElementById('chart-settings').hidden = !window.Chart;
+	if (!window.Chart) document.getElementById('chart-library').addEventListener('load', () => {
+		document.getElementById('chart-settings').hidden = false;
+		draw(states[period.value][snapshot], 'entrance');
+	}, { once: true });
 	chartControls.addEventListener('change', replayChart);
 	document.getElementById('replay-chart').addEventListener('click', replayChart);
 	cascade.addEventListener('change', () => replay());

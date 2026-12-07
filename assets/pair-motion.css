@@ -1,4 +1,24 @@
 /* PairMotion scopes all styles to explicitly marked controls. */
+[data-pair-motion-stepper] {
+	display: inline-flex;
+	align-items: center;
+	gap: .25rem;
+	font-variant-numeric: tabular-nums;
+}
+[data-pair-motion-stepper] > button {
+	min-inline-size: 2.75rem;
+	min-block-size: 2.75rem;
+	touch-action: manipulation;
+}
+[data-pair-motion-actionbar]:not([hidden]) {
+	position: sticky;
+	inset-block-end: calc(.5rem + env(safe-area-inset-bottom, 0px));
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: .75rem;
+}
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
 	::highlight(pair-motion-pending) { color: transparent; text-shadow: none; }
 }
@@ -30,6 +50,26 @@
 		opacity: 0;
 	}
 }
+
+/* Place the origin in a positioned host. Particles never take up space or receive input. */
+[data-pair-motion-burst][aria-hidden="true"] {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+[data-pair-motion-burst] > span {
+	position: absolute;
+	width: var(--pair-motion-particle-size, .32rem);
+	aspect-ratio: 1;
+	border-radius: 50%;
+	transform: translate(-50%, -50%);
+	background: var(--pair-motion-particle-color, currentColor);
+	opacity: 0;
+}
+[data-pair-motion-burst] > span:nth-child(even) { background: var(--pair-motion-particle-accent, currentColor); }
 
 [data-pair-motion-counter] {
 	display: inline-grid;

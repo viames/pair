@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Travel ticket · PairMotion</title>
+	<link rel="stylesheet" href="../../assets/pair-motion.css">
+	<script defer src="../../assets/PairMotion.js"></script>
+	<script defer src="pair-motion-booking.js"></script>
+	<style>
+		* { box-sizing: border-box; }
+		:root { font: 100%/1.45 system-ui, sans-serif; color: #193d35; background: #f2efe7; accent-color: #17604d; }
+		body { margin: 0; }
+		main { width: min(62rem, 100%); padding: clamp(1.2rem, 5vw, 4rem); margin: auto; }
+		a { color: inherit; }
+		h1, h2, p { margin: 0; }
+		h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.06; }
+		h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); margin: 1rem 0 1.6rem; }
+		h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
+		.layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(12rem, 1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: start; }
+		article { background: #fffdf8; border: 1px solid #cccdc1; border-radius: 1rem; box-shadow: 0 .7rem 2rem #223d3010; }
+		header { position: relative; color: #fff8e8; background: #164c40; border-radius: .95rem .95rem 0 0; padding: 1.5rem; }
+		header p { font: .76rem ui-monospace, monospace; letter-spacing: .09em; text-transform: uppercase; }
+		header h2 { margin: 2.2rem 0 1.5rem; }
+		.route { display: flex; align-items: center; font: .85rem ui-monospace, monospace; gap: .6rem; }
+		.route i { flex: 1; border-top: 2px dotted #b3d7b6; }
+		button, select, input { font: inherit; }
+		button { cursor: pointer; }
+		button, select { min-height: 2.75rem; border-radius: .5rem; }
+		:focus-visible { outline: 3px solid #e09a25; outline-offset: 3px; }
+		#favorite { position: absolute; right: 1rem; top: .8rem; border: 1px solid #71978c; width: 2.75rem; border-radius: 50%; background: #15463a; color: white; font-size: 1.4rem; --pair-motion-particle-color: #ffafaa; }
+		#favorite[aria-pressed="true"] { color: #ffafaa; }
+		.details, footer { padding: 1.3rem 1.5rem; }
+		.details label, aside label { display: grid; gap: .35rem; }
+		select { background: #fffdf8; color: inherit; border: 1px solid #bbc4b8; padding: .4rem; }
+		footer { border-top: 1px dashed #b5b9a9; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+		.price { font: bold 1.9rem ui-monospace, monospace; }
+		#reserve { position: relative; color: white; background: #164c40; border: 0; padding: .6rem 1.2rem; --pair-motion-particle-color: #cb7422; --pair-motion-particle-accent: #46a782; }
+		aside { display: grid; gap: .85rem; }
+		aside h2 { font-size: 1.6rem; }
+		aside input { width: 100%; }
+		aside details > label { margin: .7rem 0; }
+		aside summary { cursor: pointer; }
+		aside output { font-variant-numeric: tabular-nums; }
+		#replay { background: transparent; border: 1px solid #849488; color: inherit; }
+		#status { min-height: 1.5em; margin-top: .7rem; }
+		@media(max-width: 40rem) { .layout { grid-template-columns: minmax(0, 1fr); } }
+	</style>
+	<link rel="stylesheet" href="atelier/gallery.css">
+	<script defer src="atelier/codice.js"></script>
+	<link rel="stylesheet" href="atelier/codice.css">
+</head>
+<body><main>
+	<a href="pair-motion.html">← PairMotion examples</a>
+	<h1>Travel ticket</h1>
+	<div class="layout">
+		<div>
+			<article id="ticket" aria-labelledby="route-name" data-pair-motion-page>
+				<header data-pair-motion-enter>
+					<p>Panoramic train</p>
+					<button id="favorite" type="button" aria-label="Favourite journey" aria-pressed="false"><span id="heart" aria-hidden="true">♡</span><span data-pair-motion-burst aria-hidden="true"></span></button>
+					<h2 id="route-name">The Lake Line</h2>
+					<div class="route"><span>Milan</span><i aria-hidden="true"></i><span>Como</span></div>
+				</header>
+				<div class="details" data-pair-motion-enter><label>Fare
+					<select id="fare"><option value="38">Scenic · single</option><option value="64">Scenic · return</option><option value="92">First class · return</option></select>
+				</label></div>
+				<footer data-pair-motion-enter>
+					<span class="price">€<span id="price" data-pair-motion-counter><span data-pair-motion-value>38</span></span></span>
+					<button id="reserve" aria-controls="coupon" aria-expanded="false" type="button">Issue ticket<span data-pair-motion-burst aria-hidden="true"></span></button>
+				</footer>
+			</article>
+			<div id="coupon" class="ticket-slot" inert><div><section class="coupon" aria-label="Travel ticket stub">
+				<div><small>PASSENGER STUB · DEMO</small><h2>Milan → Como</h2><p id="coupon-fare"></p></div>
+				<strong class="ticket-seal">VALIDATED</strong>
+			</section></div></div>
+			<p id="status" role="status"></p>
+		</div>
+		<aside aria-labelledby="settings">
+			<h2 id="settings">Ticket dispenser</h2>
+			<label><span>Paper travel · <output for="travel">75</output>%</span><input id="travel" type="range" min="15" max="100" step="5" value="75"></label>
+			<label><span>Stamp delay · <output for="stamp-delay">220</output> ms</span><input id="stamp-delay" type="range" min="0" max="650" step="10" value="220"></label>
+			<details><summary>Particles</summary>
+			<label>Trajectory <select id="shape"><option value="fountain">Fountain</option><option value="ring">Ring</option></select></label>
+			<label><span>Particles · <output for="count">12</output></span><input id="count" type="range" min="0" max="24" value="12"></label>
+			<label><span>Radius · <output for="distance">46</output> px</span><input id="distance" type="range" min="0" max="120" value="46"></label>
+			<label><span>Duration · <output for="duration">600</output> ms</span><input id="duration" type="range" min="0" max="1200" step="50" value="600"></label>
+			</details>
+			<button type="button" id="replay">Replay entrance and fare</button>
+		</aside>
+	</div>
+			<details class="sequence-source" data-file-source>
+				<summary>Show code</summary>
+				<div class="source-toolbar"><label>File <select><option value="pair-motion-booking.js">JavaScript</option><option value="atelier/gallery.css">Stylesheet</option><option value="pair-motion-booking.html">Page HTML</option></select></label>
+					<button type="button" disabled>Copy code</button><span role="status"></span></div>
+				<p class="source-note"><a href="pair-motion-booking.js" target="_blank" rel="noopener">pair-motion-booking.js</a></p>
+				<pre tabindex="0" aria-label="Source code"><code></code></pre>
+			</details>
+</main></body>
+</html>

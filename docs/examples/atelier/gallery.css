@@ -1,0 +1,127 @@
+/* Keep the semantic number on its natural baseline while the digit reel runs. */
+[data-pair-motion-counter] { position: relative; line-height: 1.25; }
+[data-pair-motion-counter] > .pair-motion-counter-visual { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
+
+/* The atlas is a set of linked covers. Every action is available on touch and on focus. */
+.atlas-mast, .atlas-links { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.atlas-mast { border-bottom: 1px solid var(--line); padding-bottom: .8rem; }
+.atlas-mast > span { font: 700 1.1rem ui-monospace, monospace; letter-spacing: -.07em; }
+h1.atlas-title { font: 500 clamp(2.4rem,6.8vw,5.6rem)/1.04 Georgia,serif; letter-spacing: -.06em; margin: clamp(1.1rem,3vw,2rem) 0; }
+.atlas { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: .65rem; }
+.cover { isolation: isolate; position: relative; display: flex; align-items: flex-end; overflow: hidden; min-height: clamp(16rem,28vw,23rem); color: #fff9ec; background: #39372c; text-decoration: none; border-radius: .45rem; }
+.cover img, .cover::before { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.cover::before { content: ''; z-index: -1; background: linear-gradient(transparent 20%,#16170f75 58%,#0b110eee); }
+.cover > span { display: grid; gap: .45rem; padding: clamp(.9rem,2.1vw,1.6rem); }
+.cover small, .coupon small, .waybill small { font: 650 .72rem/1.4 ui-monospace,monospace; letter-spacing: .09em; text-transform: uppercase; }
+.cover strong { font: 500 clamp(1.55rem,3.2vw,2.9rem)/1.03 Georgia,serif; }
+.cover em { font: 500 .82rem system-ui,sans-serif; margin-top: .25rem; }
+.atlas-links { flex-wrap: wrap; justify-content: flex-start; gap: .4rem 1.3rem; padding: .85rem 0; }
+.atlas-links a { padding: .35rem 0; }
+
+/* A landscape ticket with an independently issued counterfoil. */
+#ticket > header { min-height: 12rem; display: grid; align-content: space-between; background: linear-gradient(100deg,#0e292bd1,transparent 85%),linear-gradient(0deg,#092821bb,transparent 45%),url(lago.webp) center 54%/cover; }
+#ticket header h2 { text-shadow: 0 2px 12px #14211d; }
+#ticket header p { padding-right: 3rem; }
+.coupon { position: relative; margin: .4rem .5rem 0; padding: 1.1rem; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .6rem; color: #1e443a; background: #f7edcf; border-block: 2px dashed #a1a48b; }
+.ticket-slot { display: grid; grid-template-rows: 1fr; }
+.ticket-slot[inert] { grid-template-rows: 0fr; }
+.ticket-slot > div { min-height: 0; overflow: hidden; }
+.ticket-slot[inert] .coupon { opacity: 0; transform: translateY(calc(-1 * var(--paper-travel,75%))); }
+.coupon h2 { margin: .4rem 0; font-size: clamp(1.3rem,3vw,1.85rem); }
+.coupon p { font-size: .84rem; }
+.ticket-seal { color: #794325; font: 700 .7rem ui-monospace,monospace; padding: .45rem; border: 3px double currentColor; transform: rotate(-8deg); }
+main:has(#ticket) aside { border-block-start: 2px solid #567366; padding-top: 1rem; }
+
+/* The postal slip stays registered on the desk as its service and tracking change. */
+.post-office { margin: 0; color-scheme: light; color: #332f27; background: #f1eee5; }
+.post-office * { box-sizing: border-box; }
+.post-office main { max-width: 69rem; padding: clamp(1rem,4vw,3rem); margin: 0 auto; }
+.post-office a { color: #6f3929; }
+.post-office h1 { font: 500 clamp(2.6rem,7vw,5.3rem)/1.05 Georgia,serif; letter-spacing: -.055em; margin: 1.5rem 0; }
+.postal-grid { display: grid; grid-template-columns: minmax(16rem, .85fr) minmax(0,1.4fr); align-items: stretch; border-block: 1px solid #c1baab; }
+.postal-form { display: grid; align-content: center; padding: 1.65rem clamp(.85rem,3vw,2rem) 1.65rem 0; }
+.postal-form legend { font: 500 1.4rem Georgia,serif; padding-block: .6rem; }
+.postal-form fieldset { min-width: 0; }
+.postal-form .pair-motion-choice-group { --pair-motion-choice-fill: #fffaf0; --pair-motion-choice-track: #e4dfd2; --pair-motion-focus-color: #823a23; }
+.parcel { display: grid; place-items: end center; min-height: 26rem; padding: clamp(1rem,3vw,2.2rem); background: linear-gradient(transparent 35%,#2d25185e),url(posta.webp) center 44%/cover; }
+.waybill { position: relative; width: min(100%,25rem); padding: 1.35rem; box-shadow: 2px 6px 16px #18130e50; background: #fcf6e7; border-top: .36rem solid; border-image: repeating-linear-gradient(120deg,#863b2e 0 13px,#f7f1df 13px 24px,#304d63 24px 37px,#f7f1df 37px 48px) 8; }
+.waybill h2 { max-width: 70%; margin: .85rem 0 .3rem; font: 500 clamp(1.45rem,3vw,2.1rem)/1.05 Georgia,serif; }
+.waybill p { margin: .55rem 0 1.2rem; font-size: .85rem; }
+.waybill footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem; padding-top: .7rem; border-top: 1px dashed #a9a18b; font: .83rem ui-monospace,monospace; }
+.post-mark { position: absolute; inset: 2.5rem 1.1rem auto auto; border: 4px double #90482f; border-radius: 50%; color: #90482f; width: 3.3rem; aspect-ratio: 1; display: grid; place-items: center; font: 700 1rem ui-monospace,monospace; transform: rotate(-12deg); }
+
+/* Each control acts on a physical proof: stamp, inspect, light or export. */
+.lab .stage { background: #403d37; background-image: repeating-linear-gradient(0deg,transparent 0 7px,#ffffff04 7px 8px); }
+.lab #prints, .light-table, .contact-print { position: relative; background: #fff9e8; padding: .55rem; box-shadow: 0 .45rem 1.3rem #0b0a083d; transform: rotate(-2deg); }
+.lab #prints img, .light-table img, .contact-print { width: min(15rem,100%); height: 10.4rem; object-fit: cover; }
+.lab #prints figcaption { font: 500 1rem Georgia,serif; margin: .55rem .2rem .12rem; }
+.proof-stamp { position: absolute; bottom: 2rem; right: .8rem; padding: .24rem .45rem; background: #fff1deed; color: #7d3526; border: 3px double; transform: rotate(-8deg); font: 700 .8rem ui-monospace,monospace; }
+.light-table { margin: 0; }
+.light-table img { display: block; filter: grayscale(.85) brightness(.45); }
+.sample:has(input:checked) .light-table img { filter: none; }
+.lab .feedback { color: #eee6d4; }
+.lab .notice { box-shadow: 0 5px 14px #17120b22; }
+
+/* A mechanical playhead reads the existing three-voice score. */
+#studio .head, #partitura .head { background: linear-gradient(95deg,#191c20f2 14%,#272623a6),url(studio.webp) center 43%/cover; color: #fff9ee; }
+#salvataggio .paper { background: linear-gradient(100deg,#30251870,#30251840),url(posta.webp) center 40%/cover; }
+.beat[data-current] { outline: 2px solid #fff9e4; outline-offset: -3px; }
+.beat[data-current][data-note] { box-shadow: inset 0 -5px 0 #fff9e4; }
+#transport[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #e5c38a; }
+#transport[aria-pressed="true"]::after { content: ' ■' / ''; }
+
+/* Daily figures remain available independently of the chart renderer. */
+#dashboard .motion-settings { margin: 0 0 1rem; color: var(--muted); }
+#dashboard .day-strip { padding: 0; margin: 1rem 0 .5rem; border: 0; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .35rem; }
+#dashboard .day-strip[hidden] { display: none; }
+.day-strip legend { font-size: .85rem; color: var(--muted); padding: 0 0 .5rem; }
+.day-strip label { cursor: pointer; position: relative; isolation: isolate; overflow: hidden; display: grid; gap: .15rem; padding: .5rem; border: 1px solid var(--line); border-radius: .35rem; }
+.day-strip label::before { position: absolute; content: ''; background: var(--accent); opacity: .11; inset: 0; z-index: -1; transform: scaleY(var(--volume)); transform-origin: bottom; }
+.day-strip label:has(:checked) { border-color: var(--accent); color: var(--accent); }
+.day-strip input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.day-strip label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.day-strip strong { font: 650 clamp(1.2rem,3vw,1.85rem)/1.1 ui-monospace,monospace; }
+#day-summary { color: var(--muted); font-size: .9rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+	.cover img { transition: transform .42s cubic-bezier(.2,.68,.2,1); }
+	.cover:is(:hover,:focus-visible) img { transform: scale(1.055); }
+	.ticket-slot { transition: grid-template-rows .4s ease-in-out; }
+	.coupon { transition: transform .4s cubic-bezier(.4,0,.2,1), opacity .22s ease-out; }
+	.ticket-slot:not([inert]) .ticket-seal, .proof-stamp { animation: press-ink .25s ease-out both; }
+	.ticket-slot:not([inert]) .ticket-seal { animation-delay: var(--stamp-delay,220ms); }
+	.light-table img { transition: filter .25s ease-in-out; }
+	.day-strip label::before { transition: transform .3s ease-in-out; }
+}
+@keyframes press-ink { from { opacity: 0; scale: 1.2; } }
+@media (max-width: 42rem) {
+	.atlas { grid-template-columns: 1fr 1fr; }
+	.cover { min-height: 12rem; }
+	.cover:first-child { grid-column: 1 / -1; min-height: 13rem; }
+	.atlas-links { gap: .2rem .85rem; }
+	.postal-grid { grid-template-columns: 1fr; }
+	.postal-form { padding: 1rem 0; }
+	.postal-form fieldset { margin-bottom: .7rem; }
+	.parcel { min-height: 17rem; }
+	.coupon { grid-template-columns: 1fr; }
+	.ticket-seal { justify-self: end; }
+}
+
+@media (min-width: 42.01rem) and (hover: hover) {
+	.atlas { display: flex; }
+	.cover { flex: 1 1 0; min-width: 0; }
+	.cover:first-child { flex-grow: 1.2; }
+	.atlas .cover:is(:hover,:focus-visible) { flex-grow: 1.55; }
+}
+@media (min-width: 42.01rem) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.cover { transition: flex-grow .38s cubic-bezier(.22,.7,.25,1); }
+}
+#dashboard > nav { padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
+#dashboard > h1 { margin-top: 1.5rem; font: 500 clamp(2.6rem,6vw,4.3rem)/1.05 Georgia,serif; letter-spacing: -.05em; }
+#dashboard .cards > :first-child .card {
+	background: light-dark(#183e37,#143d36); color: #f2f8ed; border-color: #315c4f;
+	--pair-motion-progress-fill: #a9daba; --pair-motion-progress-track: #426258;
+}
+#dashboard .cards > :first-child .kpi small { color: #cad9cf; }
+#dashboard .kpi { font-size: clamp(2.5rem,5vw,3.8rem); line-height: 1.2; }
+#dashboard .card > details > summary { color: var(--muted); }

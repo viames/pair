@@ -184,13 +184,16 @@ test("keeps the active skeleton through a superseded fragment and restores an er
   requests[0].resolve("Older HTML");
   await assert.rejects(old, {name: "AbortError"});
   assert.ok(panel.root.classes.has("is-loading"));
+  assert.equal(panel.root.getAttribute("aria-busy"), null);
   assert.equal(panel.results.getAttribute("aria-busy"), "true");
+  assert.equal(panel.status.textContent, "Updating");
   assert.ok(!panel.placeholder.hasAttribute("hidden"));
   assert.equal(panel.root.replacement, undefined);
 
   requests[1].reject(new Error("network error"));
   await assert.rejects(latest, /network error/);
   assert.equal(panel.results.getAttribute("aria-busy"), null);
+  assert.equal(panel.status.textContent, "");
   assert.ok(!panel.root.classes.has("is-loading"));
   assert.ok(panel.placeholder.hasAttribute("hidden"));
 
@@ -201,4 +204,48 @@ test("keeps the active skeleton through a superseded fragment and restores an er
   assert.equal(await success, replacement.root);
   assert.equal(panel.root.replacement, replacement.root);
   assert.ok(replacement.placeholder.hasAttribute("hidden"));
+});
+
+test("hands ARIA ownership from a plain region to its skeleton and restores authored state", async () => {
+  const {area, media, window} = fixture();
+  const panel = area({
+    "aria-busy": "false",
+    "data-pair-skeleton-media": "(max-width: 700px)",
+  });
+  panel.results.setAttribute("aria-busy", "false");
+  const requests = [];
+  window.PairUI.http.get = () => new Promise((resolve, reject) => requests.push({reject}));
+
+  media.matches = false;
+  const ordinary = window.PairUI.region.refresh(panel.root);
+  assert.equal(panel.root.getAttribute("aria-busy"), "true");
+  assert.equal(panel.results.getAttribute("aria-busy"), "false");
+
+  media.matches = true;
+  const enhanced = window.PairUI.region.refresh(panel.root);
+  assert.equal(panel.root.getAttribute("aria-busy"), "false");
+  assert.equal(panel.results.getAttribute("aria-busy"), "true");
+  assert.equal(panel.status.textContent, "Updating");
+
+  requests[0].reject(new DOMException("Aborted", "AbortError"));
+  await assert.rejects(ordinary, {name: "AbortError"});
+  assert.equal(panel.results.getAttribute("aria-busy"), "true");
+
+  requests[1].reject(new Error("network error"));
+  await assert.rejects(enhanced, /network error/);
+  assert.equal(panel.root.getAttribute("aria-busy"), "false");
+  assert.equal(panel.results.getAttribute("aria-busy"), "false");
+});
+
+test("uses the standard busy state when PairSkeleton is absent", async () => {
+  const {area, window} = fixture();
+  const panel = area();
+  delete window.PairSkeleton;
+  window.PairUI.http.get = async () => { throw new Error("network error"); };
+
+  const pending = window.PairUI.region.refresh(panel.root);
+  assert.equal(panel.root.getAttribute("aria-busy"), "true");
+  assert.ok(panel.placeholder.hasAttribute("hidden"));
+  await assert.rejects(pending, /network error/);
+  assert.equal(panel.root.getAttribute("aria-busy"), null);
 });

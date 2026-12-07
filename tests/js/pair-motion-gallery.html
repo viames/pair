@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PairMotion gallery interactions</title>
+<output>Running</output>
+<iframe title="Current example" style="display:block;width:100%;border:0;height:650px"></iframe>
+<script>
+	/** Exercise each standalone example at its public entry point, including immediate reversals. */
+	async function checkGallery() {
+		const iframe = document.querySelector('iframe');
+		const root = '../../docs/examples/pair-motion';
+		/** Wait for local interaction handlers, independently of the optional dashboard chart. */
+		async function visit(suffix) {
+			const loaded = new Promise(resolve => iframe.addEventListener('load', resolve, { once: true }));
+			iframe.src = root + suffix;
+			await loaded;
+			verify(iframe.contentDocument.documentElement.lang === 'en', 'The demo must declare English');
+			return iframe.contentDocument;
+		}
+		function verify(condition, message) {
+			if (!condition) throw new Error(message);
+		}
+		function change(doc, id, value) {
+			const control = doc.getElementById(id);
+			control.value = value;
+			control.dispatchEvent(new Event('change', { bubbles: true }));
+		}
+		let doc = await visit('.html');
+		verify(doc.querySelectorAll('.cover[href]').length === 3 && !doc.getElementById('playback').inert, 'Atlas or component lab missing');
+		// Check seeking and interruptions against the mounted viewer, including a change of shot.
+		const slider = doc.getElementById('film-frame');
+		const filmValue = doc.querySelector('#counter > [data-pair-motion-value]');
+		doc.querySelector('[name="shot"][value="49"]').click();
+		verify(slider.value === '49' && filmValue.textContent === '049', 'A cut must move the film and counter together');
+		doc.getElementById('film-play').click();
+		slider.value = '24';
+		slider.dispatchEvent(new Event('input', { bubbles: true }));
+		verify(doc.getElementById('film-play').textContent === 'Project' && doc.querySelector('[name="shot"]:checked').value === '1', 'Scrubbing must interrupt projection');
+		slider.value = '25';
+		slider.dispatchEvent(new Event('input', { bubbles: true }));
+		verify(doc.getElementById('shot-title').textContent === 'Last Collection' && doc.querySelectorAll('.movie-screen .on-air').length === 1, 'First frame of the next shot');
+		doc.getElementById('reel-replay').click();
+		verify(filmValue.textContent === '001' && slider.value === '1', 'Rewind returns to opening frame');
+		const togglePrint = doc.getElementById('toggle-delivery');
+		for (let n = 0; n < 4; n++) togglePrint.click();
+		verify(doc.querySelectorAll('#delivery-cards article').length === 1, 'Repeated proof insertion and removal');
+		change(doc, 'title-scene', 'Studio');
+		doc.getElementById('finish-update').click();
+		verify(doc.getElementById('dispatch-update').textContent.includes('first note'), 'Intertitle must survive immediate completion');
+		for (const value of [100, 35, 80]) doc.querySelector('#progress-controls [value="' + value + '"]').click();
+		verify(doc.querySelector('#progress progress').value === 80 && doc.getElementById('develop-tray').style.getPropertyValue('--unexposed') === '20%', 'Paper and progress must agree');
+		doc.getElementById('reverse').click();
+		verify(doc.querySelector('#ranking li').dataset.pairMotionKey === 'south', 'Alternative cut order');
+		doc.getElementById('show-report').click();
+		verify(doc.querySelectorAll('#report li').length === 3, 'Cut sheet must contain the three shots');
+		doc.getElementById('next-step').click();
+		doc.getElementById('next-step').click();
+		doc.getElementById('previous-step').click();
+		verify(doc.getElementById('process-proof').dataset.step === '1' && doc.getElementById('wizard-heading').textContent === '2. Contrast proof', 'Backward step must restore the proof treatment');
+		// The edit list is the source for the register, projection, ranges and optical index.
+		verify(doc.querySelector('#report li:last-child').textContent === '049–072 Close-up of the desk', 'Alternate cut must reach the register');
+		doc.querySelector('[name="shot"][value="49"]').click();
+		verify(doc.getElementById('shot-title').textContent === 'Close-up of the desk' && doc.querySelector('.movie-screen .on-air').classList.contains('insert-shot'), 'Project the cropped insert');
+		doc.getElementById('movie-cut').click();
+		verify(slider.value === '49' && doc.getElementById('shot-title').textContent === 'Recording Studio' && doc.querySelector('#report li:first-child').textContent === '001–024 The Lake Line', 'Restore original cut in place');
+		doc.getElementById('reset-report').click();
+		doc.getElementById('reverse').click();
+		verify(doc.querySelector('.cut-strip i:first-child').style.backgroundImage.includes('studio.webp'), 'Overview thumbnails must follow the edit');
+		const pull = doc.getElementById('sleeve-pull');
+		function move(control, value) {
+			control.value = value;
+			control.dispatchEvent(new Event('input', { bubbles: true }));
+		}
+		for (const [value, count] of [[75, 2], [35, 1]]) {
+			move(pull, value);
+			verify(doc.getElementById('sleeve-count').value.startsWith(String(count)), 'Reverse extraction halfway');
+		}
+		doc.getElementById('sleeve-toggle').click();
+		verify(pull.value === '0', 'Restow from partial extraction');
+		doc.getElementById('sleeve-toggle').click();
+		verify(pull.value === '100', 'Extract all negatives by button');
+		const divider = doc.getElementById('tint-split');
+		move(divider, 22);
+		doc.getElementById('toggle-delivery').click();
+		const otherDivider = doc.querySelector('.lab-print:last-child input');
+		verify(otherDivider.value === '22', 'Register the newly placed proof');
+		move(otherDivider, 86);
+		change(doc, 'card-tint', 'cyan');
+		verify(divider.value === '86' && doc.getElementById('delivery-cards').dataset.bath === 'cyan', 'Both proofs must use the same comparison');
+		doc.getElementById('write-update').click();
+		doc.getElementById('finish-update').click();
+		verify(!doc.querySelector('#dispatch-update .waiting'), 'Finish both exposures immediately');
+		doc = await visit('-booking.html');
+		move(doc.getElementById('travel'), 90);
+		move(doc.getElementById('stamp-delay'), 500);
+		verify(doc.getElementById('coupon').style.getPropertyValue('--paper-travel') === '90%' && doc.getElementById('coupon').style.getPropertyValue('--stamp-delay') === '500ms', 'Configure paper feed and stamp separately');
+		const reserve = doc.getElementById('reserve');
+		reserve.click();
+		verify(!doc.getElementById('coupon').inert, 'Issue a ticket');
+		change(doc, 'fare', '92');
+		verify(doc.getElementById('coupon').inert, 'Retract old fare');
+		reserve.click();
+		verify(doc.getElementById('coupon-fare').textContent.includes('€92'), 'Issue current fare');
+		reserve.click();
+		verify(reserve.getAttribute('aria-expanded') === 'false', 'Stow ticket');
+		doc = await visit('-choice.html');
+		doc.getElementById('express').click();
+		doc.getElementById('existing').click();
+		verify(doc.getElementById('post-cost').textContent === '€8.50' && doc.getElementById('reference').textContent.includes('0042'), 'Postal label must combine both choices');
+		doc = await visit('-controls.html');
+		doc.getElementById('press').click();
+		doc.getElementById('press').click();
+		verify(doc.querySelectorAll('.proof-stamp').length === 1 && doc.querySelector('.proof-stamp').textContent.endsWith('02'), 'Repeated proof stamp');
+		doc.querySelector('[value="notification"]').click();
+		doc.getElementById('show-notice').click();
+		verify(!doc.getElementById('notice').inert && doc.querySelector('#notice a[download]'), 'Export link');
+		doc = await visit('-sequences.html#partitura');
+		change(doc, 'phrase', 'Syncopation');
+		doc.getElementById('transport').click();
+		verify(doc.querySelectorAll('.beat[data-current]').length === 3, 'One rhythmic column');
+		doc.querySelector('[href="#studio"]').click();
+		verify(!doc.querySelector('.beat[data-current]') && doc.getElementById('transport').getAttribute('aria-pressed') === 'false', 'Transport must stop on scene change');
+		const fader = doc.getElementById('gain-voice');
+		fader.value = '0';
+		fader.dispatchEvent(new Event('input', { bubbles: true }));
+		verify(doc.querySelector('.rings [pathLength]').getAttribute('stroke-dashoffset') === '100', 'Fader and meter must agree');
+		change(doc, 'session', 'Stage');
+		change(doc, 'session', 'Rehearsal room');
+		verify(fader.value === '0', 'Mix edits must belong to their session');
+		doc.getElementById('mix-reset').click();
+		verify(fader.value === '74', 'Restore only the selected session');
+		doc.querySelector('[href="#quadrante"]').click();
+		const trace = doc.getElementById('tone-trace');
+		const originalLine = trace.getAttribute('d');
+		doc.getElementById('hold-print').click();
+		doc.querySelector('[name="tone"][value="2"]').click();
+		verify(trace.getAttribute('d') !== originalLine && doc.getElementById('tone-print').getAttribute('d') === originalLine, 'Holding a figure must retain its original geometry');
+		// Reading source must leave the chosen timbre and stored impression intact.
+		const source = doc.querySelector('#quadrante .sequence-source');
+		verify(!source.open && !source.querySelector('code').textContent, 'Source must start collapsed');
+		const toggled = new Promise(resolve => source.addEventListener('toggle', resolve, { once: true }));
+		source.querySelector('summary').click();
+		await toggled;
+		verify(source.querySelector('code').textContent.includes('function harmonicEngraver('), 'Reveal the actual scene initializer');
+		const format = source.querySelector('select');
+		format.value = 'html';
+		format.dispatchEvent(new Event('change'));
+		const html = source.querySelector('code').textContent;
+		verify(!html.includes('sequence-source') && !html.includes('function mixingDesk('), 'Export only the selected scene');
+		source.querySelector('summary').click();
+		verify(doc.getElementById('tone-name').textContent === 'Mint' && doc.getElementById('tone-print').getAttribute('d') === originalLine, 'Reading source must preserve the live instrument');
+		const isolated = document.createElement('iframe');
+		const ready = new Promise(resolve => isolated.addEventListener('load', resolve, { once: true }));
+		isolated.srcdoc = html;
+		document.body.append(isolated);
+		await ready;
+		const example = isolated.contentDocument;
+		verify(example.documentElement.lang === 'en', 'The exported example must declare English');
+		example.querySelector('[name="tone"][value="1"]').click();
+		verify(example.getElementById('tone-name').textContent === 'Iris' && example.getElementById('tone-trace').hasAttribute('d'), 'Copied HTML must mount independently');
+		isolated.remove();
+		doc.getElementById('hold-print').click();
+		verify(!doc.getElementById('tone-print').hasAttribute('d'), 'Release the impression');
+		doc.querySelector('[href="#partitura"]').click();
+		const pad = doc.querySelector('.beat');
+		const originalHole = pad.getAttribute('aria-pressed');
+		pad.click();
+		change(doc, 'phrase', 'Crescendo');
+		change(doc, 'phrase', 'Syncopation');
+		verify(pad.getAttribute('aria-pressed') !== originalHole, 'Preserve edits when returning to a phrase');
+		doc.getElementById('restore-score').click();
+		verify(pad.getAttribute('aria-pressed') === originalHole && doc.getElementById('sound').getAttribute('aria-pressed') === 'false', 'Restore the original pattern in silence');
+		doc.querySelector('[href="#salvataggio"]').click();
+		const copy = doc.getElementById('carbon-copy');
+		const extract = doc.getElementById('extract-copy');
+		extract.click();
+		verify(!copy.inert && extract.getAttribute('aria-expanded') === 'true', 'Carbon copy must be readable when extracted');
+		doc.getElementById('review').click();
+		change(doc, 'edit-load', '4');
+		doc.querySelector('#save-dialog [value="cancel"]').click();
+		verify(doc.getElementById('load').textContent === '2', 'Cancelled draft leaked onto the sheet');
+		doc.getElementById('review').click();
+		verify(doc.getElementById('edit-load').value === '2', 'Reopening must restore the committed entry');
+		change(doc, 'edit-load', '3');
+		change(doc, 'edit-time', '16:45');
+		doc.querySelector('#save-dialog [value="save"]').click();
+		verify(!copy.inert && doc.getElementById('copy-revision').textContent === '02' && doc.getElementById('copy-load').textContent === '3' && doc.getElementById('copy-time').textContent === '16:45', 'Both sheets must receive exactly one impression');
+		extract.click();
+		verify(copy.inert, 'Restowing must hide the duplicate from navigation');
+		doc.querySelector('[href="#priorita"]').click();
+		const jobs = doc.getElementById('jobs');
+		const loaded = doc.getElementById('loaded-jobs');
+		const first = jobs.firstElementChild;
+		doc.getElementById('dispatch-job').click();
+		doc.getElementById('sort').click();
+		verify(loaded.firstElementChild === first && jobs.firstElementChild.dataset.priority === '1', 'Priority must affect the waiting rack only');
+		for (let i = 0; i < 3; i++) doc.getElementById('dispatch-job').click();
+		verify(loaded.children.length === 4 && doc.getElementById('dispatch-job').disabled, 'Exhaust the queue exactly once');
+		for (let i = 0; i < 4; i++) doc.getElementById('undo-job').click();
+		doc.getElementById('sort').click();
+		verify(jobs.firstElementChild === first && !loaded.children.length && doc.getElementById('undo-job').disabled, 'Restore original waybills and order');
+		doc.querySelector('[href="#report"]').click();
+		const months = doc.querySelectorAll('.race-months button');
+		for (const i of [2, 0, 1]) months[i].click();
+		verify(doc.getElementById('period').selectedIndex === 1 && doc.querySelector('#volume [data-pair-motion-value]').textContent === '181', 'Report must settle on the latest month');
+		const pins = [...doc.querySelector('.travellers').children];
+		for (const [i, y] of [89, 34, 144].entries()) {
+			const point = pins[i].transform.baseVal.getItem(0).matrix;
+			verify(Math.abs(point.e - 276) < .3 && Math.abs(point.f - y) < .3, 'Runner must land on the regional rank');
+		}
+		doc = await visit('-dashboard.html');
+		doc.querySelectorAll('.day-strip input')[2].click();
+		change(doc, 'period', 'nov');
+		verify(doc.getElementById('day-summary').textContent.includes('Wed · 12 deliveries'), 'Keep inspected day across periods');
+		doc.getElementById('refresh').click();
+		verify(doc.getElementById('day-summary').textContent.includes('Wed · 15 deliveries'), 'Use refreshed series');
+	}
+	checkGallery().then(() => { document.querySelector('output').value = 'Passed'; }).catch(error => {
+		document.querySelector('output').value = error.message;
+		throw error;
+	});
+</script>
+</html>

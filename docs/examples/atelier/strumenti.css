@@ -1,0 +1,66 @@
+/* Each fader, ring and plotted component uses the same channel order. */
+.mix-faders { display: grid; gap: .45rem; margin: .9rem 0 0; }
+.mix-faders label { display: grid; grid-template-columns: 1fr auto; align-items: center; font-size: .85rem; font-weight: 650; }
+.mix-faders output { text-align: end; font: .87rem ui-monospace,monospace; }
+.mix-faders input { grid-column: 1 / -1; width: 100%; margin: 0; min-height: 1.6rem; cursor: ew-resize; accent-color: #a54728; }
+.mix-faders label:nth-child(2) input { accent-color: #5952a1; }
+.mix-faders label:nth-child(3) input { accent-color: #356c5e; }
+#studio .console { background: #50534a; }
+#studio .envelope { display: grid; align-content: center; background: #252f2c; color: #f3f1dc; }
+#studio .envelope svg { color: #aedabb; background-image: linear-gradient(#78958526 1px,transparent 1px),linear-gradient(90deg,#78958526 1px,transparent 1px); background-size: 1.1rem 1.1rem; }
+#studio .bpm { background: #efe6d2; }
+#studio .meters:has(input:active) .rings [pathLength], #studio .meters:focus-within .rings [pathLength] { transition-duration: 0ms; }
+
+/* A fixed comparison glass holds the old line while the dial recomputes the live one. */
+#quadrante .head { background: #303831; color: #fff6dc; }
+#quadrante .dial-stage { padding: clamp(.8rem,3.4vw,2.4rem); background: #d6d0bd; }
+#quadrante .dial-plate {
+	max-width: 54rem; display: grid; grid-template-columns: minmax(5rem,.7fr) minmax(8.5rem,.72fr) minmax(12rem,1.48fr);
+	border: .45rem solid #464940; gap: clamp(.9rem,2.8vw,2rem); padding: clamp(1rem,3.2vw,2.3rem);
+	background: linear-gradient(125deg,#363b34,#222822); box-shadow: 0 .55rem 1.2rem #25291d38,inset 0 0 0 1px #6c6d5b;
+}
+#phase-knob { width: 100%; cursor: grab; touch-action: none; user-select: none; }
+#phase-knob:active { cursor: grabbing; }
+#phase-knob .dial-needle { border-width: .24rem; background-image: radial-gradient(at 35% 30%,#ffffff50,transparent 63%),repeating-radial-gradient(#d4c1a524 0 1px,transparent 1px 3px); }
+#phase-knob .dial-needle::after { width: .23rem; height: 29%; background: #2d3028; }
+.dial-plate[data-turning] .dial-needle, .dial-plate:has(#tone-phase:focus) .dial-needle { transition-duration: 0ms; }
+.tone-info h3 { color: var(--pigment); }
+.tone-info p { color: #e0e3d7; font-size: .86rem; }
+.tone-info label { display: flex; justify-content: space-between; gap: .5rem; margin: 1rem 0 .1rem; font: .83rem ui-monospace,monospace; }
+.tone-info input { width: 100%; accent-color: var(--pigment); margin: 0; height: 2.2rem; }
+.tone-info output { text-align: end; }
+.scope { width: 100%; background: radial-gradient(ellipse,#263b32,#111e19); border: 3px solid #565d4e; border-radius: 13%; box-shadow: inset 0 0 1rem #080d08; }
+.scope path,.scope ellipse { fill: none; }
+.scope-grid { stroke: #8aa38c; stroke-width: .8; opacity: .4; stroke-dasharray: 2 4; }
+.scope .trace { stroke: var(--pigment); stroke-width: 2; stroke-linecap: round; }
+.scope .impression { stroke: #d2d7c9; opacity: .68; stroke-width: 1.2; stroke-dasharray: 2.5 2.5; }
+#hold-print[aria-pressed=true], #sound[aria-pressed=true] { background: #e5efdf; border-color: #55745a; }
+
+/* The brass comb flexes only on punched steps; the paper and controls stay registered. */
+.music-box { display: grid; grid-template-columns: clamp(2.8rem,8vw,5rem) 1fr; align-items: stretch; border: .55rem solid #454139; border-radius: .55rem; background: #2c2b26; box-shadow: 0 .45rem 1rem #0a0b0c55; }
+.note-names { display: grid; grid-template-rows: repeat(3,1fr); align-items: center; gap: .4rem; padding: 1rem .1rem 1rem .25rem; }
+.note-names span { transform-origin: 0 50%; font: 700 .8rem/1.6 ui-monospace,monospace; color: #28291f; padding-left: .25rem; background: linear-gradient(#dac996,#ad975c 65%,#806b40); border-radius: 0 .2rem .2rem 0; border-bottom: .18rem solid #514834; }
+.note-names [data-struck] { background: #ffe2a3; }
+.paper-roll { min-width: 0; padding: .9rem clamp(.18rem,1.5vw,.9rem); background: linear-gradient(90deg,#bfaf8a,#f2e6c9 9%,#f3ead5 85%,#bdad88); }
+#score { position: relative; isolation: isolate; gap: 0; touch-action: pan-y; }
+#score .beat {
+	position: relative; display: grid; place-items: center; padding: 0; margin: 0; height: clamp(2.85rem,6vw,4rem); min-width: 0;
+	border: 0; border-radius: 0; border-right: 1px dashed #94886d70; box-shadow: none; background: transparent; color: #222b24; user-select: none;
+}
+#score .beat::before { content: ''; width: clamp(.6rem,2vw,1.1rem); aspect-ratio: 1; border: 1px solid #8c826c; border-radius: 50%; }
+#score .beat[data-note]::before { background: #423f34; border-color: #352f25; box-shadow: inset 0 .15rem .15rem #1a120f90,0 1px 0 #fff9d2; }
+#score .beat[data-current] { outline: 0; background: #8e632e27; }
+#score .beat[data-current][data-note]::before { background: var(--voice); border-color: #4c422c; }
+#score .beat:focus-visible { outline: .15rem solid #774628; outline-offset: -.2rem; z-index: 1; }
+.score-stage .score-hint { margin: .85rem 0 0; color: #f3eddb; }
+#score-note { margin: .2rem 0 0; font: .85rem ui-monospace,monospace; color: #d7d3bf; }
+@media (prefers-reduced-motion:no-preference) {
+	.note-names [data-struck] { animation: reed-strike .22s ease-out; }
+	@keyframes reed-strike { 25% { transform: skewY(5deg); } 65% { transform: skewY(-2deg); } }
+}
+@media (max-width:42rem) {
+	#quadrante .dial-plate { grid-template-columns: minmax(4rem,.6fr) minmax(8rem,1fr); }
+	.scope { grid-column: 1 / -1; grid-row: 1; max-height: 14rem; }
+	#phase-knob { max-width: 7.8rem; }
+	#score .beat { min-height: 2.75rem; }
+}

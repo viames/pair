@@ -10,6 +10,27 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 
+### Pair 4.4.8: Motion and navigation assets
+
+Refresh copied public assets with `php vendor/viames/pair/scripts/copy-assets.php`
+when preparing the new application release. PairNavigation and the elastic
+choice stylesheet are optional. `Application::loadSkeletonAssets()` registers
+the skeleton stylesheet and script, and `loadPwaScripts()` now includes both.
+No database migration or environment change is required. To roll back,
+restore the previous application release with its lockfile and matching assets.
+
+### Pair 4.4.7: Scoped loading skeletons
+
+Refresh the copied Pair assets before opting into a
+[scoped skeleton](https://github.com/viames/pair/wiki/PairUI.js#skeletons-for-an-area).
+On 4.4.7, include both `PairSkeleton.js` and `pair-skeleton.css` in the
+page. Use the same server-rendered region markup for full and fragment requests
+so regular navigation and independently refreshed regions both work. No schema
+or environment changes are required.
+
+To roll back the integration, restore the previous markup and public assets
+together with the application's previous locked release.
+
 ### Pair 4.2.0: PairMotion
 
 PairMotion ships as optional, build-free JavaScript and CSS assets. Copy the
@@ -96,7 +117,7 @@ process. This does not undo a MySQL data-directory upgrade or a separate schema
 conversion: those require their own verified backup and recovery procedure.
 
 Framework maintainers can run the separate real-server suite with `composer test:mysql`;
-see the [MySQL integration guide](tests/Integration/MySql/README.md) for its isolated
+see the [MySQL integration guide](https://github.com/viames/pair/tree/main/tests/Integration/MySql) for its isolated
 schema, restricted account and environment variables. It does not validate an
 application's SQL or authorize a server upgrade.
 
@@ -116,7 +137,7 @@ the baseline migration markers. Login and Self test use the current Pair APIs.
 Fresh installation accepts only a new or empty database and does not reseed an
 existing populated application database. Use migrations for existing applications.
 
-See the [installation test guide](tests/Integration/Composer/README.md) and the
+See the [installation test guide](https://github.com/viames/pair/tree/main/tests/Integration/Composer) and the
 [starter release procedure](https://github.com/viames/pair_boilerplate/blob/main/RELEASING.md)
 for installation verification and publication order. Existing application upgrades
 remain separate from preparing or publishing these packages.
@@ -175,12 +196,15 @@ php vendor/viames/pair/scripts/upgrade-to-v4.php --dry-run
 php vendor/viames/pair/scripts/upgrade-to-v4.php --write
 ```
 
-Inside this repository you can also run:
+In a consuming project that declares the `upgrade-to-v4` Composer script
+(such as the starter), use the wrapper:
 
 ```sh
 composer run upgrade-to-v4 -- --dry-run
 composer run upgrade-to-v4 -- --write
 ```
+
+The v4 upgrader defaults to dry run and accepts `--path=/absolute/app/path`.
 
 All three upgraders skip `.git`, `node_modules`, `vendor`, and `tests` folders so they update application runtime code and package metadata without rewriting external code or test assertions.
 
@@ -219,7 +243,10 @@ Pair v4 native PHP sessions now use an app-scoped cookie name derived from `APP_
 
 Pair v4 remember-me tokens are now device-scoped. Creating or renewing a remember-me cookie no longer deletes the user's other remember-me records, and logout removes only the token represented by the current browser cookie. Applications that previously relied on login from one browser to revoke remembered access from all other browsers should add an explicit account-level revocation flow.
 
-Pair v4 also ships reusable native mobile stacks for apps that use Pair APIs. `mobile/ios/PairMobileKit` and `mobile/android/PairMobileAndroid` standardize cookie-free transport, Bearer auth with `remember_me=true`, short-lived access tokens, optional persistent refresh tokens, migratable local storage, verified startup bootstrap, single-flight refresh, and remote image caching. The PHP API layer includes default mobile auth endpoints under `Pair\Api\ApiController::authAction()`, backed by `api_tokens` and `Pair\Models\ApiToken`; apply the Pair auth migrations, including `migrations/20260510_api_tokens.sql` and `migrations/20260510_api_tokens_device_metadata.sql`, and review `PAIR_MOBILE_ACCESS_TOKEN_LIFETIME` / `PAIR_MOBILE_REFRESH_TOKEN_LIFETIME` before enabling native apps. Use `Pair\Api\OpenApi\SpecGenerator::addMobileAuthPaths()` to publish the mobile auth contract in OpenAPI. See `docs/MOBILE_AUTH_APP_SETUP.md`, `docs/MOBILE_IOS_STACK.md`, and `docs/MOBILE_ANDROID_STACK.md` before wiring a native app directly to custom auth code.
+Pair v4 also ships reusable native mobile stacks for apps that use Pair APIs. `mobile/ios/PairMobileKit` and `mobile/android/PairMobileAndroid` standardize cookie-free transport, Bearer auth with `remember_me=true`, short-lived access tokens, optional persistent refresh tokens, migratable local storage, verified startup bootstrap, single-flight refresh, and remote image caching. The PHP API layer includes default mobile auth endpoints under `Pair\Api\ApiController::authAction()`, backed by `api_tokens` and `Pair\Models\ApiToken`; apply the Pair auth migrations, including `migrations/20260510_api_tokens.sql` and `migrations/20260510_api_tokens_device_metadata.sql`, and review `PAIR_MOBILE_ACCESS_TOKEN_LIFETIME` / `PAIR_MOBILE_REFRESH_TOKEN_LIFETIME` before enabling native apps. Use `Pair\Api\OpenApi\SpecGenerator::addMobileAuthPaths()` to publish the mobile auth contract in OpenAPI. See [mobile auth setup](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md)
+and the [iOS](https://github.com/viames/pair/blob/main/docs/MOBILE_IOS_STACK.md)
+or [Android](https://github.com/viames/pair/blob/main/docs/MOBILE_ANDROID_STACK.md)
+integration guide.
 
 ### Documentation Style
 

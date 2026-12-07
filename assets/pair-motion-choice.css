@@ -1,0 +1,154 @@
+/* Standalone segmented choices. PairMotion adds only the moving surface and decorative marks. */
+.pair-motion-choice-group {
+	--pair-motion-choice-fill: Canvas;
+	--pair-motion-choice-track: color-mix(in srgb, CanvasText 9%, Canvas);
+	--pair-motion-choice-border: color-mix(in srgb, currentColor 32%, transparent);
+	--pair-motion-choice-radius: .5rem;
+	--pair-motion-choice-padding: .25rem;
+	--pair-motion-choice-shadow: 0 2px 6px color-mix(in srgb, CanvasText 12%, transparent);
+	--pair-motion-choice-mark-size: 1rem;
+	background: var(--pair-motion-choice-track);
+	border-radius: calc(var(--pair-motion-choice-radius) + var(--pair-motion-choice-padding));
+	box-sizing: border-box;
+	display: inline-flex;
+	flex-wrap: wrap;
+	isolation: isolate;
+	max-inline-size: 100%;
+	overflow: clip;
+	padding: var(--pair-motion-choice-padding);
+	position: relative;
+}
+
+.pair-motion-choice-group[data-pair-motion-selection="vertical"] {
+	display: flex;
+	flex-direction: column;
+}
+
+.pair-motion-choice-group > [data-pair-motion-item] {
+	display: flex;
+	flex: 1 1 auto;
+	min-inline-size: 0;
+}
+
+.pair-motion-choice-group > [data-pair-motion-item]:not(button, label) {
+	padding: 0;
+}
+
+.pair-motion-choice-group :is(label, button) {
+	align-items: center;
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: var(--pair-motion-choice-radius);
+	box-sizing: border-box;
+	color: inherit;
+	cursor: pointer;
+	display: flex;
+	font: inherit;
+	gap: .5rem;
+	inline-size: 100%;
+	min-block-size: 2.75rem;
+	overflow-wrap: anywhere;
+	padding: .375rem .75rem;
+}
+
+.pair-motion-choice-group > button[data-pair-motion-item] {
+	inline-size: auto;
+}
+
+.pair-motion-choice-group input[type="radio"] {
+	block-size: 1px;
+	clip-path: inset(50%);
+	inline-size: 1px;
+	position: absolute;
+}
+
+.pair-motion-choice-group :is(input:focus-visible + label, button:focus-visible) {
+	outline: 2px solid var(--pair-motion-focus-color, Highlight);
+	outline-offset: -3px;
+}
+
+.pair-motion-choice-group :is(input:disabled + label, button:disabled) {
+	opacity: .65;
+}
+
+.pair-motion-choice-group :is(input:checked + label, button[aria-pressed="true"]),
+.pair-motion-choice-group > .pair-motion-selection-indicator {
+	background: var(--pair-motion-choice-fill);
+	border: 1px solid var(--pair-motion-choice-border);
+	border-radius: var(--pair-motion-choice-radius);
+	box-shadow: var(--pair-motion-choice-shadow);
+}
+
+.pair-motion-choice-group.pair-motion-selection-mounted :is(input:checked + label, button[aria-pressed="true"]) {
+	background: transparent;
+	border-color: transparent;
+	box-shadow: none;
+}
+
+.pair-motion-choice-group > .pair-motion-selection-indicator {
+	box-sizing: border-box;
+	inset: 0 auto auto 0;
+	pointer-events: none;
+	position: absolute;
+	z-index: -1;
+}
+
+.pair-motion-choice-group > .pair-motion-selection-indicator[hidden] { display: none; }
+
+/* An inline check is reserved even before PairMotion loads. */
+.pair-motion-choice-group :is(label, button):not(:has(> .pair-motion-selection-check))::after {
+	content: "✓" / "";
+	flex: 0 0 var(--pair-motion-choice-mark-size);
+	margin-inline-start: auto;
+	opacity: 0;
+	text-align: center;
+}
+
+.pair-motion-choice-group :is(input:checked + label, button[aria-pressed="true"])::after {
+	opacity: 1;
+}
+
+.pair-motion-selection-check {
+	align-items: center;
+	color: var(--pair-motion-choice-check-color, currentColor);
+	display: inline-flex;
+	flex: 0 0 var(--pair-motion-choice-mark-size, 1rem);
+	inline-size: var(--pair-motion-choice-mark-size, 1rem);
+	justify-content: center;
+	margin-inline-start: auto;
+	pointer-events: none;
+	position: relative;
+	visibility: hidden;
+}
+
+[data-pair-motion-item]:is([aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""]), :has(> input[type="radio"]:checked)) .pair-motion-selection-check {
+	visibility: visible;
+}
+
+.pair-motion-selection-check > svg {
+	block-size: var(--pair-motion-choice-mark-size, 1rem);
+	fill: none;
+	inline-size: var(--pair-motion-choice-mark-size, 1rem);
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.65;
+}
+
+.pair-motion-selection-ring {
+	border: 1px solid currentColor;
+	border-radius: 50%;
+	inset: -.25rem;
+	opacity: 0;
+	position: absolute;
+}
+
+@media (forced-colors: active) {
+	.pair-motion-choice-group :is(input:checked + label, button[aria-pressed="true"]),
+	.pair-motion-choice-group > .pair-motion-selection-indicator {
+		border-color: Highlight;
+	}
+	.pair-motion-choice-group.pair-motion-selection-mounted :is(input:checked + label, button[aria-pressed="true"]) {
+		border-color: transparent;
+	}
+}

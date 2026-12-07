@@ -3,13 +3,13 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="description" content="Try PairMotion's rolling counters, sliding selection and transition effects in an operations interface.">
-	<title>PairMotion examples</title>
+	<meta name="description" content="Explore PairMotion with an interactive film editor, contact sheet and photographic darkroom.">
+	<title>Motion Atlas · PairMotion</title>
 	<link rel="stylesheet" href="../../assets/pair-motion.css?v=spatial-variants">
 	<script src="../../assets/PairMotionBoot.js"></script>
 	<script src="../../assets/PairMotion.js?v=spatial-variants" defer></script>
 	<script src="pair-motion-tempo.js?v=staged-composition" defer></script>
-	<script src="pair-motion-examples.js?v=spatial-variants" defer></script>
+	<script src="pair-motion-examples.js?v=cut-room" defer></script>
 	<style>
 		:root {
 			color-scheme: light dark;
@@ -103,162 +103,171 @@
 		[hidden] { display: none !important; }
 	</style>
 	<noscript><style>#playback, [data-demo-controls] { display: none; }</style></noscript>
+	<link rel="stylesheet" href="atelier/gallery.css">
+	<link rel="stylesheet" href="atelier/montaggio.css">
+	<script defer src="atelier/codice.js"></script>
+	<link rel="stylesheet" href="atelier/codice.css">
 </head>
 <body>
 	<div class="frame">
 		<header>
-			<nav aria-label="PairMotion resources">
-				<a href="pair-motion-dashboard.html">Operations dashboard with cascaded animation</a>
-				<a href="pair-motion-controls.html" lang="it">Controlli interattivi</a>
-			<a href="pair-motion-sequences.html" lang="it">Sequenze animate</a>
-				<a href="https://github.com/viames/pair/wiki/PairMotion.js">API guide</a>
-				<a href="https://github.com/viames/pair/tree/main/docs/examples">Source on GitHub</a>
-			</nav>
-			<h1>PairMotion examples</h1>
+			<div class="atlas-mast"><span>PairMotion</span><nav aria-label="Resources"><a href="https://github.com/viames/pair/wiki/PairMotion.js">API guide</a><a href="#moviola">Editing bench ↓</a></nav></div>
+			<h1 class="atlas-title" lang="en">Motion Atlas</h1>
+			<div class="atlas" lang="en">
+				<a class="cover" href="pair-motion-booking.html"><img src="atelier/lago.webp" alt="" width="680" height="680"><span><small>Ticket office</small><strong>The Lake Line</strong><em>Issue a ticket ↗</em></span></a>
+				<a class="cover" href="pair-motion-choice.html"><img src="atelier/posta.webp" alt="" width="680" height="680"><span><small>Shipping</small><strong>Post Office</strong><em>Create a label ↗</em></span></a>
+				<a class="cover" href="pair-motion-sequences.html#partitura"><img src="atelier/studio.webp" alt="" width="680" height="680"><span><small>Sequences</small><strong>Punched score</strong><em>Build a rhythm ↗</em></span></a>
+			</div>
+			<nav class="atlas-links" aria-label="More demos" lang="en"><a href="pair-motion-sequences.html#salvataggio">Carbon copy pad ↗</a><a href="pair-motion-controls.html">Print Room ↗</a><a href="pair-motion-dashboard.html">Dispatch dashboard ↗</a><a href="pair-motion-delivery.html">The bakery ↗</a></nav>
 		</header>
 		<div id="playback" inert>
-			<label for="motion-speed">Animation speed
-				<input id="motion-speed" type="range" min="0.35" max="2" step="0.05" value="0.4" aria-valuetext="0.4 times normal speed">
-				<output id="motion-speed-value" for="motion-speed" aria-hidden="true">0.4×</output>
+			<label for="motion-speed">Effect speed
+				<input id="motion-speed" type="range" min="0.35" max="2" step="0.05" value="1" aria-valuetext="Normal speed">
+				<output id="motion-speed-value" for="motion-speed" aria-hidden="true">1×</output>
 			</label>
-			<code id="motion-tempo-css">--pair-motion-duration-factor: 2.5;</code>
-			<button type="button" id="replay-page">Replay page</button>
-			<p id="motion-preference" class="muted">Reduced motion is active on this device.</p>
+			<code id="motion-tempo-css">--pair-motion-duration-factor: 1;</code>
+			<button type="button" id="replay-page">Replay sequence</button>
+			<p id="motion-preference" class="muted">Reduced motion is on.</p>
 		</div>
 
-		<main id="motion-cards" data-pair-motion-page data-pair-motion-prepaint>
+		<main id="motion-cards" aria-label="Editing bench" data-pair-motion-page data-pair-motion-prepaint>
+			<section id="moviola" data-pair-motion-enter aria-labelledby="movie-title">
+				<div class="movie-screen" id="movie-screen" aria-hidden="true">
+					<img class="on-air" src="atelier/lago.webp" alt="">
+					<img src="atelier/posta.webp" alt="">
+					<img src="atelier/studio.webp" alt="">
+				</div>
+				<div class="movie-desk">
+					<h2 id="movie-title">Film editor</h2>
+					<p id="shot-title">The Lake Line</p>
+					<p class="frame-readout"><span id="counter" data-pair-motion-counter><span data-pair-motion-value>001</span></span><small> / 072</small></p>
+					<div id="sliding-selection"><div id="selection" data-pair-motion-selection role="group" aria-label="Shot">
+						<label data-pair-motion-item><input name="shot" type="radio" value="1" checked><span>Lake</span></label>
+						<label data-pair-motion-item><input name="shot" type="radio" value="25"><span>Post</span></label>
+						<label data-pair-motion-item><input name="shot" type="radio" value="49"><span>Studio</span></label>
+					</div></div>
+					<label class="film-scrub">Frame<span class="film-track"><span class="film-cells" aria-hidden="true"><i></i><i></i><i></i></span><span class="playhead" aria-hidden="true"></span><input id="film-frame" type="range" min="1" max="72" value="1"></span></label>
+					<div class="transport"><button type="button" id="film-play">Project</button><button type="button" id="reel-replay">Rewind</button><button type="button" id="movie-cut" aria-pressed="false">Alternate cut</button><label>Frame rate <select id="film-rate"><option value="6">6 fps</option><option selected value="12">12 fps</option><option value="24">24 fps</option></select></label></div>
+				</div>
+			<details class="sequence-source" data-file-source>
+				<summary>Show code</summary>
+				<div class="source-toolbar"><label>File <select><option value="pair-motion-examples.js">JavaScript</option><option value="atelier/montaggio.css">Stylesheet</option><option value="pair-motion.html">Page HTML</option></select></label>
+					<button type="button" disabled>Copy code</button><span role="status"></span></div>
+				<p class="source-note"><a href="pair-motion-examples.js" target="_blank" rel="noopener">pair-motion-examples.js</a></p>
+				<pre tabindex="0" aria-label="Source code"><code></code></pre>
+			</details>
+			</section>
 			<section data-pair-motion-enter>
-				<h2 data-pair-motion-content-enter>Page entrance</h2>
-				<div id="entrance" class="stage" data-pair-motion-content-enter data-pair-motion-page role="region" aria-label="Page entrance preview">
-					<div data-pair-motion-enter="0" data-pair-motion-key="summary"><strong>Summary</strong><span>84 orders</span></div>
-					<div data-pair-motion-enter="1" data-pair-motion-key="production"><strong>Production</strong><span>18 today</span></div>
-					<div data-pair-motion-enter="1" data-pair-motion-key="tasks"><strong>Open tasks</strong><span>3 remaining</span></div>
-					<div data-pair-motion-enter="2" data-pair-motion-key="goal"><strong>Goal</strong><span>84 of 100</span></div>
-					<div data-pair-motion-enter="3" data-pair-motion-key="packed"><strong>Packed</strong><span>6 parcels</span></div>
-					<div data-pair-motion-enter="3" data-pair-motion-key="pickup"><strong>Pickup</strong><span>At 16:00</span></div>
+				<h2 data-pair-motion-content-enter>Contact sheet</h2>
+				<div id="entrance" class="stage" data-pair-motion-content-enter data-pair-motion-page role="region" aria-label="Contact sheet">
+					<div data-pair-motion-enter="0" data-pair-motion-key="summary"><img src="atelier/lago.webp" alt=""><strong>The lake</strong><span>01</span></div>
+					<div data-pair-motion-enter="1" data-pair-motion-key="production"><img src="atelier/posta.webp" alt=""><strong>The letter</strong><span>02</span></div>
+					<div data-pair-motion-enter="1" data-pair-motion-key="tasks"><img src="atelier/studio.webp" alt=""><strong>The desk</strong><span>03</span></div>
+					<div data-pair-motion-enter="2" data-pair-motion-key="goal"><img src="atelier/lago.webp" alt=""><strong>The carriage window</strong><span>04</span></div>
+					<div data-pair-motion-enter="3" data-pair-motion-key="packed"><img src="atelier/posta.webp" alt=""><strong>The seal</strong><span>05</span></div>
+					<div data-pair-motion-enter="3" data-pair-motion-key="pickup"><img src="atelier/studio.webp" alt=""><strong>The fader</strong><span>06</span></div>
 				</div>
 				<div class="controls" data-pair-motion-content-enter data-demo-controls inert>
-					<label>Sequence <select id="grid-sequence"><option value="markup">Markup order</option><option value="center">Center out</option><option value="edges">Edges inward</option><option value="diagonal">Diagonal wave</option></select></label>
-					<label>Spacing <select id="grid-stagger"><option value="40">40 ms</option><option value="80" selected>80 ms</option><option value="140">140 ms</option></select></label>
-					<label id="grid-focus-label" hidden>Wave focus <select id="grid-focus"><option value="0.5">Center</option><option value="0">Top left</option><option value="1">Bottom right</option></select></label>
-					<button type="button" id="replay-entrance">Replay preview</button>
-					<button type="button" id="scroll-entrance" aria-pressed="false">Reveal on scroll</button>
+					<label>Sequence <select id="grid-sequence"><option value="markup">Layout order</option><option value="center">From the centre</option><option value="edges">From the edges</option><option value="diagonal">Diagonal wave</option></select></label>
+					<label>Interval <select id="grid-stagger"><option value="40">40 ms</option><option value="80" selected>80 ms</option><option value="140">140 ms</option></select></label>
+					<label id="grid-focus-label" hidden>Origin <select id="grid-focus"><option value="0.5">Centre</option><option value="0">Top left</option><option value="1">Bottom right</option></select></label>
+					<button type="button" id="replay-entrance">Rebuild contact sheet</button>
+					<button type="button" id="scroll-entrance" aria-pressed="false">Browse in a column</button>
 				</div>
 			</section>
 
 			<section data-pair-motion-enter>
-				<h2 data-pair-motion-content-enter>Card appearance</h2>
+				<h2 id="tavolo" data-pair-motion-content-enter>Proofing table</h2>
 				<div id="delivery-cards" class="stage" aria-live="polite">
-					<article><strong>Order received</strong><br>Warehouse · 09:15</article>
+					<article class="lab-print" data-pair-motion-key="lago"><div class="split-print"><img src="atelier/lago.webp" alt="Train beside the lake"><img src="atelier/lago.webp" class="toned" alt=""><input id="tint-split" type="range" min="0" max="100" value="50" aria-label="Compare the original and toned lake photograph"></div><strong>The Lake Line</strong></article>
 				</div>
 				<template id="delivery-card">
-					<article><strong>Out for delivery</strong><br>Courier · 10:40</article>
+					<article class="lab-print" data-pair-motion-key="posta"><div class="split-print"><img src="atelier/posta.webp" alt="Post office counter"><img src="atelier/posta.webp" class="toned" alt=""><input type="range" min="0" max="100" value="50" aria-label="Compare the original and toned post office photograph"></div><strong>Last Collection</strong></article>
 				</template>
 				<div class="controls" data-demo-controls inert>
-					<label>Entrance <select id="appearance"><option value="rise">Rise</option><option value="fade">Fade</option><option value="zoom">Zoom</option><option value="glide">Glide</option><option value="tilt">Tilt</option></select></label>
-					<button id="toggle-delivery" type="button" aria-controls="delivery-cards">Add delivery card</button>
-					<label>Tint <select id="card-tint"><option value="var(--tint)">Teal</option><option value="light-dark(#ffdda3, #674516)">Amber</option><option value="light-dark(#e7d6fa, #513566)">Violet</option></select></label>
-					<label>Color transition <select id="tint-mode"><option value="fade">Fade</option><option value="pulse">Pulse</option><option value="duotone" selected>Duotone</option></select></label>
-					<label id="accent-label">Second tint <select id="tint-accent"><option value="light-dark(#ccdffa, #263d5a)">Blue</option><option value="light-dark(#ffd8cb, #673c32)">Coral</option><option value="light-dark(#def2bb, #3a5030)">Lime</option></select></label>
-					<button id="tint-delivery" type="button">Highlight latest card</button>
+					<label>Entrance <select id="appearance"><option value="rise">Lift</option><option value="fade">Fade</option><option value="zoom">Zoom</option><option value="glide">Slide</option><option value="tilt">Tilt</option></select></label>
+					<button id="toggle-delivery" type="button" aria-controls="delivery-cards">Place the second proof</button>
+					<label>Toning bath <select id="card-tint"><option value="selenium">Selenium</option><option value="sepia">Sepia</option><option value="cyan">Cyanotype</option></select></label>
+					<label for="tint-split">Drag the divider <output id="split-reading" for="tint-split">50% original</output></label>
 				</div>
 			</section>
 
 			<section data-pair-motion-enter>
-				<h2 data-pair-motion-content-enter>Progressive writing</h2>
-				<p class="stage" id="dispatch-update">Your parcel is on its way. The courier will arrive before noon.</p>
+				<h2 data-pair-motion-content-enter>Opening title card</h2>
+				<div class="intertitle"><p id="dispatch-update"><span>Through the window, the lake.</span> <span>For a moment, even the train seems still.</span></p></div>
 				<div class="controls" data-demo-controls inert>
-					<label>Reveal by <select id="writing-unit"><option value="grapheme">Character</option><option value="word">Word</option><option value="sentence">Sentence</option></select></label>
-					<label>Punctuation pause <select id="writing-pause"><option value="0">None</option><option value="3" selected>Short</option><option value="8">Long</option></select></label>
+					<label>Scene <select id="title-scene"><option>Lake</option><option>Post</option><option>Studio</option></select></label>
+					<label>Reveal by <select id="writing-unit"><option value="grapheme">Letter</option><option value="word">Word</option><option value="sentence" selected>Sentence</option></select></label>
+					<label>Pause <select id="writing-pause"><option value="0">None</option><option value="300" selected>Short</option><option value="650">Long</option></select></label>
 					<label>Duration <select id="writing-duration"><option value="700">700 ms</option><option value="1400" selected>1.4 s</option><option value="3000">3 s</option></select></label>
-					<button type="button" id="write-update">Replay message</button>
-					<button type="button" id="finish-update">Show full text</button>
+					<button type="button" id="write-update">Project title card</button>
+					<button type="button" id="finish-update">Show all</button>
 				</div>
 			</section>
 
 			<section data-pair-motion-enter>
-				<h2 data-pair-motion-content-enter>Rolling counter</h2>
+				<h2 data-pair-motion-content-enter>Developing bath</h2>
 				<div class="stage" data-pair-motion-content-enter>
-					<p class="muted">Orders fulfilled</p>
-					<p class="metric"><span id="counter" data-pair-motion-counter><span data-pair-motion-value aria-live="polite" aria-atomic="true">51</span></span> <small>of 100</small></p>
-				</div>
-				<div class="controls" data-pair-motion-content-enter id="counter-controls" data-demo-controls inert>
-					<button type="button" value="51">Set 51</button>
-					<button type="button" value="68">Set 68</button>
-					<button type="button" value="102">Set 102</button>
-					<button type="button" id="reel-replay">Roll from zero</button>
-				</div>
-			</section>
-
-			<section id="sliding-selection" data-pair-motion-enter>
-				<h2 data-pair-motion-content-enter>Sliding selection</h2>
-				<div class="stage" data-pair-motion-content-enter>
-					<div id="selection" data-pair-motion-selection="vertical" role="group" aria-label="Order status">
-						<label data-pair-motion-item><input name="status" type="radio" checked> Open</label>
-						<label data-pair-motion-item><input name="status" type="radio"> In progress</label>
-						<label data-pair-motion-item><input name="status" type="radio"> Complete</label>
-					</div>
-				</div>
-			</section>
-
-			<section data-pair-motion-enter>
-				<h2 data-pair-motion-content-enter>Progress</h2>
-				<div class="stage" data-pair-motion-content-enter>
-					<p class="metric"><span id="progress-value" data-pair-motion-counter><span data-pair-motion-value aria-live="polite" aria-atomic="true">35%</span></span> <small>processed</small></p>
-					<div id="progress" data-pair-motion-progress><progress value="35" max="100" aria-label="Orders processed">35%</progress></div>
+					<div class="develop-tray" id="develop-tray" aria-hidden="true"><div class="paper-print"><img src="atelier/posta.webp" alt=""><i></i></div></div>
+					<p class="metric"><span id="progress-value" data-pair-motion-counter><span data-pair-motion-value aria-live="polite" aria-atomic="true">35%</span></span> <small>developed</small></p>
+					<div id="progress" data-pair-motion-progress><progress value="35" max="100" aria-label="Print development">35%</progress></div>
 				</div>
 				<div class="controls" data-pair-motion-content-enter id="progress-controls" data-demo-controls inert>
-					<button type="button" value="35">Set 35%</button>
-					<button type="button" value="80">Set 80%</button>
+					<button type="button" aria-pressed="true" value="35">Immerse</button>
+					<button type="button" aria-pressed="false" value="80">Develop</button>
+					<button type="button" aria-pressed="false" value="100">Fix the print</button>
 				</div>
 			</section>
 
 			<section data-pair-motion-enter>
-				<h2 data-pair-motion-content-enter>Ranked list</h2>
+				<h2 data-pair-motion-content-enter>Edit order</h2>
 				<div class="stage" data-pair-motion-content-enter>
 					<ol id="ranking">
-						<li data-pair-motion-key="north">North</li>
-						<li data-pair-motion-key="central">Central</li>
-						<li data-pair-motion-key="south">South</li>
-						<li data-pair-motion-key="east" hidden>East</li>
+						<li data-pair-motion-key="north" data-shot="Lake"><img src="atelier/lago.webp" alt="">The Lake Line</li>
+						<li data-pair-motion-key="central" data-shot="Post"><img src="atelier/posta.webp" alt="">Last Collection</li>
+						<li data-pair-motion-key="south" data-shot="Studio"><img src="atelier/studio.webp" alt="">Recording Studio</li>
+						<li data-pair-motion-key="east" data-shot="Close-up" hidden><img src="atelier/studio.webp" alt="">Close-up of the desk</li>
 					</ol>
 				</div>
-				<div class="controls" data-pair-motion-content-enter data-demo-controls inert><button id="reverse" type="button" aria-pressed="false">Change ranking</button></div>
+				<div class="controls" data-pair-motion-content-enter data-demo-controls inert><button id="reverse" type="button" aria-pressed="false">Try the alternate cut</button></div>
 			</section>
 
 			<section data-pair-motion-enter>
-				<h2 data-pair-motion-content-enter>Anchored disclosure</h2>
+				<h2 id="busta" data-pair-motion-content-enter>Negative sleeve</h2>
 				<div class="stage" data-pair-motion-content-enter>
-					<details id="details" data-pair-motion-disclosure>
-						<summary><span data-pair-motion-chevron aria-hidden="true">▸</span>Delivery details</summary>
-						<div data-pair-motion-disclosure-body><p>Delivery is scheduled for Friday. Two parcels are ready to ship.</p></div>
-					</details>
+					<div class="film-sleeve" id="sleeve">
+						<div class="negative-strip" aria-hidden="true"><img src="atelier/lago.webp" alt=""><img src="atelier/posta.webp" alt=""><img src="atelier/studio.webp" alt=""><i></i></div>
+						<div class="sleeve-pocket" aria-hidden="true"><b>NEG.</b><small>35 mm<br>Reel 01</small></div>
+						<input id="sleeve-pull" aria-label="Film extraction" type="range" min="0" max="100" value="0">
+					</div>
+					<div class="controls"><button type="button" id="sleeve-toggle">Pull out negatives</button><output for="sleeve-pull" id="sleeve-count">0 of 3 visible</output></div>
 				</div>
 			</section>
 
 			<section data-pair-motion-enter>
-				<h2 data-pair-motion-content-enter>Content replacement</h2>
+				<h2 data-pair-motion-content-enter>Reel log</h2>
 				<div class="controls" data-pair-motion-content-enter id="report-controls" data-demo-controls inert>
 					<button type="button" id="reset-report" aria-pressed="true">Overview</button>
-					<button type="button" id="show-report" aria-pressed="false">Full report</button>
+					<button type="button" id="show-report" aria-pressed="false">Cut list</button>
 				</div>
 				<div id="report" class="stage" data-pair-motion-content-enter data-pair-motion-region aria-live="polite">
-					<div data-pair-motion-content>12 orders processed today.</div>
+					<div data-pair-motion-content><strong>Reel 01</strong><p>72 frames · 3 shots</p><div class="cut-strip" aria-hidden="true"><i></i><i></i><i></i></div></div>
 				</div>
 				<template id="report-ready">
 					<div data-pair-motion-content>
-						<strong>Delivery report</strong>
-						<ul class="muted"><li>12 orders processed</li><li>3 awaiting pickup</li><li>2 scheduled for Friday</li></ul>
+						<strong>Edit decision list</strong>
+						<ol class="cut-sheet"></ol>
 					</div>
 				</template>
 			</section>
 
 			<section data-pair-motion-enter>
-				<h2 data-pair-motion-content-enter>Directional steps</h2>
+				<h2 data-pair-motion-content-enter>From negative to print</h2>
+				<div class="process-proof" id="process-proof" data-step="0"><img src="atelier/lago.webp" alt="Proof of the lakeside train"></div>
 				<div id="wizard" class="stage" data-pair-motion-content-enter data-pair-motion-region>
 					<div data-pair-motion-content>
-						<h3 id="wizard-heading" tabindex="-1">1. Delivery</h3>
-						<p class="muted" id="wizard-description">Delivery address confirmed.</p>
+						<h3 id="wizard-heading" tabindex="-1">1. Negative</h3>
+						<p class="muted" id="wizard-description">The lake appears dark on the negative.</p>
 					</div>
 				</div>
 				<div class="controls" data-pair-motion-content-enter data-demo-controls inert>

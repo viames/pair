@@ -4,11 +4,11 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="description" content="Try PairMotion on a sample operations dashboard with a rolling KPI, goal meter and animated delivery chart.">
-	<title>Operations dashboard · PairMotion</title>
+	<title>Dispatch dashboard · PairMotion</title>
 	<link rel="stylesheet" href="../../assets/pair-motion.css?v=spatial-variants">
 	<script src="../../assets/PairMotionBoot.js"></script>
 	<script src="../../assets/PairMotion.js?v=spatial-variants" defer></script>
-	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
+	<script id="chart-library" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" async></script>
 	<script src="pair-motion-tempo.js?v=staged-composition" defer></script>
 	<script src="pair-motion-dashboard.js?v=spatial-variants" defer></script>
 	<style>
@@ -49,50 +49,53 @@
 		.toolbar[hidden], .plot[hidden] { display: none; }
 	</style>
 	<noscript><style>.toolbar, .plot { display: none; }</style></noscript>
+	<link rel="stylesheet" href="atelier/gallery.css">
 </head>
 <body>
 	<main id="dashboard" data-pair-motion-page data-pair-motion-prepaint>
 		<nav aria-label="PairMotion">
-			<a href="pair-motion.html">Component examples</a>
-			<a href="pair-motion-controls.html" lang="it">Controlli interattivi</a>
-			<a href="pair-motion-sequences.html" lang="it">Sequenze animate</a>
+			<a href="pair-motion.html">PairMotion atlas</a>
+			<a href="pair-motion-controls.html" lang="en">Interactive controls</a>
+			<a href="pair-motion-sequences.html" lang="en">Animated sequences</a>
 			<a href="https://github.com/viames/pair/wiki/PairMotion.js">API guide</a>
-			<a href="https://github.com/viames/pair/tree/main/docs/examples">Source on GitHub</a>
+			<a href="https://github.com/viames/pair/tree/main/docs/examples">Source files</a>
 		</nav>
-		<h1 data-pair-motion-enter="0">Delivery operations</h1>
-		<p class="muted">Sample data · Orders fulfilled, targets and daily deliveries</p>
+		<h1 data-pair-motion-enter="0">Dispatch dashboard</h1>
+		<p class="muted">Sample data · Weekly order fulfilment and collections</p>
 		<div class="toolbar" inert>
 			<label>Period <select id="period"><option value="oct">October</option><option value="nov">November</option></select></label>
 			<button id="refresh" type="button">Refresh data</button>
-			<label>Entrance <select id="entrance-effect"><option value="lift">Lift</option><option value="flip">Card flip</option><option value="slide">Slide</option></select></label>
+			</div>
+		<details class="motion-settings"><summary>Animation settings</summary><div class="toolbar">
+			<label>Entrance <select id="entrance-effect"><option value="lift">Lift</option><option value="flip">Rotation</option><option value="slide">Slide</option></select></label>
 			<button id="replay" type="button">Replay entrance</button>
-			<label class="cascade-option"><input id="cascade" type="checkbox" checked> Cascade contents</label>
+			<label class="cascade-option"><input id="cascade" type="checkbox" checked> Animate card contents</label>
 			<div class="tempo-control">
-				<label for="motion-speed">Animation speed</label>
-				<input id="motion-speed" type="range" min="0.35" max="2" step="0.05" value="0.4" aria-valuetext="0.4 times normal speed">
-				<output id="motion-speed-value" for="motion-speed" aria-hidden="true">0.4×</output>
-				<code id="motion-tempo-css">--pair-motion-duration-factor: 2.5;</code>
+				<label for="motion-speed">Speed</label>
+				<input id="motion-speed" type="range" min="0.35" max="2" step="0.05" value="1" aria-valuetext="Normal speed">
+				<output id="motion-speed-value" for="motion-speed" aria-hidden="true">1×</output>
+				<code id="motion-tempo-css">--pair-motion-duration-factor: 1;</code>
 			</div>
 			<div class="tempo-control">
-				<label for="contents-overlap">Card / content overlap</label>
+				<label for="contents-overlap">Card and content overlap</label>
 				<input id="contents-overlap" type="range" min="0" max="100" step="1" value="100" aria-valuetext="100 percent">
 				<output id="contents-overlap-value" for="contents-overlap" aria-hidden="true">100%</output>
 			</div>
-		</div>
+		</div></details>
 		<div class="cards">
 			<div data-pair-motion-enter="1" data-pair-motion-flip>
 				<section class="card" data-pair-motion-flip-front>
 					<h2 data-pair-motion-content-enter>Orders fulfilled</h2>
-					<p class="kpi" data-pair-motion-content-enter><span id="orders" data-pair-motion-counter><span data-pair-motion-value>51</span></span> <small>of 100</small></p>
-					<div id="target" data-pair-motion-content-enter data-pair-motion-progress><progress max="100" value="51" aria-label="Fulfilment target">51%</progress></div>
+					<p class="kpi" data-pair-motion-content-enter><span id="orders" data-pair-motion-counter><span data-pair-motion-value>51</span></span> <small>out of 100</small></p>
+					<div id="target" data-pair-motion-content-enter data-pair-motion-progress><progress max="100" value="51" aria-label="Order fulfilment target">51%</progress></div>
 				</section>
 			</div>
 			<div data-pair-motion-enter="2" data-pair-motion-flip>
 				<section class="card" data-pair-motion-flip-front>
-					<h2 data-pair-motion-content-enter>Awaiting pickup</h2>
+					<h2 data-pair-motion-content-enter>Awaiting collection</h2>
 					<p class="kpi" data-pair-motion-content-enter><span id="pickup" data-pair-motion-counter><span data-pair-motion-value>12</span></span></p>
 					<div data-pair-motion-content-enter data-pair-motion-region>
-						<p class="muted" id="queue-note" data-pair-motion-content>Next pickup Friday afternoon.</p>
+						<p class="muted" id="queue-note" data-pair-motion-content>Next collection on Friday afternoon.</p>
 					</div>
 				</section>
 			</div>
@@ -100,15 +103,17 @@
 		<div data-pair-motion-enter="3" data-pair-motion-flip>
 			<section class="card" data-pair-motion-flip-front>
 				<h2 data-pair-motion-content-enter>Daily deliveries</h2>
-				<div class="toolbar" id="chart-controls" hidden>
-					<label>Chart reveal <select id="chart-origin"><option value="center">Center out</option><option value="start">From start</option><option value="bottom">From bottom</option><option value="iris">Iris</option><option value="diagonal">Diagonal curtain</option></select></label>
-					<label>Curve <select id="chart-curve"><option value="ease-out">Ease out</option><option value="linear">Linear</option><option value="ease-in-out">Ease in and out</option></select></label>
-					<label id="iris-focus" hidden>Iris focus <select id="chart-focus"><option value="0.5">Center</option><option value="0.2">Left</option><option value="0.8">Right</option></select></label>
+				<fieldset class="day-strip" hidden><legend>Explore a day</legend></fieldset>
+				<p id="day-summary" role="status"></p>
+				<details id="chart-settings" hidden><summary>Chart settings</summary><div class="toolbar" id="chart-controls">
+					<label>Chart entrance <select id="chart-origin"><option value="center">From the centre</option><option value="start">From the left</option><option value="bottom">From below</option><option value="iris">Iris</option><option value="diagonal">Diagonal</option></select></label>
+					<label>Easing <select id="chart-curve"><option value="ease-out">Ease out</option><option value="linear">Linear</option><option value="ease-in-out">Ease in and out</option></select></label>
+					<label id="iris-focus" hidden>Iris centre <select id="chart-focus"><option value="0.5">Centre</option><option value="0.2">Left</option><option value="0.8">Right</option></select></label>
 					<button id="replay-chart" type="button">Replay chart</button>
-				</div>
-				<div class="plot" data-pair-motion-content-enter inert><canvas id="deliveries" role="img" aria-label="Daily deliveries. Values are in the data table."></canvas></div>
+				</div></details>
+				<div class="plot" hidden data-pair-motion-content-enter inert><canvas id="deliveries" role="img" aria-label="Daily deliveries. Values are available in the table."></canvas></div>
 				<details data-pair-motion-content-enter data-pair-motion-disclosure>
-					<summary>Delivery data</summary>
+					<summary>Delivery table</summary>
 					<div data-pair-motion-disclosure-body>
 						<table>
 							<thead><tr><th scope="col">Day</th><th scope="col">Orders</th></tr></thead>

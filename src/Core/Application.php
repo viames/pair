@@ -1780,7 +1780,7 @@ class Application {
 
 		$this->loadScript($assetsPath . '/PairPWA.js', true);
 		$this->loadScript($assetsPath . '/PairRouter.js', true);
-		$this->loadScript($assetsPath . '/PairSkeleton.js', true);
+		$this->loadSkeletonAssets($assetsPath);
 		$this->loadScript($assetsPath . '/PairDevice.js', true);
 
 		if ($includePairPush) {
@@ -1790,6 +1790,25 @@ class Application {
 		if ($includePairPasskey) {
 			$this->loadScript($assetsPath . '/PairPasskey.js', true);
 		}
+
+	}
+
+	/**
+	 * Registers the Pair skeleton stylesheet and deferred script once for this asset path.
+	 */
+	public function loadSkeletonAssets(string $assetsPath = '/assets'): void {
+
+		$assetsPath = rtrim($assetsPath, '/');
+		$this->loadCss($assetsPath . '/pair-skeleton.css');
+
+		$scriptUrl = $assetsPath . '/PairSkeleton.js';
+		foreach ($this->scriptFiles as $script) {
+			if ($script->src === $scriptUrl) {
+				return;
+			}
+		}
+
+		$this->loadScript($scriptUrl, true);
 
 	}
 

@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1">
-	<title>PairMotion · Sequenze animate</title>
-	<link rel="stylesheet" href="../../assets/pair-motion.css?v=composed-controls">
-	<script defer src="../../assets/PairMotion.js?v=studio-sequences"></script>
-	<script defer src="pair-motion-sequences.js?v=production"></script>
-	<link rel="stylesheet" href="pair-motion-studio.css?v=production">
-	<style>
+	<title>PairMotion · Animated sequences</title>
+	<link data-example-style rel="stylesheet" href="../../assets/pair-motion.css?v=composed-controls">
+	<script defer data-example-runtime src="../../assets/PairMotion.js?v=studio-sequences"></script>
+	<script defer src="atelier/sequenze.js"></script>
+	<script defer src="atelier/codice.js"></script>
+	<script defer src="pair-motion-sequences.js?v=source"></script>
+	<link data-example-style data-source-for="produzione" rel="stylesheet" href="pair-motion-studio.css?v=production">
+	<style data-example-style>
 		:root { color-scheme:light; font: 1rem/1.5 system-ui,sans-serif; color:#222c32; background:#f7f6f1; --ink:#202e34; --orange:#c45b37; --line:#d4d5cc; }
 		* {box-sizing:border-box} body {margin:0} main {max-width:68rem;margin:auto;padding:clamp(1rem,4vw,3.5rem)}
 		nav,.bar,.head,.actions,.row {display:flex;align-items:center;gap:.7rem;flex-wrap:wrap} nav a {color:#345951;text-underline-offset:.2em}
@@ -38,103 +40,145 @@
 		dialog {width:min(26rem,90vw);padding:1.5rem;border:1px solid var(--line);border-radius:1rem;color:var(--ink)} dialog h2 {font-size:1.65rem} dialog p {margin:.8rem 0 1.2rem} dialog::backdrop {background:#14242585}
 		[hidden] {display:none!important} @media(max-width:38rem){.stage{min-height:19rem}.head,.bar{align-items:flex-start}.head{flex-direction:column}}
 	</style>
+	<link data-example-style rel="stylesheet" href="atelier/gallery.css">
+	<link data-example-style="salvataggio priorita report" rel="stylesheet" href="atelier/distinta.css">
+	<link data-example-style="studio quadrante partitura" rel="stylesheet" href="atelier/strumenti.css">
+	<link rel="stylesheet" href="atelier/codice.css">
 </head>
 <body><main>
-	<nav aria-label="Esempi PairMotion"><a href="pair-motion-controls.html">Controlli interattivi</a><a href="pair-motion.html">Componenti</a><a href="pair-motion-dashboard.html">Dashboard</a></nav>
-	<h1>Sequenze animate</h1>
-	<div class="bar"><nav class="views" aria-label="Scena"><a href="#salvataggio">Salvataggio</a><a href="#priorita">Priorità</a><a href="#report">Report</a><a href="#studio">Studio</a><a href="#quadrante">Quadrante</a><a href="#partitura">Partitura</a><a href="#produzione">Produzione</a></nav>
-		<label>Riproduzione <select id="speed"><option value=".65">Veloce</option><option value="1" selected>Normale</option><option value="2.4">Al rallentatore</option></select></label>
+	<nav aria-label="PairMotion examples"><a href="pair-motion-controls.html">Interactive controls</a><a href="pair-motion.html">Components</a><a href="pair-motion-dashboard.html">Dashboard</a></nav>
+	<h1>Animated sequences</h1>
+	<div class="bar"><nav class="views" aria-label="Scene"><a href="#salvataggio">Carbon Copy</a><a href="#priorita">Sorting Desk</a><a href="#report">Delivery rankings</a><a href="#studio">Studio</a><a href="#quadrante">Engraver</a><a href="#partitura">Score</a><a href="#produzione">Production</a></nav>
+		<label>Playback <select id="speed"><option value=".65">Fast</option><option value="1" selected>Normal</option><option value="2.4">Slow motion</option></select></label>
 	</div>
 	<section class="scene" id="salvataggio" data-pair-motion-page>
-		<header class="head"><h2>Salva la distinta</h2></header>
-		<div class="stage paper"><article class="document" data-pair-motion-enter><div class="meta"><span>Distinta di ritiro</span><span>Rev. <span id="revision" data-pair-motion-counter><span data-pair-motion-value>01</span></span></span></div>
-			<h3>Spedizione a Roma</h3><p>Due colli · Ritiro in magazzino</p>
-			<div class="receipt" role="status"><strong id="save-notice" data-pair-motion-notification="fan" hidden>Revisione salvata</strong></div>
-		</article></div>
-		<div class="actions"><button class="primary" id="review" type="button">Rivedi e salva</button></div>
-		<dialog id="save-dialog" data-pair-motion-dialog="iris" aria-labelledby="save-title"><h2 id="save-title">Salva una revisione</h2><p>Conferma i due colli nella distinta di ritiro.</p>
-			<form method="dialog" class="row"><button value="cancel" autofocus>Annulla</button><button value="save" class="primary">Salva revisione</button></form>
+		<header class="head"><h2>Carbon copy pad</h2><button class="primary" id="review" type="button">Edit dispatch slip</button></header>
+		<div class="carbon-desk"><div class="pad" id="carbon-pad">
+			<div class="binding" aria-hidden="true"></div>
+			<article class="leaf duplicate" id="carbon-copy" inert>
+				<p class="stock">Archive · Carbon copy</p><h3>Shipment to Rome</h3>
+				<dl><div><dt>Parcels</dt><dd id="copy-load">2</dd></div><div><dt>Collection</dt><dd id="copy-time">09:30</dd></div></dl>
+				<p class="serial">Copy R–<span id="copy-revision">01</span></p>
+			</article>
+			<article class="leaf original" id="carbon-original">
+				<p class="stock">Warehouse · Original</p><h3>Shipment to Rome</h3>
+				<dl><div><dt>Parcels</dt><dd id="load">2</dd></div><div><dt>Collection</dt><dd id="pickup-time">09:30</dd></div></dl>
+				<p class="serial">Slip R–<span id="revision" data-pair-motion-counter><span data-pair-motion-value>01</span></span></p>
+				<span class="paper-grip" aria-hidden="true">›</span>
+			</article>
+		</div></div>
+		<div class="actions carbon-actions"><button id="extract-copy" type="button" aria-controls="carbon-copy" aria-expanded="false">Reveal copy</button><span id="save-notice" role="status">Drag the original to the right.</span></div>
+		<dialog id="save-dialog" data-pair-motion-dialog="sheet" aria-labelledby="save-title"><h2 id="save-title">Fill in the dispatch slip</h2>
+			<form method="dialog"><label>Number of parcels <select id="edit-load"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+				<label>Collection time <select id="edit-time"><option>09:30</option><option>12:15</option><option>16:45</option></select></label>
+				<div class="row"><button value="cancel" autofocus>Cancel</button><button value="save" class="primary">Make carbon copy</button></div></form>
 		</dialog>
 	</section>
 	<section class="scene" id="priorita" data-pair-motion-page>
-		<header class="head"><h2>Coda di preparazione</h2><label data-pair-motion-switch="liquid"><input id="sort" type="checkbox" role="switch"><span aria-hidden="true" data-pair-motion-track></span>Prima le urgenze</label></header>
-		<div class="stage queue"><ol id="jobs" aria-label="Ordine di lavorazione">
-			<li data-pair-motion-key="48" data-priority="3" data-pair-motion-enter><span class="rank">01</span><strong>Roma</strong><small>Ordinaria</small></li>
-			<li data-pair-motion-key="49" data-priority="1" data-pair-motion-enter><span class="rank">02</span><strong>Torino</strong><small>Urgente</small></li>
-			<li data-pair-motion-key="50" data-priority="4" data-pair-motion-enter><span class="rank">03</span><strong>Parma</strong><small>Ordinaria</small></li>
-			<li data-pair-motion-key="51" data-priority="2" data-pair-motion-enter><span class="rank">04</span><strong>Bari</strong><small>Alta priorità</small></li>
-		</ol></div><div class="actions" role="status" id="queue-status">In ordine di arrivo.</div>
+		<header class="head"><h2>Sorting desk</h2><label data-pair-motion-switch="liquid"><input id="sort" type="checkbox" role="switch"><span aria-hidden="true" data-pair-motion-track></span>Urgent parcels first</label></header>
+		<div class="stage queue dispatch"><div class="rack"><h3>Waiting</h3><ol id="jobs" aria-label="Processing order">
+			<li data-pair-motion-key="48" data-priority="3" data-pair-motion-enter><span class="rank">01</span><strong>Rome</strong><small>Standard</small></li>
+			<li data-pair-motion-key="49" data-priority="1" data-pair-motion-enter><span class="rank">02</span><strong>Turin</strong><small>Urgent</small></li>
+			<li data-pair-motion-key="50" data-priority="4" data-pair-motion-enter><span class="rank">03</span><strong>Parma</strong><small>Standard</small></li>
+			<li data-pair-motion-key="51" data-priority="2" data-pair-motion-enter><span class="rank">04</span><strong>Bari</strong><small>High priority</small></li>
+		</ol><p class="empty-rack" id="empty-jobs" hidden>Queue empty</p></div>
+			<div class="rack loading"><h3>Loading bay</h3><ol id="loaded-jobs" aria-label="Parcels in the loading bay"></ol><p class="empty-rack" id="empty-loaded">Loading bay empty</p></div></div>
+		<div class="actions"><button type="button" id="dispatch-job" class="primary">Send Rome to loading</button><button type="button" id="undo-job" disabled>Recall last parcel</button><span id="queue-status" role="status">In arrival order.</span></div>
 	</section>
 	<section class="scene" id="report" data-pair-motion-page>
-		<header class="head"><h2>Consegne regionali</h2><label>Periodo <select id="period"><option>Ottobre</option><option>Novembre</option><option>Dicembre</option></select></label></header>
-		<div class="stage report"><div class="sheet" data-pair-motion-enter><p>Consegne completate</p>
-			<div class="total" id="volume" data-pair-motion-counter><span data-pair-motion-value>142</span></div>
-			<div class="bars">
-				<div class="bar-row"><span>Nord</span><div data-pair-motion-progress><progress aria-label="Nord" value="68" max="100"></progress></div><span>68</span></div>
-				<div class="bar-row" style="--delay:70ms"><span>Centro</span><div data-pair-motion-progress><progress aria-label="Centro" value="42" max="100"></progress></div><span>42</span></div>
-				<div class="bar-row" style="--delay:140ms"><span>Sud</span><div data-pair-motion-progress><progress aria-label="Sud" value="32" max="100"></progress></div><span>32</span></div>
-			</div><p id="reading" role="status">Il Nord guida le consegne.</p>
-		</div></div>
+		<header class="head"><h2>Delivery rankings</h2><label>Period <select id="period"><option>October</option><option>November</option><option>December</option></select></label></header>
+		<div class="race-desk"><div class="race-chart">
+			<p>Delivery rankings · Drag along the tracks</p>
+			<svg id="race-map" viewBox="0 0 552 178" aria-hidden="true">
+				<g class="race-grid"><path d="M32 34H520 M32 89H520 M32 144H520"/><path d="M48 15V160 M276 15V160 M504 15V160"/></g>
+				<g class="rank-label"><text x="6" y="39">1</text><text x="6" y="94">2</text><text x="6" y="149">3</text></g>
+				<g class="routes"><path class="north"/><path class="center"/><path class="south"/></g>
+				<g class="travellers"><g class="north"><circle r="9"/></g><g class="center"><rect x="-8" y="-8" width="16" height="16"/></g><g class="south"><path d="M0 -10L10 8H-10Z"/></g></g>
+			</svg>
+			<div class="race-months" aria-label="Select month"><button type="button" aria-pressed="true">October</button><button type="button" aria-pressed="false">November</button><button type="button" aria-pressed="false">December</button></div>
+		</div><div class="race-register"><p>Completed deliveries</p><strong class="total" id="volume" data-pair-motion-counter><span data-pair-motion-value>142</span></strong>
+			<dl class="results"><div class="north"><dt>● North</dt><dd>68</dd></div><div class="center"><dt>■ Central</dt><dd>42</dd></div><div class="south"><dt>▲ South</dt><dd>32</dd></div></dl>
+			<p id="reading" role="status">North leads in deliveries.</p></div></div>
 	</section>
 	<section class="scene instrument" id="studio" data-pair-motion-page>
-		<header class="head"><h2>Banco di mixaggio</h2><label>Sessione <select id="session"><option>Sala prove</option><option>Palco</option><option>Regia</option></select></label></header>
+		<header class="head"><h2>Mixing desk</h2><label>Session <select id="session"><option>Rehearsal room</option><option>Stage</option><option>Control room</option></select></label></header>
 		<div class="console">
-			<article class="module meters" data-pair-motion-enter><h3>Livelli di mix</h3>
+			<article class="module meters" data-pair-motion-enter><h3>Mix levels</h3>
 				<svg viewBox="0 0 180 180" aria-hidden="true" class="rings" data-instrument-face>
 					<g fill="none" stroke-width="10" transform="rotate(-90 90 90)">
 						<g stroke="#e4dfd8"><circle cx="90" cy="90" r="75"/><circle cx="90" cy="90" r="58"/><circle cx="90" cy="90" r="41"/></g>
 						<g stroke-linecap="round" stroke-dasharray="100 100"><circle pathLength="100" cx="90" cy="90" r="75" stroke="#a54728" stroke-dashoffset="26"/><circle pathLength="100" cx="90" cy="90" r="58" stroke="#5952a1" stroke-dashoffset="48"/><circle pathLength="100" cx="90" cy="90" r="41" stroke="#356c5e" stroke-dashoffset="62"/></g>
 					</g>
 				</svg>
-				<dl class="channels" data-pair-motion-content-enter><div><dt>Voce</dt><dd>74%</dd></div><div><dt>Basso</dt><dd>52%</dd></div><div><dt>Batteria</dt><dd>38%</dd></div></dl>
+				<div class="mix-faders" aria-label="Channel levels">
+					<label>Vocals <output for="gain-voice">74%</output><input id="gain-voice" type="range" min="0" max="100" value="74"></label>
+					<label>Bass <output for="gain-bass">52%</output><input id="gain-bass" type="range" min="0" max="100" value="52"></label>
+					<label>Drums <output for="gain-drums">38%</output><input id="gain-drums" type="range" min="0" max="100" value="38"></label>
+				</div>
 			</article>
-			<article class="module envelope" data-pair-motion-enter><h3>Inviluppo del segnale</h3>
+			<article class="module envelope" data-pair-motion-enter><h3>Mix waveform</h3>
 				<svg viewBox="0 0 292 86" aria-hidden="true"><path id="envelope" d="M4 70 C27.5 70 27.5 32 51 32 C74.5 32 74.5 46 98 46 C121.5 46 121.5 40 145 40 C168.5 40 168.5 50 192 50 C215.5 50 215.5 42 239 42 C262.5 42 262.5 60 286 60" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
-				<p id="mix-note" role="status">Voce in primo piano.</p>
+				<p id="mix-note" role="status">At the front of the mix: Vocals.</p>
 			</article>
-			<article class="module bpm" data-pair-motion-enter><h3>Tempo della sessione</h3><p data-pair-motion-content-enter><strong id="tempo-value" data-pair-motion-counter><span data-pair-motion-value>96</span></strong> BPM</p></article>
+			<article class="module bpm" data-pair-motion-enter><h3>Session tempo</h3><p data-pair-motion-content-enter><strong id="tempo-value" data-pair-motion-counter><span data-pair-motion-value>96</span></strong> BPM</p></article>
 		</div>
-		<div class="actions"><button type="button" id="mix-replay">Ripeti ingresso</button><label>Sovrapposizione <input type="range" id="overlap" min="0" max="100" step="10" value="60"> <output for="overlap" id="overlap-value">60%</output></label></div>
+		<div class="actions"><button type="button" id="mix-reset">Reset session</button><button type="button" id="mix-replay">Replay entrance</button><label>Overlap <input type="range" id="overlap" min="0" max="100" step="10" value="60"> <output for="overlap" id="overlap-value">60%</output></label></div>
 	</section>
 	<section class="scene instrument" id="quadrante" data-pair-motion-page>
-		<header class="head"><h2>Quadrante timbrico</h2><label>Rotazione <select id="turn"><option value="1">Breve</option><option value="1.8">Ampia</option></select></label></header>
+		<header class="head"><h2>Harmonic engraver</h2><label>Rotation <select id="turn"><option value="240">Short</option><option value="340">Wide</option></select></label></header>
 		<div class="dial-stage"><div class="dial-plate" data-pair-motion-enter>
-			<div class="dial-face" data-instrument-face aria-hidden="true"><div class="dial-needle"></div></div>
-			<div><h3 id="tone-name">Ambra</h3><p id="tone-note" role="status">Caldo e rotondo.</p></div>
+			<div id="phase-knob" class="dial-face" data-instrument-face aria-hidden="true" title="Turn to adjust the phase"><div class="dial-needle"></div></div>
+			<div class="tone-info"><h3 id="tone-name">Amber</h3><p id="tone-note" role="status">Warm and rounded.</p><label for="tone-phase">Phase <output for="tone-phase" id="phase-value">45°</output></label><input id="tone-phase" type="range" min="0" max="360" value="45"></div>
+			<svg class="scope" viewBox="0 0 240 190" role="img" aria-label="Harmonic figure for the selected tone"><g class="scope-grid" aria-hidden="true"><path d="M20 95H220 M120 10V180"/><ellipse cx="120" cy="95" rx="92" ry="73"/></g><path class="impression" id="tone-print"/><path class="trace" id="tone-trace"/></svg>
 		</div></div>
-		<div class="actions"><fieldset class="patches"><legend>Timbro</legend>
-			<label><input type="radio" name="tone" value="0" checked> Ambra</label>
+		<div class="actions"><fieldset class="patches"><legend>Tone</legend>
+			<label><input type="radio" name="tone" value="0" checked> Amber</label>
 			<label><input type="radio" name="tone" value="1"> Iris</label>
-			<label><input type="radio" name="tone" value="2"> Menta</label>
-		</fieldset></div>
+			<label><input type="radio" name="tone" value="2"> Mint</label>
+		</fieldset><button type="button" id="hold-print" aria-pressed="false">Hold imprint</button></div>
 	</section>
 	<section class="scene instrument" id="partitura" data-pair-motion-page>
-		<header class="head"><h2>Partitura ritmica</h2><label>Frase <select id="phrase"><option>In levare</option><option>Sincope</option><option>In crescendo</option></select></label></header>
-		<div class="score-stage"><div class="score" id="score" aria-hidden="true"></div><p role="status" id="score-note">In levare · 8 passi</p></div>
-		<div class="actions"><button class="primary" type="button" id="play-score">Ripeti frase</button>
-			<label>Ordine <select id="sweep"><option value="diagonal">Diagonale</option><option value="clockwise">Orario</option><option value="counterclockwise">Antiorario</option><option value="center">Dal centro</option></select></label>
-			<label>Intervallo <input type="range" id="spacing" min="0" max="100" step="10" value="40"> <output for="spacing" id="spacing-value">40 ms</output></label>
+		<header class="head"><h2>Punched score</h2><label>Phrase <select id="phrase"><option>Upbeat</option><option>Syncopation</option><option>Crescendo</option></select></label></header>
+		<div class="score-stage"><div class="music-box"><div class="note-names" aria-hidden="true"><span>C</span><span>E</span><span>G</span></div><div class="paper-roll"><div class="score" id="score" role="group" aria-label="Punched notes"></div></div></div>
+			<p class="score-hint">Tap a step or drag to punch the paper.</p><p role="status" id="score-note">Upbeat · 8 steps</p></div>
+		<div class="actions"><button class="primary" type="button" id="transport" aria-pressed="false">Start loop</button>
+			<label>Tempo <select id="bpm"><option>72</option><option selected>96</option><option>120</option></select> BPM</label>
+			<button type="button" id="sound" aria-pressed="false">Sound</button><button type="button" id="restore-score">Reset phrase</button>
+			<button type="button" id="play-score">Rebuild phrase</button>
+			<label>Order <select id="sweep"><option value="diagonal">Diagonal</option><option value="clockwise">Clockwise</option><option value="counterclockwise">Anticlockwise</option><option value="center">From the centre</option></select></label>
+			<label>Interval <input type="range" id="spacing" min="0" max="100" step="10" value="40"> <output for="spacing" id="spacing-value">40 ms</output></label>
 		</div>
 	</section>
 	<section class="scene" id="produzione" aria-labelledby="prod-title">
 		<div class="prod-stage">
 			<article class="prod-card" id="prod-card">
-				<header class="prod-head"><div><p class="prod-period" id="prod-period">1–7 novembre</p><h2 id="prod-title">Produzione</h2></div>
-					<button type="button" id="prod-toggle" aria-expanded="false" aria-controls="prod-breakdown">Apri dettaglio</button>
+				<header class="prod-head"><div><p class="prod-period" id="prod-period">1–7 November</p><h2 id="prod-title">Production</h2></div>
+					<button type="button" id="prod-toggle" aria-expanded="false" aria-controls="prod-breakdown">Open details</button>
 				</header>
-				<p class="prod-total"><strong id="prod-total" data-pair-motion-counter><span data-pair-motion-value>144</span></strong> ordini</p>
-				<figure class="prod-figure" aria-label="Andamento degli ordini giornalieri">
+				<p class="prod-total"><strong id="prod-total" data-pair-motion-counter><span data-pair-motion-value>144</span></strong> orders</p>
+				<figure class="prod-figure" aria-label="Daily order trend">
 					<svg class="prod-graph" viewBox="0 0 580 132" preserveAspectRatio="none" aria-hidden="true">
 						<g stroke="#d9e4dc" stroke-dasharray="3 5"><path d="M0 26H580 M0 65H580 M0 104H580" vector-effect="non-scaling-stroke"/></g>
 						<g class="prod-series"><path d="M0 91.6 C10 91.6 10 81.2 20 81.2 C30 81.2 30 89.0 40 89.0 C50 89.0 50 63.0 60 63.0 C70 63.0 70 76.0 80 76.0 C90 76.0 90 55.2 100 55.2 C110 55.2 110 65.6 120 65.6 C130 65.6 130 70.8 140 70.8 C150 70.8 150 78.6 160 78.6 C170 78.6 170 57.8 180 57.8 C190 57.8 190 47.4 200 47.4 C210 47.4 210 65.6 220 65.6 C230 65.6 230 42.2 240 42.2 C250 42.2 250 52.6 260 52.6 C270 52.6 270 73.4 280 73.4 C290 73.4 290 60.4 300 60.4 C310 60.4 310 39.6 320 39.6 C330 39.6 330 50.0 340 50.0 C350 50.0 350 26.6 360 26.6 C370 26.6 370 34.4 380 34.4 C390 34.4 390 55.2 400 55.2 C410 55.2 410 63.0 420 63.0 C430 63.0 430 37.0 440 37.0 C450 37.0 450 47.4 460 47.4 C470 47.4 470 18.8 480 18.8 C490 18.8 490 31.8 500 31.8 C510 31.8 510 24.0 520 24.0 C530 24.0 530 39.6 540 39.6 C550 39.6 550 13.6 560 13.6 C570 13.6 570 21.4 580 21.4" fill="none" stroke="#216959" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></g>
 					</svg>
-					<figcaption><span>1 nov</span><span id="prod-end">7 nov</span></figcaption>
+					<figcaption><span>1 Nov</span><span id="prod-end">7 Nov</span></figcaption>
 				</figure>
 				<div class="prod-breakdown" id="prod-breakdown" inert aria-hidden="true"><div>
-					<h3>Ordini per categoria</h3><dl><div><dt>Mobile</dt><dd>412</dd></div><div><dt>Fisso</dt><dd>273</dd></div><div><dt>Energia</dt><dd>187</dd></div></dl>
+					<h3>Orders by category</h3><dl><div><dt>Mobile</dt><dd>412</dd></div><div><dt>Landline</dt><dd>273</dd></div><div><dt>Energy</dt><dd>187</dd></div></dl>
 				</div></div>
 			</article>
 		</div>
 	</section>
-	<noscript>Attiva JavaScript per interagire con le sequenze.</noscript>
+	<template id="sequence-source">
+		<details class="sequence-source">
+			<summary>Show code</summary>
+			<div class="source-toolbar">
+				<label>Format <select><option value="js">JavaScript</option><option value="css">Stylesheet</option><option value="html">Complete HTML</option></select></label>
+				<button type="button">Copy code</button><span role="status"></span>
+			</div>
+			<p class="source-note"></p>
+			<pre tabindex="0" aria-label="Source code"><code></code></pre>
+		</details>
+	</template>
+	<noscript>Enable JavaScript to explore these sequences.</noscript>
 </main></body></html>

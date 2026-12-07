@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>PairMotion · Controlli interattivi</title>
+	<title>PairMotion · Interactive controls</title>
 	<link rel="stylesheet" href="../../assets/pair-motion.css?v=composed-controls">
 	<script defer src="../../assets/PairMotion.js?v=composed-controls"></script>
-	<script defer src="pair-motion-controls.js?v=composed-controls"></script>
+	<script defer src="pair-motion-controls.js?v=print-gallery"></script>
 	<style>
 		:root { color-scheme: light; font: 1rem/1.45 system-ui,sans-serif; color: #192e34; background: #f3f5f2; --accent: #006858; --muted: #53666a; }
 		* { box-sizing: border-box; }
@@ -40,6 +40,9 @@
 		.notice strong, .notice small { display: block; }
 		small, .feedback { color: var(--muted); }
 		.feedback { min-block-size: 1.5em; font-size: .9rem; }
+		#prints { margin: 0; padding: .4rem .4rem .8rem; background: white; box-shadow: 0 4px 12px #1b332925; }
+		#prints img { width: 8rem; height: 6rem; object-fit: cover; display: block; }
+		#dialog-photo { display: block; width: 100%; max-height: 14rem; object-fit: cover; margin: 0 0 1rem; border-radius: .6rem; }
 		dialog { padding: 1.5rem; width: min(25rem,90vw); color: #192e34; background: white; border: 1px solid #9bb4aa; border-radius: 1rem; box-shadow: 0 16px 64px #102c2738; }
 		dialog h2 { margin: 0; } dialog::backdrop { background: #142c2a78; }
 		details { padding: 1rem 0; } summary { cursor: pointer; font-weight: 620; }
@@ -47,51 +50,57 @@
 		[hidden] { display: none !important; }
 		@media(max-width: 640px) { .lab { grid-template-columns: 1fr; } .stage { min-height: 13rem; } .families label { padding-inline: .75rem; } }
 	</style>
+	<link rel="stylesheet" href="atelier/gallery.css">
 </head>
 <body>
 <main>
-	<nav aria-label="Esempi PairMotion"><a href="pair-motion.html">Componenti PairMotion</a><a href="pair-motion-dashboard.html">Dashboard</a><a href="pair-motion-sequences.html">Sequenze animate</a></nav>
-	<h1>Controlli interattivi</h1>
-	<fieldset class="families" id="families"><legend class="sr">Componente da provare</legend>
-		<label><input type="radio" name="family" value="button" checked>Pulsanti</label>
-		<label><input type="radio" name="family" value="switch">Switch</label>
-		<label><input type="radio" name="family" value="dialog">Dialog</label>
-		<label><input type="radio" name="family" value="notification">Notifiche</label>
+	<nav aria-label="PairMotion examples"><a href="pair-motion.html">PairMotion components</a><a href="pair-motion-dashboard.html">Dashboard</a><a href="pair-motion-sequences.html">Animated sequences</a></nav>
+	<h1>Print Room</h1>
+	<fieldset class="families" id="families"><legend class="sr">Choose a component</legend>
+		<label><input type="radio" name="family" value="button" checked>Buttons</label>
+		<label><input type="radio" name="family" value="switch">Switches</label>
+		<label><input type="radio" name="family" value="dialog">Dialogs</label>
+		<label><input type="radio" name="family" value="notification">Notifications</label>
 	</fieldset>
 	<div class="lab">
 		<div class="stage">
 			<div class="sample" data-family="button">
-				<button class="primary" id="press" type="button">Salva preferenze</button>
+				<figure id="prints"></figure>
+				<button class="primary" id="press" type="button">Stamp the proof</button>
 				<span class="feedback" id="saved" role="status"></span>
 			</div>
 			<div class="sample" data-family="switch" hidden>
-				<label id="switch-label" data-pair-motion-switch="slide"><input type="checkbox" role="switch"><span data-pair-motion-track aria-hidden="true"></span>Aggiornamenti in tempo reale</label>
+				<figure class="light-table"><img src="atelier/lago.webp" alt="Print of the lakeside train"></figure>
+				<label id="switch-label" data-pair-motion-switch="slide"><input type="checkbox" role="switch"><span data-pair-motion-track aria-hidden="true"></span>Switch on the lightbox</label>
 			</div>
 			<div class="sample" data-family="dialog" hidden>
-				<button id="open-dialog" class="primary" type="button">Apri riepilogo</button>
+				<img class="contact-print" src="atelier/lago.webp" alt="Proof of the panoramic train">
+				<button id="open-dialog" class="primary" type="button">Open summary</button>
 				<dialog id="dialog" data-pair-motion-dialog="lift" aria-labelledby="dialog-title">
-					<h2 id="dialog-title">Riepilogo ordine</h2><p>Due articoli pronti per il ritiro.</p>
-					<form method="dialog"><button class="primary" autofocus>Chiudi</button></form>
+					<img id="dialog-photo" src="atelier/lago.webp" alt="" hidden>
+					<h2 id="dialog-title">Order summary</h2><p id="dialog-copy">Two items ready for collection.</p>
+					<form method="dialog"><button class="primary" autofocus>Close</button></form>
 				</dialog>
 			</div>
 			<div class="sample" data-family="notification" hidden>
-				<button id="show-notice" class="primary" type="button">Mostra notifica</button>
+				<img class="contact-print" src="atelier/studio.webp" alt="Mixing desk print ready for export">
+				<button id="show-notice" class="primary" type="button">Prepare print</button>
 				<div id="notice" class="notice" data-pair-motion-notification="slide" hidden inert>
-					<div><strong>Esportazione completata</strong><small>Il report è pronto.</small></div>
-					<button type="button" id="dismiss">Chiudi</button>
+					<div><strong>Print ready</strong><a href="atelier/studio.webp" download="Recording-Studio.webp">Download photograph</a></div>
+					<button type="button" id="dismiss">Close</button>
 				</div>
 				<span class="sr" role="status" id="announcement"></span>
 			</div>
 		</div>
 		<div class="panel">
-			<label>Variante<select id="variant"></select></label>
-			<label><span class="row"><span id="duration-label">Durata</span><output for="duration" id="duration-value"></output></span><input id="duration" aria-labelledby="duration-label" type="range" min="0" max="1000" step="10"></label>
+			<label>Variant<select id="variant"></select></label>
+			<label><span class="row"><span id="duration-label">Duration</span><output for="duration" id="duration-value"></output></span><input id="duration" aria-labelledby="duration-label" type="range" min="0" max="1000" step="10"></label>
 			<label><span class="row"><span id="amount-label"></span><output for="amount" id="amount-value"></output></span><input id="amount" type="range" aria-labelledby="amount-label"></label>
-			<label id="curve-label">Curva<select id="curve"><option value="ease-out">Uscita morbida</option><option value="ease-in-out">Entrata e uscita morbide</option><option value="linear">Lineare</option></select></label>
+			<label id="curve-label">Easing<select id="curve"><option value="ease-out">Ease out</option><option value="ease-in-out">Ease in and out</option><option value="linear">Linear</option></select></label>
 		</div>
 	</div>
-	<details><summary>Codice della configurazione</summary><pre><code id="code"></code></pre></details>
-	<noscript>Attiva JavaScript per usare i controlli della demo.</noscript>
+	<details><summary>Configuration code</summary><pre><code id="code"></code></pre></details>
+	<noscript>Enable JavaScript to try these controls.</noscript>
 </main>
 </body>
 </html>

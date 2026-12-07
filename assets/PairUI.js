@@ -2313,6 +2313,7 @@
   // ---------------------------------------------------------------------------
 
   const regionRefreshControllers = new Map();
+  const regionBusyAttributes = new WeakMap();
 
   /**
    * Normalize a region name from a string or region element.
@@ -2494,11 +2495,21 @@
       region.classList.toggle(className, !!busy);
     }
 
-    if (busy) {
+    if (busy && options.ariaBusy !== false) {
+      regionBusyAttributes.set(region, region.getAttribute("aria-busy"));
       region.setAttribute("aria-busy", "true");
     } else {
-      region.removeAttribute("aria-busy");
+      restoreRegionAriaBusy(region);
     }
+  }
+
+  /** Restore only the busy attribute owned by PairUI rather than the skeleton. */
+  function restoreRegionAriaBusy(region) {
+    if (!regionBusyAttributes.has(region)) return;
+    const original = regionBusyAttributes.get(region);
+    if (original === null) region.removeAttribute("aria-busy");
+    else region.setAttribute("aria-busy", original);
+    regionBusyAttributes.delete(region);
   }
 
   /**
@@ -3033,8 +3044,13 @@
       const controller = new AbortController();
       regionRefreshControllers.set(regionName, controller);
 
-      setRegionBusy(current, true, options);
-      const finishSkeleton = global.PairSkeleton?.begin?.(current.closest("[data-pair-skeleton]"));
+      // Hand off ARIA ownership before a newer refresh can activate a skeleton.
+      restoreRegionAriaBusy(current);
+      const skeleton = global.PairSkeleton;
+      const area = skeleton?.begin ? current.closest("[data-pair-skeleton]") : null;
+      const finishSkeleton = skeleton?.begin?.(area);
+      const busyOptions = skeleton?.isActive?.(area) ? {...options, ariaBusy: false} : options;
+      setRegionBusy(current, true, busyOptions);
 
       try {
         const html = await PairUI.http.get(refreshUrl, {
@@ -3067,7 +3083,7 @@
         finishSkeleton?.();
         if (regionRefreshControllers.get(regionName) === controller) {
           regionRefreshControllers.delete(regionName);
-          if (current.isConnected) setRegionBusy(current, false, options);
+          setRegionBusy(current, false, busyOptions);
         }
       }
     },
