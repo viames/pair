@@ -3034,6 +3034,7 @@
       regionRefreshControllers.set(regionName, controller);
 
       setRegionBusy(current, true, options);
+      const finishSkeleton = global.PairSkeleton?.begin?.(current.closest("[data-pair-skeleton]"));
 
       try {
         const html = await PairUI.http.get(refreshUrl, {
@@ -3042,6 +3043,9 @@
           query: options.query,
           signal: controller.signal,
         });
+        if (controller.signal.aborted || regionRefreshControllers.get(regionName) !== controller) {
+          throw new DOMException("Region refresh superseded.", "AbortError");
+        }
         const next = extractRegionFromHtml(html, regionName);
 
         if (!next) {
@@ -3060,12 +3064,10 @@
 
         throw error;
       } finally {
+        finishSkeleton?.();
         if (regionRefreshControllers.get(regionName) === controller) {
           regionRefreshControllers.delete(regionName);
-        }
-
-        if (current.isConnected) {
-          setRegionBusy(current, false, options);
+          if (current.isConnected) setRegionBusy(current, false, options);
         }
       }
     },

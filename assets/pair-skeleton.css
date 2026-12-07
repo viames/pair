@@ -1,0 +1,33 @@
+/* Keep the server-rendered placeholder inert and hidden until its area is busy. */
+[data-pair-skeleton-placeholder][hidden],
+[data-pair-skeleton-content][hidden] {
+  display: none !important;
+}
+
+.pair-skeleton__row {
+  display: grid;
+  gap: var(--pair-skeleton-gap, .5rem);
+  padding-block: var(--pair-skeleton-row-padding, .75rem);
+}
+
+.pair-skeleton__row + .pair-skeleton__row {
+  border-block-start: 1px solid var(--pair-skeleton-divider, color-mix(in srgb, currentColor 14%, transparent));
+}
+
+.pair-skeleton__line {
+  background: var(--pair-skeleton-color, currentColor);
+  block-size: var(--pair-skeleton-line-height, .75em);
+  border-radius: var(--pair-skeleton-radius, .25rem);
+  inline-size: var(--pair-skeleton-line-width, 100%);
+  opacity: .24;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pair-skeleton__line {
+    animation: pair-skeleton-pulse var(--pair-skeleton-duration, 1.4s) ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pair-skeleton-pulse {
+  to { opacity: .42; }
+}
