@@ -1,0 +1,60 @@
+name: Retry iOS runner allocation
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      checks: read
+    concurrency:
+      group: retry-ios-runner-${{ github.event.workflow_run.id }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Retry unassigned macOS job
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          # Use GitHub metadata only. This workflow can run after CI on a fork PR.
+          repository="repos/$GITHUB_REPOSITORY"
+          run="$repository/actions/runs/$RUN_ID"
+          job_id=$(gh api "$run/attempts/1/jobs?per_page=100" --paginate --slurp | jq -r '
+            first(.[] | .jobs[] | select(
+              .name == "mobile-ios" and .conclusion == "cancelled" and
+              (.labels | index("macos-latest") != null) and
+              (.runner_id // 0) == 0 and (.steps // [] | length) == 0
+            ) | .id) // empty
+          ')
+          if [[ -z "$job_id" ]]; then
+            exit 0
+          fi
+
+          unassigned=$(gh api "$repository/check-runs/$job_id/annotations?per_page=100" \
+            --paginate --slurp | jq '
+              any(.[][]; .annotation_level == "failure" and
+                .message == "The job was not acquired by Runner of type hosted even after multiple attempts")
+            ')
+          if [[ "$unassigned" != true ]]; then
+            exit 0
+          fi
+
+          # A maintainer may already have retried this run since the event was sent.
+          first_attempt=$(gh api "$run" --jq '
+            .run_attempt == 1 and .status == "completed" and .conclusion == "failure"
+          ')
+          if [[ "$first_attempt" == true ]]; then
+            gh api --method POST "$repository/actions/jobs/$job_id/rerun"
+          fi

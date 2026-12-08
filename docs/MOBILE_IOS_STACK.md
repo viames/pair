@@ -172,3 +172,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --package-pa
 ```
 
 Pair CI runs this command on macOS, separately from the PHP matrix on Ubuntu.
+If GitHub cancels `mobile-ios` before assigning a hosted runner or executing any
+step, the `Retry iOS runner allocation` workflow retries that job once after
+the first failed CI attempt. The retry requires GitHub's runner allocation
+failure annotation and runs the same suite on the same commit.
