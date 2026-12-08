@@ -9,7 +9,6 @@
 	const target = document.getElementById('target');
 	const canvas = document.getElementById('deliveries');
 	const table = document.getElementById('delivery-data');
-	const note = document.getElementById('queue-note');
 	const period = document.getElementById('period');
 	const effect = document.getElementById('entrance-effect');
 	const chartOrigin = document.getElementById('chart-origin');
@@ -98,11 +97,11 @@
 				motion.progress.set(target, total, 100, 0);
 			});
 		} else {
-			motion.counter.set(orders, total);
-			motion.counter.set(pickup, data.pickup);
-			motion.progress.set(target, total, 100);
-			const nextNote = data.pickup > 10 ? 'Next collection on Friday afternoon.' : 'Next collection on Friday morning.';
-			if (note.textContent !== nextNote) motion.region.replace(note.parentElement, () => { note.textContent = nextNote; });
+			motion.update(dashboard, {
+				orders: total,
+				pickup: data.pickup,
+				note: data.pickup > 10 ? 'Next collection on Friday afternoon.' : 'Next collection on Friday morning.'
+			});
 		}
 		for (const [index, row] of [...table.rows].entries()) {
 			const value = data.values[index];
@@ -153,7 +152,6 @@
 	overlap.addEventListener('input', updateOverlap);
 	overlap.addEventListener('change', () => replay());
 	updateOverlap();
-	motion.disclosure.mount(table.closest('details'));
 	dashboard.querySelector('.toolbar').inert = false;
 	/** Alternate between two server-equivalent snapshots for the selected period. */
 	document.getElementById('refresh').addEventListener('click', () => { snapshot ^= 1; render('refresh'); });

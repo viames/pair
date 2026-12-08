@@ -1579,3 +1579,75 @@ test('elastic choice follows the painted surface and traces only the latest chec
 	assert.ok(items.every(item => item.firstElementChild.children.length === 0));
 	assert.equal(root.children.length, 3);
 });
+
+test('partial snapshots touch only changed named fields in the supplied scope', () => {
+	const { api, element, runs, preference } = fixture();
+	const root = element();
+	const status = element();
+	status.setAttribute('data-pair-motion-label', 'status');
+	status.textContent = 'Packed';
+	root.querySelectorAll = selector => selector === '[data-pair-motion-label]' ? [status] : [];
+
+	api.update(root, Object.create({ status: 'Inherited' }));
+	api.update(root, { price: 42 });
+	api.update(root, { status: 'Packed' });
+	assert.equal(status.textContent, 'Packed');
+	assert.equal(runs.length, 0);
+	api.update(root, { status: 'In transit' });
+	assert.equal(status.textContent, 'In transit');
+	api.update(root, { status: 'In transit' });
+	assert.equal(runs.length, 1);
+	preference.matches = true;
+	preference.dispatchEvent(new Event('change'));
+	api.update(root, { status: 'Delivered' });
+	assert.equal(status.textContent, 'Delivered');
+	assert.equal(runs.length, 1);
+});
+
+test('series fit a shared viewBox and preserve untouched or invalid samples', () => {
+	const { api, element } = fixture();
+	const root = element();
+	const line = element();
+	line.localName = 'polyline';
+	line.ownerSVGElement = { viewBox: { baseVal: { x: 10, y: 5, width: 40, height: 20 } } };
+	line.setAttribute('data-pair-motion-series', 'samples');
+	line.setAttribute('data-pair-motion-max', '10');
+	root.querySelectorAll = selector => selector === '[data-pair-motion-series]' ? [line] : [];
+
+	api.update(root, { samples: [-10, 0, 10] });
+	assert.equal(line.getAttribute('points'), '10,25 30,15 50,5');
+	api.update(root, { samples: [NaN] });
+	assert.equal(line.getAttribute('points'), '10,25 30,15 50,5');
+	api.update(root, { samples: [0, 0] });
+	assert.equal(line.getAttribute('points'), '10,25 50,25');
+	api.update(root, { samples: [] });
+	assert.equal(line.getAttribute('points'), '');
+});
+
+test('the package catalog covers every exported method exactly once', () => {
+	const { api } = fixture();
+	const html = readFileSync(join(__dirname, '../../docs/examples/pair-motion-recipes.html'), 'utf8');
+	const documented = [...html.matchAll(/data-api="([^"]+)"><code>([^<]+)<\/code>/g)];
+	const exported = Object.entries(api).flatMap(([name, value]) => typeof value === 'function'
+		? [name] : Object.keys(value).map(method => name + '.' + method));
+	for (const [, name, example] of documented) assert.ok(example.includes('PairMotion.' + name + '('), name);
+	assert.deepEqual(documented.map(match => match[1]).sort(), exported.sort());
+});
+
+test('selector targets preserve region returns, text safety and page readiness', async () => {
+	const { api, document, element, preference } = fixture();
+	const root = element();
+	const content = element();
+	root.querySelector = () => content;
+	preference.matches = true;
+	document.querySelector = selector => selector === '#region' ? root : null;
+
+	api.region.replace('#region', '<b>Saved</b>');
+	assert.equal(content.textContent, '<b>Saved</b>');
+	content.append(element());
+	api.region.replace('#region', 'Do not replace a structured region');
+	assert.equal(content.textContent, '<b>Saved</b>');
+	assert.equal(api.region.replace('#region', () => 42), 42);
+	assert.equal(await api.page.ready('#region', '#missing'), true);
+	assert.equal(await api.page.enter('#missing'), true);
+});

@@ -23,7 +23,6 @@
 			impression = stamp.animate([{ opacity: 0, scale: '1.28', rotate: '-6deg' }, { opacity: 1, scale: '1', rotate: '0deg' }], { duration: 260, easing: 'ease-out' });
 		}
 	}
-	document.querySelectorAll('[data-pair-motion-selection]').forEach(group => window.PairMotion?.selection.mount(group));
 	document.querySelector('.postal-form').addEventListener('change', printSlip);
 	window.addEventListener('pageshow', printSlip);
 	printSlip();

@@ -85,11 +85,11 @@
 		const marker = attribute + '="' + effect + '"';
 		let usage;
 		if (family === 'switch') usage = '<label ' + marker + '>\n  <input type="checkbox" role="switch">\n  <span data-pair-motion-track aria-hidden="true"></span>\n  Switch on the lightbox\n</label>';
-		else if (family === 'dialog') usage = '<button type="button" id="open-summary">' + byId('open-dialog').textContent + '</button>\n' +
-			'<dialog id="summary" ' + marker + ' aria-label="' + byId('dialog-title').textContent + '">\n  <form method="dialog"><button autofocus>Close</button></form>\n</dialog>\n' +
-			"<script>\ndocument.getElementById('open-summary').addEventListener('click', () => {\n  document.getElementById('summary').showModal();\n});\n</script>";
-		else usage = '<button type="button" id="toggle-notice">Show / hide</button>\n<div id="report-notice" ' + marker + ' hidden inert>Report ready</div>\n' +
-			"<script>\nconst notice = document.getElementById('report-notice');\ndocument.getElementById('toggle-notice').addEventListener('click', () => {\n  const visible = notice.hidden;\n  notice.inert = !visible;\n  notice.hidden = !visible;\n});\n</script>";
+		else if (family === 'dialog') usage = '<button type="button" data-pair-motion-toggle aria-controls="summary">Open proof</button>\n' +
+			'<dialog id="summary" ' + marker + ' aria-label="Proof"><form method="dialog"><button autofocus>Close</button></form></dialog>';
+		else usage = '<button type="button" data-pair-motion-toggle aria-controls="notice" aria-expanded="false">Report status</button>\n' +
+			'<div id="notice" ' + marker + ' hidden inert>Report ready</div>';
+		if (family !== 'switch') usage += '\n<script defer data-pair-motion-auto src="/assets/PairMotion.js"></script>';
 		code.textContent = '<style>\n[' + marker + '] {\n' + styles + '\n}\n</style>\n\n' + usage;
 	}
 
@@ -128,14 +128,12 @@
 		loadVariant();
 	}
 
-	/** Dismiss immediately for interaction and keep live announcements separate from controls. */
-	function setNotice(visible) {
-		if (!visible && notice.contains(document.activeElement)) byId('show-notice').focus();
-		notice.inert = !visible;
-		notice.hidden = !visible;
+	/** Supply the print-specific announcement after the shared widget changes state. */
+	notice.addEventListener('pairmotion:toggle', event => {
+		const visible = event.detail.open;
 		byId('announcement').textContent = visible ? 'Your print is ready to download.' : '';
 		byId('show-notice').textContent = visible ? 'Dismiss notification' : 'Prepare print';
-	}
+	});
 
 	byId('families').addEventListener('change', event => showFamily(event.target.value));
 	variant.addEventListener('change', loadVariant);
@@ -155,8 +153,6 @@
 			byId('saved').textContent = prints[printIndex].caption;
 		}
 	});
-	byId('open-dialog').addEventListener('click', () => dialog.showModal());
-	byId('show-notice').addEventListener('click', () => setNotice(notice.hidden));
-	byId('dismiss').addEventListener('click', () => setNotice(false));
+	byId('dismiss').addEventListener('click', () => PairMotion.panel.set(byId('show-notice'), false));
 	showFamily(document.querySelector('input[name="family"]:checked').value);
 })();

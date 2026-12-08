@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight Yard · PairMotion</title>
+<link rel="stylesheet" href="../../../assets/pair-motion.css"><link rel="stylesheet" href="codice.css"><link rel="stylesheet" href="freight.css">
+<script defer src="../../../assets/PairMotion.js"></script><script defer src="codice.js"></script><script defer src="freight.js"></script>
+<link rel="stylesheet" href="patterns.css"><script defer src="patterns.js"></script>
+</head><body><main>
+<header><a href="../pair-motion.html">← Motion Atlas</a><h1>Freight Yard</h1></header>
+<div class="toolbar"><label>Consignment <select id="shipment"><option>Harbour steel</option><option>Orchard freight</option><option>Atlantic mail</option></select></label>
+<button id="inspect" aria-pressed="false">Inspect load</button><button id="replay">Replay arrival</button></div>
+<div class="board" data-pair-motion-page>
+<section class="elevation" data-pair-motion-enter><h2>Wagon elevation</h2>
+<div class="yard" aria-hidden="true"><div class="horizon"></div><div class="gantries"></div>
+<div class="milepost"><small>LINE KM</small><b id="km">000</b></div><div class="wagon"><div class="cargo upper"></div><div class="cargo lower"><b>FY / 014</b></div><div class="chassis"></div></div></div>
+<div class="ledger"><strong id="cargo-name">Hot-rolled steel</strong><span id="weight">26.4 t</span></div></section>
+<section class="performance" data-pair-motion-enter><h2>Load profile</h2>
+<div class="bars"><div><div class="well"><i></i></div><output>84%</output>Capacity</div><div><div class="well"><i></i></div><output>68%</output>Volume</div><div><div class="well"><i></i></div><output>92%</output>Balance</div></div></section>
+<section class="route" data-pair-motion-enter><h2>Route position</h2>
+<div class="signal-board"><svg viewBox="0 0 480 74" aria-hidden="true"><path id="freight-line" class="track" data-pair-motion-line d="M22 54H118C156 54 145 20 185 20H294C331 20 321 48 363 48H458"/><path class="travelled"/><g class="signals"></g><g class="marker" data-pair-motion-marker><rect x="-10" y="-6" width="20" height="12" rx="3"/><path d="M-5 -3v6m4-6v6m4-6v6" stroke="#fdf2d4" fill="none"/></g></svg></div>
+<div class="ends"><span>Port railhead</span><span>Inland terminal</span></div><div class="route-tools"><label for="distance">Distance</label><input id="distance" type="range" min="0" max="118" value="0" step="1"><button id="advance">Next signal</button></div><p id="position">Port railhead · 0 km</p></section>
+</div>
+<details class="settings"><summary>Motion settings</summary><label>Transition time <select id="duration"><option value="300">300 ms</option><option selected value="650">650 ms</option><option value="1100">1.1 s</option></select></label></details>
+<details class="sequence-source" data-file-source><summary>Show full demo source</summary><div class="source-toolbar"><label>File <select><option value="freight.js">JavaScript</option><option value="freight.css">Stylesheet</option><option value="freight.html">Page HTML</option></select></label><button disabled>Copy code</button><span role="status"></span></div><p class="source-note"><a href="freight.js">freight.js</a></p><pre tabindex="0" aria-label="Source code"><code></code></pre></details>
+<section class="portable-patterns" data-portable-patterns="route compose" aria-label="Reusable PairMotion calls"></section>
+</main></body></html>

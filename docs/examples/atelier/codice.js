@@ -80,7 +80,7 @@ function attachSequenceSource(scene, mount, enter) {
 	bindSourceCopy(panel, () => version);
 	format.addEventListener('change', render);
 	panel.addEventListener('toggle', () => {
-		panel.querySelector('summary').textContent = panel.open ? 'Hide code' : 'Show code';
+		panel.querySelector('summary').textContent = panel.open ? 'Hide full demo source' : 'Show full demo source';
 		if (panel.open) render();
 		else version++;
 	});
@@ -144,7 +144,7 @@ function attachFileSource(panel) {
 	bindSourceCopy(panel, () => version);
 	format.addEventListener('change', showFile);
 	panel.addEventListener('toggle', () => {
-		panel.querySelector('summary').textContent = panel.open ? 'Hide code' : 'Show code';
+		panel.querySelector('summary').textContent = panel.open ? 'Hide full demo source' : 'Show full demo source';
 		if (panel.open) showFile();
 		else version++;
 	});

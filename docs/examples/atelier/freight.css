@@ -1,0 +1,33 @@
+:root { font: 1rem/1.45 system-ui,sans-serif; color: #233830; background: #eaece3; --ink: #233830; --line: #bbc0b1; --time: 650ms; }
+* { box-sizing: border-box; } body { margin: 0; } main { max-width: 62rem; padding: clamp(1rem,4vw,3rem); margin: auto; }
+a { color: inherit; } header { border-bottom: 2px solid; } h1 { font: 500 clamp(3rem,7vw,5.6rem)/1 Georgia,serif; margin: .6rem 0 1.1rem; letter-spacing: -.055em; }
+.toolbar,.ledger,.ends { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; } .toolbar { padding: .9rem 0; }
+button,select { font: inherit; color: inherit; background: #fffef6; border: 1px solid #8a9486; padding: .52rem .7rem; border-radius: .35rem; min-height: 2.7rem; } button,summary { cursor: pointer; } button[aria-pressed=true] { background: #264b41; color: white; }
+.board { display: grid; grid-template-columns: minmax(0,1.8fr) minmax(12rem,1fr); gap: .75rem; } section { position: relative; overflow: hidden; background: #fbfaf1; border: 1px solid var(--line); border-radius: .55rem; padding: 1rem; }
+h2 { font: 650 .85rem/1.2 ui-monospace,monospace; margin: 0 0 1rem; } .yard { overflow: hidden; display: grid; place-items: end center; height: clamp(11rem,23vw,16rem); background: repeating-linear-gradient(0deg,transparent 0 23px,#bec9bc66 24px),repeating-linear-gradient(90deg,transparent 0 23px,#bec9bc66 24px),#e2e7db; border-bottom: .28rem double #536354; }
+.wagon { width: 82%; position: relative; padding-bottom: 1rem; transform-origin: 50% 70%; }
+.cargo { position: relative; margin: 0 auto; width: 92%; height: clamp(2.7rem,5.5vw,4.2rem); border: .22rem solid #384e45; background: repeating-linear-gradient(90deg,#ffffff22 0 2px,transparent 3px 8px,#0003 9px 11px),var(--paint,#557e74); box-shadow: inset 0 3px #ffffff42,inset 0 -4px #0002; }
+.upper { width: 74%; background-color: #b7ada0; } .cargo b { position: absolute; right: 4%; top: 24%; background: #20332cf0; color: #fff7da; padding: .15rem .35rem; font: bold clamp(.7rem,2vw,1.1rem) ui-monospace,monospace; } .chassis { height: .75rem; background: #3a4039; border-top: 3px solid #758074; }
+.chassis::before,.chassis::after { content: ''; position: absolute; bottom: 0; width: 20%; height: 1.2rem; background: radial-gradient(circle at 20% 50%,#a6ab9a 0 8%,#333a35 10% 27%,transparent 29%),radial-gradient(circle at 78% 50%,#a6ab9a 0 8%,#333a35 10% 27%,transparent 29%); } .chassis::before { left: 3%; } .chassis::after { right: 3%; }
+.yard.inspected .wagon { transform: scale(1.38) translateY(-4%); } .ledger,.ends { justify-content: space-between; } .ledger { margin-top: .75rem; } .ledger span,.ends,.bars output { font-family: ui-monospace,monospace; }
+.bars { display: flex; gap: .6rem; } .bars>div { flex: 1; min-width: 0; font-size: .79rem; } .well { height: clamp(8rem,18vw,13rem); position: relative; background: repeating-linear-gradient(135deg,#d9ddd1 0 1px,transparent 1px 5px); overflow: hidden; border-radius: .22rem; }
+.well i { position: absolute; inset: 0; background: #527b6b; transform: scaleY(var(--fill,.84)); transform-origin: bottom; } .bars>div:nth-child(2) i { --fill: .68; background: #a85d36; } .bars>div:nth-child(3) i { --fill: .92; background: #74778a; } .bars output { display: block; font-size: 1.1rem; margin-top: .4rem; }
+.route { grid-column: 1/-1; } .route svg { width: 100%; max-height: 7rem; display: block; } .track { fill: none; stroke: #8c998b; stroke-width: 3; } .marker { fill: #ac542d; } .ends { font-size: .8rem; } .route p { margin: .7rem 0 0; } .settings { padding: .8rem 0; } .settings label { display: block; margin-top: .5rem; } :focus-visible { outline: 3px solid #a34a24; outline-offset: 3px; }
+@media(prefers-reduced-motion:no-preference) { .wagon,.well i { transition: transform var(--time) cubic-bezier(.36,0,.2,1); } .cargo { transition: background-color var(--time) ease-in-out; } }
+@media(max-width:40rem) { .board { grid-template-columns: 1fr; } .bars .well { height: 5rem; } }
+.loading-proof { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#dde1d6 0 0) 1rem 1rem / 32% .8rem no-repeat, linear-gradient(#e4e6dc 0 0) 1rem 50% / calc(100% - 2rem) 46% no-repeat,#faf9f0; }
+/* The two scenery planes translate by different distances along the same line. */
+.yard { position: relative; isolation: isolate; background: linear-gradient(#edf2df,#d5ddc8 72%,#aebba4); }
+.horizon,.gantries { position: absolute; inset: auto auto 0 0; width: 200%; pointer-events: none; }
+.horizon { height: 74%; background: #99ad98; clip-path: polygon(0 60%,8% 38%,16% 53%,25% 18%,32% 40%,40% 21%,48% 47%,58% 31%,66% 53%,75% 15%,82% 36%,91% 21%,100% 42%,100% 100%,0 100%); }
+.gantries { height: 82%; background: repeating-linear-gradient(90deg,transparent 0 8rem,#758775 8rem 8.22rem,transparent 8.22rem 9rem),linear-gradient(2deg,transparent 70%,#7d8977 70% 70.7%,transparent 71%); opacity: .8; }
+.milepost { position: absolute; top: .55rem; left: .65rem; display: grid; padding: .2rem .48rem; background: #273a31; color: #fff3cc; font: .9rem ui-monospace,monospace; }
+.milepost small { font-size: .56rem; letter-spacing: .12em; } .milepost b { letter-spacing: .12em; }
+.signal-board { border-block: 1px solid #43584e; background: repeating-linear-gradient(90deg,transparent 0 39px,#63817130 40px),#23382f; border-radius: .3rem; padding: .3rem; }
+.signal-board .track { stroke: #778d7b; } .travelled { fill: none; stroke: #eabe71; stroke-width: 3; } .signals circle { stroke: #b6c4ac; fill: #263b32; stroke-width: 2; } .signals .passed { fill: #eabe71; stroke: #f7ddb3; } .signal-board .marker { fill: #da8643; stroke: #f5d399; }
+.ends { margin-top: .3rem; } .route-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-top: 1rem; }
+.route-tools input { flex: 1 1 9rem; min-width: 0; accent-color: #9c502d; cursor: ew-resize; }
+.route-tools button { min-width: 8rem; } #position { font: .85rem ui-monospace,monospace; }
+@media(prefers-reduced-motion:no-preference) {
+ .horizon { transform: translateX(calc(-18% * var(--journey,0))); } .gantries { transform: translateX(calc(-48% * var(--journey,0))); }
+}

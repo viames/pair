@@ -107,13 +107,13 @@ const pairSequenceExamples = {
 		}
 
 		/** Sort only waiting consignments, retaining their original nodes and arrival order. */
-		function arrangeQueue() {
+		function waitingRows() {
 			const ordered = orderSwitch.checked ? priority : arrival;
-			queue.replaceChildren(...ordered.filter(row => row.parentElement === queue));
+			return ordered.filter(row => row.parentElement === queue);
 		}
 		orderSwitch.addEventListener('change', () => {
 			motion.page.cancel(scene);
-			motion.layout.update(queue, arrangeQueue, { duration: 420, easing: 'ease-in-out' });
+			motion.layout.order(queue, waitingRows().map(row => row.dataset.pairMotionKey), { duration: 420, easing: 'ease-in-out' });
 			labelRacks();
 			byId('queue-status').textContent = orderSwitch.checked ? 'Urgent parcels first.' : 'In arrival order.';
 		});
@@ -123,19 +123,13 @@ const pairSequenceExamples = {
 			const row = returning ? loaded.lastElementChild : queue.firstElementChild;
 			if (!row) return;
 			motion.page.cancel(scene);
-			const positions = arrival.map(item => motion.element.capture(item));
-			if (returning) {
-				queue.append(row);
-				arrangeQueue();
-			} else loaded.append(row);
-			labelRacks();
-			for (const [i, item] of arrival.entries()) {
-				const from = positions[i];
-				const to = motion.element.capture(item);
-				if (from && to && (Math.abs(from.left - to.left) > 1 || Math.abs(from.top - to.top) > 1)) {
-					motion.element.enter(item, from, { distance: 320, duration: 360, easing: 'ease-in-out' });
-				}
-			}
+			motion.layout.move(arrival, () => {
+				if (returning) {
+					queue.append(row);
+					queue.replaceChildren(...waitingRows());
+				} else loaded.append(row);
+				labelRacks();
+			}, { distance: 320, duration: 360, easing: 'ease-in-out' });
 			byId('queue-status').textContent = row.querySelector('strong').textContent + (returning ? ' returned to the queue.' : ' sent to the loading bay.');
 			if (dispatchButton.disabled) undoButton.focus({ preventScroll: true });
 			else if (returning && undoButton.disabled) dispatchButton.focus({ preventScroll: true });
@@ -353,7 +347,7 @@ const pairSequenceExamples = {
 	},
 
 	/** Mount the phase dial and its comparison glass. */
-	quadrante: function harmonicEngraver(scene) {
+	quadrante: function harmonicEngraver(scene, motion) {
 		const byId = id => scene.querySelector('#' + id);
 		const tones = [
 			{ name: 'Amber', note: 'Harmonic ratio 3:2.', color: '#e3a669', x: 3, y: 2, phase: 45 },
@@ -394,6 +388,7 @@ const pairSequenceExamples = {
 			byId('tone-name').textContent = tone.name;
 			byId('tone-note').textContent = tone.note;
 			engrave();
+			motion.path.draw(trace);
 		}
 
 		scene.querySelector('.patches').addEventListener('change', tune);
@@ -674,15 +669,11 @@ const pairSequenceExamples = {
 		/** Expand the existing plot and restore keyboard focus when returning to the card. */
 		function showProduction(month, inScene) {
 			const card = byId('prod-card');
-			if (month === card.hasAttribute('data-month')) return;
-			card.toggleAttribute('data-month', month);
-			productionToggle.setAttribute('aria-expanded', String(month));
+			if (month === card.hasAttribute('data-pair-motion-expanded')) return;
+			motion.panel.set(productionToggle, month);
 			productionToggle.textContent = month ? 'Back' : 'Open details';
 			byId('prod-period').textContent = month ? '1–30 November' : '1–7 November';
 			byId('prod-end').textContent = month ? '30 Nov' : '7 Nov';
-			const breakdown = byId('prod-breakdown');
-			breakdown.inert = !month;
-			breakdown.setAttribute('aria-hidden', String(!month));
 			motion.counter.set(byId('prod-total'), month ? 872 : 144, undefined, { duration: inScene ? 460 : 0, rollNewDigits: true });
 			if (inScene) productionToggle.focus({ preventScroll: true });
 		}

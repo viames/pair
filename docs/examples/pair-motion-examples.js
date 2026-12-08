@@ -69,7 +69,6 @@
 	byId('grid-stagger').addEventListener('change', replayEntrance);
 	byId('grid-focus').addEventListener('change', replayEntrance);
 	scroll.addEventListener('click', () => showScrollLayout(!entrance.classList.contains('viewport')));
-	motion.selection.mount(byId('selection'));
 
 	const deliveryCards = byId('delivery-cards');
 	const split = byId('tint-split');

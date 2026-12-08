@@ -7,7 +7,7 @@
 	<title>Dispatch dashboard · PairMotion</title>
 	<link rel="stylesheet" href="../../assets/pair-motion.css?v=spatial-variants">
 	<script src="../../assets/PairMotionBoot.js"></script>
-	<script src="../../assets/PairMotion.js?v=spatial-variants" defer></script>
+	<script data-pair-motion-auto src="../../assets/PairMotion.js?v=spatial-variants" defer></script>
 	<script id="chart-library" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" async></script>
 	<script src="pair-motion-tempo.js?v=staged-composition" defer></script>
 	<script src="pair-motion-dashboard.js?v=spatial-variants" defer></script>
@@ -50,6 +50,7 @@
 	</style>
 	<noscript><style>.toolbar, .plot { display: none; }</style></noscript>
 	<link rel="stylesheet" href="atelier/gallery.css">
+<link rel="stylesheet" href="atelier/patterns.css"><script defer src="atelier/patterns.js"></script>
 </head>
 <body>
 	<main id="dashboard" data-pair-motion-page data-pair-motion-prepaint>
@@ -86,16 +87,16 @@
 			<div data-pair-motion-enter="1" data-pair-motion-flip>
 				<section class="card" data-pair-motion-flip-front>
 					<h2 data-pair-motion-content-enter>Orders fulfilled</h2>
-					<p class="kpi" data-pair-motion-content-enter><span id="orders" data-pair-motion-counter><span data-pair-motion-value>51</span></span> <small>out of 100</small></p>
-					<div id="target" data-pair-motion-content-enter data-pair-motion-progress><progress max="100" value="51" aria-label="Order fulfilment target">51%</progress></div>
+					<p class="kpi" data-pair-motion-content-enter><span id="orders" data-pair-motion-counter="orders"><span data-pair-motion-value>51</span></span> <small>out of 100</small></p>
+					<div id="target" data-pair-motion-content-enter data-pair-motion-progress="orders"><progress max="100" value="51" aria-label="Order fulfilment target">51%</progress></div>
 				</section>
 			</div>
 			<div data-pair-motion-enter="2" data-pair-motion-flip>
 				<section class="card" data-pair-motion-flip-front>
 					<h2 data-pair-motion-content-enter>Awaiting collection</h2>
-					<p class="kpi" data-pair-motion-content-enter><span id="pickup" data-pair-motion-counter><span data-pair-motion-value>12</span></span></p>
+					<p class="kpi" data-pair-motion-content-enter><span id="pickup" data-pair-motion-counter="pickup"><span data-pair-motion-value>12</span></span></p>
 					<div data-pair-motion-content-enter data-pair-motion-region>
-						<p class="muted" id="queue-note" data-pair-motion-content>Next collection on Friday afternoon.</p>
+						<p class="muted" id="queue-note" data-pair-motion-label="note" data-pair-motion-content>Next collection on Friday afternoon.</p>
 					</div>
 				</section>
 			</div>
@@ -123,6 +124,7 @@
 				</details>
 			</section>
 		</div>
-	</main>
+	<section class="portable-patterns" data-portable-patterns="plot compose" aria-label="Reusable PairMotion calls"></section>
+</main>
 </body>
 </html>

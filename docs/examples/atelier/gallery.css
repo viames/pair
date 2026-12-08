@@ -7,6 +7,7 @@
 .atlas-mast { border-bottom: 1px solid var(--line); padding-bottom: .8rem; }
 .atlas-mast > span { font: 700 1.1rem ui-monospace, monospace; letter-spacing: -.07em; }
 h1.atlas-title { font: 500 clamp(2.4rem,6.8vw,5.6rem)/1.04 Georgia,serif; letter-spacing: -.06em; margin: clamp(1.1rem,3vw,2rem) 0; }
+.atlas-tasks { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-block: 0 1.25rem; }
 .atlas { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: .65rem; }
 .cover { isolation: isolate; position: relative; display: flex; align-items: flex-end; overflow: hidden; min-height: clamp(16rem,28vw,23rem); color: #fff9ec; background: #39372c; text-decoration: none; border-radius: .45rem; }
 .cover img, .cover::before { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
@@ -23,10 +24,6 @@ h1.atlas-title { font: 500 clamp(2.4rem,6.8vw,5.6rem)/1.04 Georgia,serif; letter
 #ticket header h2 { text-shadow: 0 2px 12px #14211d; }
 #ticket header p { padding-right: 3rem; }
 .coupon { position: relative; margin: .4rem .5rem 0; padding: 1.1rem; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .6rem; color: #1e443a; background: #f7edcf; border-block: 2px dashed #a1a48b; }
-.ticket-slot { display: grid; grid-template-rows: 1fr; }
-.ticket-slot[inert] { grid-template-rows: 0fr; }
-.ticket-slot > div { min-height: 0; overflow: hidden; }
-.ticket-slot[inert] .coupon { opacity: 0; transform: translateY(calc(-1 * var(--paper-travel,75%))); }
 .coupon h2 { margin: .4rem 0; font-size: clamp(1.3rem,3vw,1.85rem); }
 .coupon p { font-size: .84rem; }
 .ticket-seal { color: #794325; font: 700 .7rem ui-monospace,monospace; padding: .45rem; border: 3px double currentColor; transform: rotate(-8deg); }
@@ -86,10 +83,7 @@ main:has(#ticket) aside { border-block-start: 2px solid #567366; padding-top: 1r
 @media (prefers-reduced-motion: no-preference) {
 	.cover img { transition: transform .42s cubic-bezier(.2,.68,.2,1); }
 	.cover:is(:hover,:focus-visible) img { transform: scale(1.055); }
-	.ticket-slot { transition: grid-template-rows .4s ease-in-out; }
-	.coupon { transition: transform .4s cubic-bezier(.4,0,.2,1), opacity .22s ease-out; }
-	.ticket-slot:not([inert]) .ticket-seal, .proof-stamp { animation: press-ink .25s ease-out both; }
-	.ticket-slot:not([inert]) .ticket-seal { animation-delay: var(--stamp-delay,220ms); }
+	.proof-stamp { animation: press-ink .25s ease-out both; }
 	.light-table img { transition: filter .25s ease-in-out; }
 	.day-strip label::before { transition: transform .3s ease-in-out; }
 }

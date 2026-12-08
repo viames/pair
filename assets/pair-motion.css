@@ -393,3 +393,62 @@ dialog[data-pair-motion-dialog="sheet"] { margin-block: auto 0; inset-block-end:
 	[data-pair-motion-switch] > [data-pair-motion-track], [data-pair-motion-switch] > [data-pair-motion-track]::before,
 	[data-pair-motion-switch] > [data-pair-motion-track]::after { transition-property: none; }
 }
+
+/* The clipping sleeve stays in the flow as the ticket feeds out and retracts. */
+[data-pair-motion-panel="ticket"] { display: grid; grid-template-rows: 1fr; }
+[data-pair-motion-panel="ticket"][inert] { grid-template-rows: 0fr; }
+[data-pair-motion-panel="ticket"] > :first-child { min-height: 0; overflow: hidden; }
+[data-pair-motion-panel="ticket"][inert] > :first-child > :first-child {
+	opacity: 0;
+	transform: translateY(calc(-1 * var(--pair-motion-paper-travel, 75%)));
+}
+@keyframes pair-motion-stamp {
+	from { opacity: 0; scale: 1.28; }
+	75% { opacity: 1; scale: .96; }
+	to { opacity: 1; scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+	[data-pair-motion-panel="ticket"] { transition: grid-template-rows var(--pair-motion-control-duration, 400ms) ease-in-out; }
+	[data-pair-motion-panel="ticket"] > :first-child > :first-child {
+		transition: transform var(--pair-motion-control-duration, 400ms) cubic-bezier(.4,0,.2,1), opacity .22s ease-out;
+	}
+	[data-pair-motion-panel="ticket"]:not([inert]) [data-pair-motion-stamp] {
+		animation: pair-motion-stamp .25s ease-out var(--pair-motion-stamp-delay, 220ms) both;
+	}
+}
+[data-pair-motion-grip] { touch-action: none; user-select: none; cursor: grab; }
+[data-pair-motion-grip]:active { cursor: grabbing; }
+@media (prefers-reduced-motion: no-preference) {
+	dialog[data-pair-motion-dialog="sheet"][data-pair-motion-dragging][open] {
+		translate: 0 var(--pair-motion-sheet-offset, 0px);
+		transition-duration: 0s;
+	}
+}
+
+/* Keep the same plotted geometry while opening its visible time window. */
+[data-pair-motion-panel="plot"] {
+	--pair-motion-curve-scale: var(--pair-motion-plot-zoom, 3);
+	--pair-motion-current-height: var(--pair-motion-plot-height, 5.75rem);
+	--pair-motion-plot-time: calc(var(--pair-motion-control-duration, 640ms) * var(--pair-motion-duration-factor, 1));
+	width: var(--pair-motion-plot-width, 100%);
+}
+[data-pair-motion-panel="plot"][data-pair-motion-expanded] {
+	width: 100%;
+	--pair-motion-curve-scale: 1;
+	--pair-motion-current-height: var(--pair-motion-plot-detail-height, clamp(8rem,18vw,12rem));
+}
+[data-pair-motion-plot] { display: block; overflow: hidden; width: 100%; height: var(--pair-motion-current-height); }
+[data-pair-motion-curve] { transform-origin: 0 0; transform: scaleX(var(--pair-motion-curve-scale)); }
+[data-pair-motion-detail] { display: grid; grid-template-rows: 1fr; opacity: 1; }
+[data-pair-motion-detail][inert] { grid-template-rows: 0fr; opacity: 0; }
+[data-pair-motion-detail] > :first-child { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+	[data-pair-motion-panel="plot"], [data-pair-motion-plot], [data-pair-motion-curve], [data-pair-motion-detail] {
+		transition-duration: var(--pair-motion-plot-time);
+		transition-timing-function: cubic-bezier(.4,0,.2,1);
+	}
+	[data-pair-motion-panel="plot"] { transition-property: width; }
+	[data-pair-motion-plot] { transition-property: height; }
+	[data-pair-motion-curve] { transition-property: transform; }
+	[data-pair-motion-detail] { transition-property: grid-template-rows, opacity; }
+}

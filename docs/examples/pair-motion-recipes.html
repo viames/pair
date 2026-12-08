@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Animation catalog · PairMotion</title>
+	<link rel="stylesheet" href="../../assets/pair-motion.css">
+	<script data-pair-motion-auto src="../../assets/PairMotion.js" defer></script>
+	<style>
+		:root { font: 1rem/1.5 system-ui,sans-serif; color: #23332f; background: #f3f2eb; }
+		* { box-sizing: border-box; }
+		main { max-width: 62rem; margin: auto; padding: clamp(1rem, 5vw, 4rem); }
+		a { color: inherit; }
+		h1,h2 { font-family: Georgia,serif; font-weight: normal; line-height: 1.12; }
+		h1 { font-size: clamp(2.6rem,6vw,4.6rem); margin: .45em 0; }
+		h2 { font-size: 1.7rem; margin: 0 0 1rem; }
+		.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap: 1rem; }
+		article { padding: clamp(1rem,3vw,2rem); background: #fffef9; border-top: 3px solid #326558; min-width: 0; }
+		article + article { border-color: #9c542f; }
+		label { display: block; font-size: .9rem; }
+		select { font: inherit; color: inherit; padding: .5rem; border-radius: .3rem; background: white; }
+		.metric { font: 500 2.8rem/1.25 system-ui; margin: .5rem 0; }
+		.chart { display: block; width: 100%; height: 4.5rem; color: #326558; }
+		[data-pair-motion-progress] { --pair-motion-progress-fill: #326558; }
+		summary { cursor: pointer; font-weight: 600; padding: .65rem 0; }
+		pre { overflow-x: auto; background: #eff1e9; padding: .75rem; }
+			.catalog-nav { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; margin-block: 1.2rem 2rem; }
+		#api { margin-block: 2rem; }
+		.api-family { border-block-start: 1px solid #adbcb4; padding-block: .25rem; }
+		.api-family dl { margin: .4rem 0 1rem; }
+		.api-family dt { overflow-wrap: anywhere; }
+		.api-family dd { margin: .2rem 0 1rem; }
+	</style>
+<link rel="stylesheet" href="atelier/patterns.css"><script defer src="atelier/patterns.js"></script>
+</head>
+<body><main>
+	<a href="pair-motion.html">← Motion Atlas</a>
+	<h1>PairMotion catalog</h1>
+	<p>Try the effect, copy its call and open the minimal HTML when you need it.</p>
+	<details class="install"><summary>Use PairMotion on a plain HTML page</summary>
+		<pre><code>&lt;link rel="stylesheet" href="/assets/pair-motion.css"&gt;
+&lt;script defer data-pair-motion-auto src="/assets/PairMotion.js"&gt;&lt;/script&gt;</code></pre>
+		<p>Copy the <a href="../../assets/PairMotion.js">runtime</a> and <a href="../../assets/pair-motion.css">stylesheet</a> into your public assets. The <a href="../../assets/pair-motion-choice.css">segmented choice theme</a> and <a href="../../assets/PairMotionBoot.js">first-paint guard</a> are optional. <a href="https://github.com/viames/pair/wiki/PairMotion.js#prepare-the-first-paint">Configure first paint</a>.</p>
+	</details>
+	<nav class="catalog-nav" aria-label="Animation catalog">
+		<a href="#patterns-controls">Controls and panels</a><a href="#patterns-data">Data and charts</a><a href="#patterns-layout">Layout and navigation</a><a href="#patterns-feedback">Text and feedback</a><a href="#markup">HTML and CSS</a><a href="#api">Full JavaScript API</a>
+	</nav>
+	<div class="grid">
+		<article>
+			<h2>Orders fulfilled</h2>
+			<section id="orders-card" aria-label="Weekly orders">
+				<label>Period <select id="week"><option>Last week</option><option>This week</option></select></label>
+				<p class="metric"><strong data-pair-motion-counter="orders">64</strong></p>
+				<div data-pair-motion-progress="orders"><progress value="64" max="100" aria-label="Weekly target"></progress></div>
+				<p>Weekly target · 100 orders</p>
+				<svg class="chart" viewBox="0 0 120 40" role="img" aria-labelledby="daily">
+					<title id="daily" data-pair-motion-label="description">Daily orders: 10, 14, 11, 13, 16</title>
+					<polyline data-pair-motion-series="trend" data-pair-motion-max="25" points="0,24 30,17.6 60,22.4 90,19.2 120,14.4" fill="none" stroke="currentColor" stroke-width="2"/>
+				</svg>
+			</section>
+			<script>
+				const ordersCard = document.getElementById('orders-card');
+				const weeks = [
+					{ orders: 64, description: 'Daily orders: 10, 14, 11, 13, 16', trend: [10, 14, 11, 13, 16] },
+					{ orders: 82, description: 'Daily orders: 11, 16, 14, 22, 19', trend: [11, 16, 14, 22, 19] }
+				];
+				// Replace the sample snapshot with the selected period from your API.
+				document.getElementById('week').addEventListener('change', event => {
+					PairMotion.update(ordersCard, weeks[event.target.selectedIndex]);
+				});
+			</script>
+			<code class="portable-call">PairMotion.update(ordersCard, weeks[event.target.selectedIndex]);</code>
+			<details><summary>Show implementation</summary><pre tabindex="0"><code></code></pre></details>
+		</article>
+		<article>
+			<h2>Fine art print</h2>
+			<section id="product-card" aria-label="Print options">
+				<label>Format <select id="format"><option>A4</option><option>A3</option><option>A2</option></select></label>
+				<p class="metric"><strong data-pair-motion-counter="price">€24</strong></p>
+				<p data-pair-motion-label="delivery">Ships tomorrow</p>
+			</section>
+			<script>
+				const productCard = document.getElementById('product-card');
+				const formats = [
+					{ price: '€24', delivery: 'Ships tomorrow' },
+					{ price: '€36', delivery: 'Ships tomorrow' },
+					{ price: '€58', delivery: 'Printed to order · ships in 3 days' }
+				];
+				// The first two formats share a delivery date, so only the price rolls.
+				document.getElementById('format').addEventListener('change', event => {
+					PairMotion.update(productCard, formats[event.target.selectedIndex]);
+				});
+			</script>
+			<code class="portable-call">PairMotion.update(productCard, formats[event.target.selectedIndex]);</code>
+			<details><summary>Show implementation</summary><pre tabindex="0"><code></code></pre></details>
+		</article>
+	</div>
+	<script>
+		// Show the original working example before any interaction enhances its markup.
+		for (const article of document.querySelectorAll('article')) {
+			const install = '<link rel="stylesheet" href="/assets/pair-motion.css">\n<script src="/assets/PairMotion.js" defer><' + '/script>';
+			const markup = article.querySelector('section').outerHTML.replaceAll('\n\t\t\t', '\n');
+			const script = article.querySelector('script').textContent.trim().replaceAll('\n\t\t\t\t', '\n');
+			article.querySelector('details pre code').textContent = install + '\n\n' + markup + '\n\n<script>\n' + script + '\n<' + '/script>';
+		}
+	</script>
+	<section id="patterns-controls" class="portable-patterns" data-pattern-heading="Controls and panels" data-portable-patterns="ticket sheet notice selection switchControl route"></section>
+	<section id="patterns-data" class="portable-patterns" data-pattern-heading="Data and charts" data-portable-patterns="counter progress plot stroke"></section>
+	<section id="patterns-layout" class="portable-patterns" data-pattern-heading="Layout and navigation" data-portable-patterns="compose appearance list disclosure region element"></section>
+	<section id="patterns-feedback" class="portable-patterns" data-pattern-heading="Text and feedback" data-portable-patterns="press feedback emphasis text burst"></section>
+	<section id="markup" aria-labelledby="markup-title">
+		<h2 id="markup-title">HTML and CSS</h2>
+		<details class="api-family"><summary>Native controls and page styles</summary>
+			<dl>
+				<dt><code>data-pair-motion-appear="rise"</code></dt><dd>Reveal a newly rendered card.</dd>
+				<dt><code>data-pair-motion-switch="liquid"</code></dt><dd>Animate a labelled native checkbox and its marked track.</dd>
+				<dt><code>data-pair-motion-dialog="sheet"</code></dt><dd>Style a native dialog and its backdrop when it opens or closes.</dd>
+				<dt><code>data-pair-motion-notification="drop"</code></dt><dd>Animate a notification as its hidden state changes.</dd>
+				<dt><code>data-pair-motion-stepper</code></dt><dd>Give quantity buttons touch targets. The application owns the quantity.</dd>
+				<dt><code>data-pair-motion-actionbar</code></dt><dd>Keep a cart summary within reach above the mobile safe area.</dd>
+				<dt><code>--pair-motion-duration-factor: 0.8;</code></dt><dd>Adjust playback tempo for effects that support it within a page or component.</dd>
+			</dl>
+			<a href="pair-motion-controls.html">Try control variants</a> · <a href="pair-motion-delivery.html">Try the quantity stepper and action bar</a>
+		</details>
+	</section>
+	<section id="api" aria-labelledby="api-title">
+		<h2 id="api-title">JavaScript API</h2>
+		<p>Choose a task to see its calls. Selectors identify elements in your HTML. Values such as <code>chart</code> and <code>renderRows</code> come from your application.</p>
+		<details class="api-family"><summary>Install and update</summary>
+			<dl>
+				<dt data-api="mount"><code>PairMotion.mount('#filters')</code></dt>
+				<dd>Connect buttons, choices, disclosures, scrubbers and sheet grips in a new fragment.</dd>
+				<dt data-api="unmount"><code>PairMotion.unmount('#filters')</code></dt>
+				<dd>Release bindings before removing the fragment.</dd>
+				<dt data-api="update"><code>PairMotion.update('#orders-card', { orders: 82, trend: [11, 16, 14, 22, 19] })</code></dt>
+				<dd>Apply a partial snapshot to named fields. Unchanged values keep their presentation.</dd>
+			</dl>
+			<a href="#patterns-controls">Reuse a component</a>
+		</details>
+		<details class="api-family"><summary>Cards, panels and dialogs</summary>
+			<dl>
+				<dt data-api="panel.set"><code>PairMotion.panel.set('#detailsButton', true)</code></dt>
+				<dd>Open a sheet, expand a plot, issue a ticket or show a notification. Use false to close.</dd>
+				<dt data-api="disclosure.mount"><code>PairMotion.disclosure.mount('#invoiceLines')</code></dt>
+				<dd>Enhance a native details element.</dd>
+				<dt data-api="disclosure.set"><code>PairMotion.disclosure.set('#invoiceLines', true)</code></dt>
+				<dd>Expand or collapse the mounted disclosure.</dd>
+				<dt data-api="disclosure.unmount"><code>PairMotion.disclosure.unmount('#invoiceLines')</code></dt>
+				<dd>Restore native disclosure behaviour.</dd>
+				<dt data-api="region.replace"><code>PairMotion.region.replace('#checkoutStep', 'Review your delivery', { direction: 'forward' })</code></dt>
+				<dd>Replace plain text inside the content wrapper, or pass your own synchronous render callback.</dd>
+			</dl>
+			<a href="#patterns-controls">Try panels</a>
+		</details>
+		<details class="api-family"><summary>Actions, feedback and text</summary>
+			<dl>
+				<dt data-api="button.press"><code>PairMotion.button.press('#saveButton', { effect: 'elastic' })</code></dt>
+				<dd>Play an activation accent.</dd>
+				<dt data-api="effect.fade"><code>PairMotion.effect.fade('#stockUpdate')</code></dt>
+				<dd>Fade in updated content.</dd>
+				<dt data-api="effect.highlight"><code>PairMotion.effect.highlight('#stockUpdate', { mode: 'pulse' })</code></dt>
+				<dd>Tint an updated card and restore its colour.</dd>
+				<dt data-api="effect.burst"><code>PairMotion.effect.burst('#confirmationBurst', { shape: 'fountain' })</code></dt>
+				<dd>Emit a decorative particle accent.</dd>
+				<dt data-api="effect.confirm"><code>PairMotion.effect.confirm('#savedAction', { status: '#savedMessage', message: 'Saved' })</code></dt>
+				<dd>Show confirmation and update the status text after a successful action.</dd>
+				<dt data-api="effect.clearConfirmation"><code>PairMotion.effect.clearConfirmation('#savedAction')</code></dt>
+				<dd>Release the timer and restore the idle icon.</dd>
+				<dt data-api="text.write"><code>PairMotion.text.write('#dispatchMessage', { unit: 'word' })</code></dt>
+				<dd>Reveal a phrase while preserving its full accessible text.</dd>
+				<dt data-api="text.finish"><code>PairMotion.text.finish('#dispatchMessage')</code></dt>
+				<dd>Finish progressive writing immediately.</dd>
+			</dl>
+			<a href="#patterns-feedback">Try feedback</a>
+		</details>
+		<details class="api-family"><summary>Values, progress and selection</summary>
+			<dl>
+				<dt data-api="counter.enter"><code>PairMotion.counter.enter('#total')</code></dt>
+				<dd>Roll the initial rendered number into place.</dd>
+				<dt data-api="counter.set"><code>PairMotion.counter.set('#total', '€64')</code></dt>
+				<dd>Update the semantic amount and roll the changed digits.</dd>
+				<dt data-api="counter.capture"><code>const reels = PairMotion.counter.capture('#total')</code></dt>
+				<dd>Sample the reels before replacing a component. Pass the snapshot as the third argument to counter.set.</dd>
+				<dt data-api="progress.set"><code>PairMotion.progress.set('#dispatchGoal', 85, 100)</code></dt>
+				<dd>Update a native progress indicator. Pass null for indeterminate progress.</dd>
+				<dt data-api="progress.capture"><code>const ratio = PairMotion.progress.capture('#dispatchGoal')</code></dt>
+				<dd>Sample the visible fill before replacing a comparable bar.</dd>
+				<dt data-api="selection.mount"><code>PairMotion.selection.mount('#shippingOptions')</code></dt>
+				<dd>Connect the sliding indicator to an option group.</dd>
+				<dt data-api="selection.sync"><code>PairMotion.selection.sync('#shippingOptions')</code></dt>
+				<dd>Align the indicator after an application changes the selected value.</dd>
+				<dt data-api="selection.unmount"><code>PairMotion.selection.unmount('#shippingOptions')</code></dt>
+				<dd>Release the option group and its resize observer.</dd>
+			</dl>
+			<a href="#patterns-data">Try dashboard indicators</a>
+		</details>
+		<details class="api-family"><summary>Lists and shared elements</summary>
+			<dl>
+				<dt data-api="layout.order"><code>PairMotion.layout.order('#queuePreview', [2, 1])</code></dt>
+				<dd>Apply a complete order of stable row keys.</dd>
+				<dt data-api="layout.update"><code>PairMotion.layout.update('#queuePreview', renderRows)</code></dt>
+				<dd>Run your synchronous list update and animate changed positions.</dd>
+				<dt data-api="layout.move"><code>PairMotion.layout.move('.order-row', transferOrder)</code></dt>
+				<dd>Run a transfer between containers and animate displaced rows.</dd>
+				<dt data-api="layout.capture"><code>const positions = PairMotion.layout.capture('#queuePreview')</code></dt>
+				<dd>Sample keyed positions before replacing a list.</dd>
+				<dt data-api="layout.play"><code>PairMotion.layout.play('#queuePreview', positions)</code></dt>
+				<dd>Animate the replacement list from the captured positions.</dd>
+				<dt data-api="element.capture"><code>const from = PairMotion.element.capture('#previewLabel')</code></dt>
+				<dd>Capture visible geometry before changing views.</dd>
+				<dt data-api="element.enter"><code>PairMotion.element.enter('#detailLabel', from)</code></dt>
+				<dd>Bring the detail into view from its former card position.</dd>
+			</dl>
+			<a href="#patterns-layout">Try layout changes</a>
+		</details>
+		<details class="api-family"><summary>Page composition</summary>
+			<dl>
+				<dt data-api="page.enter"><code>PairMotion.page.enter('#summaryCards', { effect: 'lift', contents: true })</code></dt>
+				<dd>Compose marked blocks and their contents.</dd>
+				<dt data-api="page.ready"><code>await PairMotion.page.ready('#summaryCards', '#total')</code></dt>
+				<dd>Coordinate another effect with its enclosing card.</dd>
+				<dt data-api="page.cancel"><code>PairMotion.page.cancel('#summaryCards')</code></dt>
+				<dd>Cancel pending entrances when a view changes.</dd>
+			</dl>
+			<a href="#patterns-layout">Try composition</a>
+		</details>
+		<details class="api-family"><summary>Paths, routes and gestures</summary>
+			<dl>
+				<dt data-api="path.draw"><code>PairMotion.path.draw('#orderLine')</code></dt>
+				<dd>Trace an SVG stroke.</dd>
+				<dt data-api="path.track"><code>PairMotion.path.track('#marker', '#routeLine', 0.75)</code></dt>
+				<dd>Move an SVG group along a path.</dd>
+				<dt data-api="route.set"><code>PairMotion.route.set('#routePreview', 0.75)</code></dt>
+				<dd>Move the marked group on a route using a fraction from zero to one.</dd>
+				<dt data-api="gesture.pull"><code>const drag = PairMotion.gesture.pull('#handle', { move: previewOffset, end: settleOffset })</code></dt>
+				<dd>Track drag distance in pixels on a dedicated handle. The returned controller can cancel or destroy the binding.</dd>
+			</dl>
+			<a href="#patterns-controls">Try a route or drag a sheet</a>
+		</details>
+		<details class="api-family"><summary>Chart.js integration</summary>
+			<dl>
+				<dt data-api="chart.reveal"><code>const reveal = PairMotion.chart.reveal({ origin: 'start' })</code></dt>
+				<dd>Add the returned plugin to the chart configuration when present. Requires Chart.js for rendering.</dd>
+				<dt data-api="chart.capture"><code>const previous = PairMotion.chart.capture(chart)</code></dt>
+				<dd>Capture the Chart.js instance before replacing it.</dd>
+				<dt data-api="chart.transition"><code>const config = PairMotion.chart.transition(nextConfig, previous)</code></dt>
+				<dd>Use the returned Chart.js configuration to animate a comparable series or crossfade the old plot.</dd>
+			</dl>
+			<a href="pair-motion-dashboard.html">Try the operations dashboard</a>
+		</details>
+	</section>
+</main></body>
+</html>

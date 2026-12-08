@@ -5,7 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>PairMotion · Interactive controls</title>
 	<link rel="stylesheet" href="../../assets/pair-motion.css?v=composed-controls">
-	<script defer src="../../assets/PairMotion.js?v=composed-controls"></script>
+	<script data-pair-motion-auto defer src="../../assets/PairMotion.js?v=composed-controls"></script>
 	<script defer src="pair-motion-controls.js?v=print-gallery"></script>
 	<style>
 		:root { color-scheme: light; font: 1rem/1.45 system-ui,sans-serif; color: #192e34; background: #f3f5f2; --accent: #006858; --muted: #53666a; }
@@ -51,6 +51,7 @@
 		@media(max-width: 640px) { .lab { grid-template-columns: 1fr; } .stage { min-height: 13rem; } .families label { padding-inline: .75rem; } }
 	</style>
 	<link rel="stylesheet" href="atelier/gallery.css">
+<link rel="stylesheet" href="atelier/patterns.css"><script defer src="atelier/patterns.js"></script>
 </head>
 <body>
 <main>
@@ -75,7 +76,7 @@
 			</div>
 			<div class="sample" data-family="dialog" hidden>
 				<img class="contact-print" src="atelier/lago.webp" alt="Proof of the panoramic train">
-				<button id="open-dialog" class="primary" type="button">Open summary</button>
+				<button id="open-dialog" data-pair-motion-toggle aria-controls="dialog" class="primary" type="button">Open summary</button>
 				<dialog id="dialog" data-pair-motion-dialog="lift" aria-labelledby="dialog-title">
 					<img id="dialog-photo" src="atelier/lago.webp" alt="" hidden>
 					<h2 id="dialog-title">Order summary</h2><p id="dialog-copy">Two items ready for collection.</p>
@@ -84,7 +85,7 @@
 			</div>
 			<div class="sample" data-family="notification" hidden>
 				<img class="contact-print" src="atelier/studio.webp" alt="Mixing desk print ready for export">
-				<button id="show-notice" class="primary" type="button">Prepare print</button>
+				<button id="show-notice" data-pair-motion-toggle aria-controls="notice" class="primary" type="button">Prepare print</button>
 				<div id="notice" class="notice" data-pair-motion-notification="slide" hidden inert>
 					<div><strong>Print ready</strong><a href="atelier/studio.webp" download="Recording-Studio.webp">Download photograph</a></div>
 					<button type="button" id="dismiss">Close</button>
@@ -101,6 +102,7 @@
 	</div>
 	<details><summary>Configuration code</summary><pre><code id="code"></code></pre></details>
 	<noscript>Enable JavaScript to try these controls.</noscript>
+<section class="portable-patterns" data-portable-patterns="press sheet notice" aria-label="Reusable PairMotion calls"></section>
 </main>
 </body>
 </html>

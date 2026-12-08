@@ -10,6 +10,15 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 
+### Pair 4.4.9: Reusable PairMotion controls
+
+Refresh the copied public assets with `php vendor/viames/pair/scripts/copy-assets.php`
+while preparing the application release. Standalone sites can copy `PairMotion.js`
+and `pair-motion.css` together. The [animation catalog](https://viames.github.io/pair/docs/examples/pair-motion-recipes.html)
+provides minimal markup and a public API call for each interaction. Existing
+applications can keep their current markup. To roll back, restore the previous
+lockfile and its matching public assets.
+
 ### Pair 4.4.8: Motion and navigation assets
 
 Refresh copied public assets with `php vendor/viames/pair/scripts/copy-assets.php`

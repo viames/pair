@@ -5,7 +5,7 @@
 	<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 	<title>Neighbourhood Bakery · PairMotion</title>
 	<link rel="stylesheet" href="../../assets/pair-motion.css">
-	<script defer src="../../assets/PairMotion.js"></script>
+	<script data-pair-motion-auto defer src="../../assets/PairMotion.js"></script>
 	<script defer src="pair-motion-delivery.js"></script>
 	<style>
 		* { box-sizing: border-box; }
@@ -92,6 +92,7 @@
 		.primary { color: white; background: #294a3d; border-color: #294a3d; }
 		[hidden] { display: none !important; }
 	</style>
+<link rel="stylesheet" href="atelier/patterns.css"><script defer src="atelier/patterns.js"></script>
 </head>
 <body><main>
 	<a href="pair-motion.html">← PairMotion examples</a>
@@ -102,7 +103,7 @@
 		<ul id="menu-list"></ul>
 		<div data-pair-motion-actionbar data-pair-motion-appear="fade" id="bar" hidden>
 			<span class="cart-summary"><i id="bag" aria-hidden="true"></i><span id="pieces"></span><strong id="total" data-pair-motion-counter><span data-pair-motion-value>€0.00</span></strong></span>
-			<button type="button" id="open-cart">View basket</button>
+			<button type="button" id="open-cart" data-pair-motion-toggle aria-controls="cart">View basket</button>
 		</div>
 	</section>
 	<img id="parcel" alt="" hidden>
@@ -121,7 +122,7 @@
 		<img id="moving-photo" alt="" hidden>
 	</dialog>
 	<dialog id="cart" data-pair-motion-dialog="sheet" aria-labelledby="cart-title">
-		<h2 id="cart-title">Your basket</h2><div class="printer"><div class="paper"><ul id="receipt"></ul><p id="receipt-total"></p></div></div>
+		<h2 id="cart-title" data-pair-motion-grip>Your basket</h2><div class="printer"><div class="paper"><ul id="receipt"></ul><p id="receipt-total"></p></div></div>
 		<button type="button" id="simulate" class="primary">Simulate delivery</button>
 		<button type="button" id="close-cart">Back to menu</button>
 	</dialog>
@@ -132,9 +133,9 @@
 			<defs><pattern id="blocks" width="42" height="32" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)"><rect width="35" height="25" rx="5" fill="#d3dcc6"/></pattern></defs>
 			<rect width="360" height="165" fill="url(#blocks)"/>
 			<path d="M220 -20 Q140 48 212 100 T194 190" fill="none" stroke="#a7d2d3" stroke-width="22"/>
-			<path id="route" d="M32 116 C70 116 60 59 105 59 S158 101 208 84 S247 40 325 40" fill="none" stroke="#81422d" stroke-width="5" stroke-linecap="round"/>
+			<path data-pair-motion-line id="route" d="M32 116 C70 116 60 59 105 59 S158 101 208 84 S247 40 325 40" fill="none" stroke="#81422d" stroke-width="5" stroke-linecap="round"/>
 			<g fill="#fffaf1" stroke="#593927" stroke-width="3"><circle cx="32" cy="116" r="6"/><circle cx="325" cy="40" r="6"/></g>
-			<g id="marker" transform="translate(32 116)"><circle r="10" fill="#284b3c" stroke="white" stroke-width="3"/></g>
+			<g data-pair-motion-marker id="marker" transform="translate(32 116)"><circle r="10" fill="#284b3c" stroke="white" stroke-width="3"/></g>
 		</svg>
 		<p id="delivery-status" role="status"></p>
 		<ol aria-label="Delivery stages"><li>At the bakery</li><li>On the road</li><li>Almost there</li><li id="delivery-finish">Delivered<span data-pair-motion-burst aria-hidden="true"></span></li></ol>
@@ -145,5 +146,6 @@
 			<label>Easing <select id="easing"><option value="ease-in-out">Ease in and out</option><option value="ease-out">Ease out</option><option value="linear">Linear</option></select></label>
 		</details>
 	</section>
+<section class="portable-patterns" data-portable-patterns="sheet route counter" aria-label="Reusable PairMotion calls"></section>
 </main></body>
 </html>

@@ -43,21 +43,17 @@
 		const saved = favorite.getAttribute('aria-pressed') !== 'true';
 		favorite.setAttribute('aria-pressed', String(saved));
 		document.getElementById('heart').textContent = saved ? '♥' : '♡';
-		motion.button.press(favorite, { effect: 'elastic' });
 		if (saved) burstAt(favorite);
 		else motion.effect.burst(favorite.querySelector('[data-pair-motion-burst]'), { count: 0 });
 	});
 	fare.addEventListener('change', () => {
 		motion.counter.set(price, fare.value, undefined, { duration: 440, stagger: 30 });
-		coupon.inert = true;
-		reserve.setAttribute('aria-expanded', 'false');
+		motion.panel.set(reserve, false);
 		reserve.replaceChildren('Issue ticket', burstLayer);
 		status.textContent = '';
 	});
-	reserve.addEventListener('click', () => {
-		const issued = coupon.inert;
-		coupon.inert = !issued;
-		reserve.setAttribute('aria-expanded', String(issued));
+	coupon.addEventListener('pairmotion:toggle', event => {
+		const issued = event.detail.open;
 		reserve.replaceChildren(issued ? 'Stow ticket' : 'Issue ticket', burstLayer);
 		if (!issued) {
 			status.textContent = 'Ticket stowed.';

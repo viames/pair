@@ -550,6 +550,65 @@
 		fill.style.transform = 'scaleX(' + next + ')';
 	}
 
+	/** Fit a numeric series to its SVG viewBox, keeping zero and any configured peak in range. */
+	function updateSeries(line, values) {
+		const box = line.ownerSVGElement?.viewBox?.baseVal;
+		if (line.localName !== 'polyline' || !box?.width || !box.height || !Array.isArray(values)) return;
+		let low = 0;
+		const peak = Number(line.getAttribute('data-pair-motion-max'));
+		let high = Number.isFinite(peak) ? Math.max(0, peak) : 0;
+		for (const value of values) {
+			if (!Number.isFinite(value)) return;
+			low = Math.min(low, value);
+			high = Math.max(high, value);
+		}
+		const points = values.map((value, i) => {
+			const x = box.x + box.width * (values.length > 1 ? i / (values.length - 1) : .5);
+			const y = box.y + box.height * (high === low ? 1 : (high - value) / (high - low));
+			return Number(x.toFixed(3)) + ',' + Number(y.toFixed(3));
+		}).join(' ');
+		if (line.getAttribute('points') === points) return;
+		line.setAttribute('points', points);
+		drawPath(line);
+	}
+
+	/** Apply a partial data snapshot to named components within one page or card. */
+	function updateFields(root, values) {
+		if (!root?.querySelectorAll || !values || typeof values !== 'object') return;
+		for (const kind of ['counter', 'progress', 'label', 'series']) {
+			const attribute = 'data-pair-motion-' + kind;
+			for (const field of root.querySelectorAll('[' + attribute + ']')) {
+				const key = field.getAttribute(attribute);
+				if (!key || !Object.hasOwn(values, key)) continue;
+				const value = values[key];
+				if (kind === 'progress') {
+					const native = field.querySelector(':scope > progress');
+					if (!native || (value !== null && !Number.isFinite(value))) continue;
+					const next = value === null ? -1 : Math.min(native.max, Math.max(0, value)) / native.max;
+					if (native.position !== next) setProgress(field, value);
+				} else if (kind === 'series') {
+					updateSeries(field, value);
+				} else if (typeof value === 'string' || Number.isFinite(value)) {
+					const text = String(value);
+					if (kind === 'counter') {
+						// Plain server-rendered numbers acquire their visual wrapper only on first change.
+						if (!field.firstElementChild) {
+							if (field.textContent === text) continue;
+							const span = document.createElement('span');
+							span.setAttribute('data-pair-motion-value', '');
+							span.textContent = field.textContent;
+							field.replaceChildren(span);
+						}
+						setCounter(field, text);
+					} else if (!field.firstElementChild && field.textContent !== text) {
+						field.textContent = text;
+						fade(field);
+					}
+				}
+			}
+		}
+	}
+
 	/** Find unambiguous keyed direct children in their current render order. */
 	function keyed(root) {
 		const items = new Map();
@@ -980,6 +1039,13 @@
 
 	/** Apply a synchronous render and let the incoming panel take the previous space. */
 	function replaceRegion(root, apply, { direction } = {}) {
+		// Plain text is a common snapshot; keep the callback form for application-owned rendering.
+		if (typeof apply === 'string') {
+			const content = root.querySelector(':scope > [data-pair-motion-content]');
+			const text = apply;
+			if (!content || content.firstElementChild || content.textContent === text) return;
+			apply = () => { content.textContent = text; };
+		}
 		const animated = canAnimate(root);
 		const from = animated ? root.getBoundingClientRect().height : 0;
 		stopRegion(root, regions.get(root));
@@ -1068,6 +1134,8 @@
 
 	/** Wait for either the card reveal or the complete entrance around an element. */
 	function readyPage(root, element, { phase } = {}) {
+		root = elementFor(root);
+		element = elementFor(element);
 		const run = pages.get(root);
 		if (!run) return Promise.resolve(!skippedEntrances.has(root));
 		let item = element?.closest('[data-pair-motion-enter]');
@@ -1158,6 +1226,7 @@
 
 	/** Reveal marked blocks and resolve once the requested entrance has settled. */
 	function enterPage(root, options = {}) {
+		root = elementFor(root);
 		cancelPage(root);
 		if (!root?.matches('[data-pair-motion-page]')) return Promise.resolve(true);
 		skippedEntrances.delete(root);
@@ -1438,6 +1507,7 @@
 
 	/** Move a dedicated SVG group along a path in the same user coordinate system. */
 	function trackPath(marker, path, fraction, options = {}) {
+		path = elementFor(path);
 		if (!marker || !Number.isFinite(fraction) || typeof path?.getPointAtLength !== 'function') return;
 		const target = Math.max(0, Math.min(1, fraction));
 		const previous = markers.get(marker);
@@ -1532,7 +1602,8 @@
 
 	/** Confirm a completed action while its native control remains usable. */
 	function confirmEffect(root, options = {}) {
-		if (options.status && typeof options.message === 'string') options.status.textContent = options.message;
+		const status = elementFor(options.status);
+		if (status && typeof options.message === 'string') status.textContent = options.message;
 		if (!root) return;
 		clearConfirmation(root);
 		const idle = root.querySelector('[data-pair-motion-idle]');
@@ -1799,22 +1870,253 @@
 		return { ...config, options: chartOptions, plugins: [...(config.plugins ?? []), plugin] };
 	}
 
+	/** Follow a named route with a dedicated marker, in the SVG's own coordinate system. */
+	function setRoute(svg, fraction, options) {
+		const line = svg?.querySelector('[data-pair-motion-line]');
+		const marker = svg?.querySelector('[data-pair-motion-marker]');
+		if (line && marker) trackPath(marker, line, fraction, options);
+	}
+
+	/** Reorder the original keyed rows only when the snapshot lists every row exactly once. */
+	function orderLayout(root, keys, options) {
+		if (!root || !Array.isArray(keys) || keys.length !== root.children.length) return;
+		const items = keyed(root);
+		const rows = keys.map(key => items.get(String(key)));
+		if (rows.some(row => !row) || new Set(rows).size !== rows.length) return;
+		if (rows.every((row, i) => row === root.children[i])) return;
+		const focus = root.ownerDocument.activeElement;
+		updateLayout(root, () => {
+			rows.forEach((row, i) => {
+				const before = root.children[i];
+				if (before === row) return;
+				if (root.moveBefore && root.isConnected) root.moveBefore(row, before);
+				else root.insertBefore(row, before);
+			});
+			if (focus && root.contains(focus) && root.ownerDocument.activeElement !== focus) focus.focus({ preventScroll: true });
+		}, options);
+	}
+
+	/** Animate moving the same nodes between containers, including their displaced neighbours. */
+	function moveLayout(items, apply, options) {
+		const nodes = typeof items === 'string' ? document.querySelectorAll(items) : items;
+		const positions = Array.from(nodes, item => [item, captureElement(item)]);
+		const result = apply();
+		for (const [item, from] of positions) {
+			const to = from && captureElement(item);
+			if (to && (Math.abs(to.left - from.left) > 1 || Math.abs(to.top - from.top) > 1)) enterElement(item, from, options);
+		}
+		return result;
+	}
+
+	/** Track a primary drag on a dedicated handle and release capture before notifying the caller. */
+	function pullGesture(handle, { axis = 'y', start, move, end }) {
+		const coord = axis === 'x' ? 'clientX' : 'clientY';
+		let pointer = null;
+		let origin = 0;
+		const listeners = new AbortController();
+		const options = { signal: listeners.signal };
+
+		/** Drop capture without committing a synthetic endpoint. */
+		function cancel() {
+			const previous = pointer;
+			pointer = null;
+			if (previous !== null && handle.hasPointerCapture(previous)) handle.releasePointerCapture(previous);
+		}
+		handle.addEventListener('pointerdown', event => {
+			if (pointer !== null || event.button !== 0 || !event.isPrimary || start?.(event) === false) return;
+			pointer = event.pointerId;
+			origin = event[coord];
+			handle.setPointerCapture(pointer);
+		}, options);
+		handle.addEventListener('pointermove', event => {
+			if (pointer === event.pointerId) move?.(event[coord] - origin);
+		}, options);
+		/** Settle once on release, cancellation or loss of pointer capture. */
+		function finish(event) {
+			if (pointer !== event.pointerId) return;
+			cancel();
+			end?.(event[coord] - origin, event.type !== 'pointerup');
+		}
+		for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) handle.addEventListener(type, finish, options);
+		return { cancel, destroy() { cancel(); listeners.abort(); } };
+	}
+
+	const grips = new WeakMap();
+
+	/** Add drag dismissal to a native bottom sheet, preserving the dialog's own close lifecycle. */
+	function mountGrip(handle) {
+		const sheet = handle.closest('dialog[data-pair-motion-dialog="sheet"]');
+		if (!sheet || grips.has(handle)) return;
+		let height;
+		function reset() {
+			sheet.removeAttribute('data-pair-motion-dragging');
+			sheet.style.removeProperty('--pair-motion-sheet-offset');
+		}
+		const drag = pullGesture(handle, {
+			start(event) {
+				if (!sheet.open || event.target.closest('button, a, input, select, textarea')) return false;
+				height = sheet.getBoundingClientRect().height;
+				sheet.setAttribute('data-pair-motion-dragging', '');
+			},
+			move(delta) { sheet.style.setProperty('--pair-motion-sheet-offset', Math.max(0, Math.min(height, delta)) + 'px'); },
+			end(delta, cancelled) {
+				if (!cancelled && delta >= Math.min(80, height * .35) && sheet.open) sheet.close();
+				reset();
+			}
+		});
+		function closed() { drag.cancel(); reset(); }
+		sheet.addEventListener('close', closed);
+		grips.set(handle, () => { drag.destroy(); reset(); sheet.removeEventListener('close', closed); });
+	}
+
+	const triggers = 'button[data-pair-motion-toggle], button[data-pair-motion-press]';
+	const bindings = new WeakMap();
+
+	/** Resolve a single accessible ID reference without treating it as a CSS selector. */
+	function panelFor(trigger) {
+		const id = trigger?.getAttribute('aria-controls');
+		return id && trigger.getRootNode().getElementById?.(id);
+	}
+
+	/** Read the semantic endpoint, even during a visual transition. */
+	function panelOpen(panel) {
+		if (panel?.localName === 'dialog') return panel.open;
+		if (panel?.matches('[data-pair-motion-panel="plot"]')) return panel.hasAttribute('data-pair-motion-expanded');
+		if (panel?.matches('[data-pair-motion-panel="ticket"]')) return !panel.inert;
+		if (panel?.hasAttribute('data-pair-motion-notification')) return !panel.hidden;
+		return null;
+	}
+
+	/** Set the semantic state first; CSS handles interruption and reversal. */
+	function setPanel(trigger, open) {
+		const panel = panelFor(trigger);
+		const previous = panelOpen(panel);
+		if (previous === null) return;
+		if (panel.localName === 'dialog') {
+			if (open && !previous) panel.showModal();
+			else if (!open && previous) panel.close();
+			return;
+		}
+		if (panel.matches('[data-pair-motion-panel="plot"]')) {
+			panel.toggleAttribute('data-pair-motion-expanded', open);
+			for (const detail of panel.querySelectorAll('[data-pair-motion-detail]')) {
+				if (detail.closest('[data-pair-motion-panel]') !== panel) continue;
+				if (!open && detail.contains(panel.ownerDocument.activeElement)) trigger.focus();
+				detail.inert = !open;
+			}
+		} else {
+			if (!open && panel.contains(panel.ownerDocument.activeElement)) trigger.focus();
+			panel.inert = !open;
+			if (panel.hasAttribute('data-pair-motion-notification')) panel.hidden = !open;
+		}
+		trigger.setAttribute('aria-expanded', String(open));
+		for (const button of trigger.getRootNode().querySelectorAll('button[data-pair-motion-toggle][aria-controls]')) {
+			if (button.getAttribute('aria-controls') === panel.id) button.setAttribute('aria-expanded', String(open));
+		}
+		if (previous !== open) panel.dispatchEvent(new CustomEvent('pairmotion:toggle', { bubbles: true, detail: { open } }));
+	}
+
+	/** Bind one native button once; read its current attributes at activation time. */
+	function bindTrigger(button) {
+		if (bindings.has(button)) return;
+		const target = button.hasAttribute('data-pair-motion-toggle') && panelFor(button);
+		const open = panelOpen(target || null);
+		if (open !== null && target.localName !== 'dialog') button.setAttribute('aria-expanded', String(open));
+		function activate(event) {
+			if (event.defaultPrevented || button.disabled) return;
+			if (button.hasAttribute('data-pair-motion-press')) pressButton(button, { effect: button.getAttribute('data-pair-motion-press') });
+			if (!button.hasAttribute('data-pair-motion-toggle')) return;
+			const panel = panelFor(button);
+			if (panel) setPanel(button, panel.localName === 'dialog' || !panelOpen(panel));
+		}
+		button.addEventListener('click', activate);
+		bindings.set(button, activate);
+	}
+
+	/** Let native keyboard and pointer input drive an SVG route in the range's own units. */
+	function bindScrubber(input) {
+		if (bindings.has(input)) return;
+		function seek() {
+			const min = Number(input.min) || 0;
+			const max = input.max === '' ? 100 : Number(input.max);
+			if (max > min) setRoute(panelFor(input), (input.valueAsNumber - min) / (max - min), { duration: 0 });
+		}
+		input.addEventListener('input', seek);
+		bindings.set(input, seek);
+		seek();
+	}
+
+	/** Include the supplied element when enhancing an individually inserted component. */
+	function within(root, selector) {
+		const children = root.querySelectorAll(selector);
+		return root.matches?.(selector) ? [root, ...children] : children;
+	}
+
+	/** Enhance opted-in native controls after initial rendering or fragment insertion. */
+	function mountControls(root = document) {
+		for (const node of within(root, triggers)) bindTrigger(node);
+		for (const node of within(root, 'input[type="range"][data-pair-motion-scrub]')) bindScrubber(node);
+		for (const node of within(root, '[data-pair-motion-grip]')) mountGrip(node);
+		for (const node of within(root, '[data-pair-motion-selection]')) mountSelection(node);
+		for (const node of within(root, 'details[data-pair-motion-disclosure]')) mountDisclosure(node);
+	}
+
+	/** Release listeners and observers before discarding an enhanced fragment. */
+	function unmountControls(root = document) {
+		for (const node of within(root, '[data-pair-motion-grip]')) {
+			grips.get(node)?.();
+			grips.delete(node);
+		}
+		for (const node of within(root, 'button, input[type="range"]')) {
+			const activate = bindings.get(node);
+			if (activate) node.removeEventListener(node.localName === 'input' ? 'input' : 'click', activate);
+			bindings.delete(node);
+		}
+		for (const node of within(root, '[data-pair-motion-selection]')) unmountSelection(node);
+		for (const node of within(root, 'details[data-pair-motion-disclosure]')) unmountDisclosure(node);
+	}
+
+	/** Resolve a selector only at the public boundary; internal animation code works with nodes. */
+	function elementFor(target) {
+		return typeof target === 'string' ? document.querySelector(target) : target;
+	}
+
+	/** Accept a DOM node or a CSS selector for a one-line invocation from application code. */
+	function withTarget(method) {
+		return (target, ...args) => {
+			if (typeof target === 'string') {
+				target = elementFor(target);
+				if (!target) return;
+			}
+			return method(target, ...args);
+		};
+	}
+
 	motion.addEventListener?.('change', reduce);
 	const api = {
-		button: { press: pressButton },
-		path: { draw: drawPath, track: trackPath },
-		text: { write: writeText, finish: finishText },
-		counter: { capture: captureCounter, set: setCounter, enter: enterCounter },
-		selection: { mount: mountSelection, sync: syncSelection, unmount: unmountSelection },
-		progress: { capture: captureProgress, set: setProgress },
-		layout: { capture: captureLayout, play: playLayout, update: updateLayout },
-		effect: { fade, burst, highlight, confirm: confirmEffect, clearConfirmation },
-		element: { capture: captureElement, enter: enterElement },
-		disclosure: { mount: mountDisclosure, set: setDisclosure, unmount: unmountDisclosure },
-		region: { replace: replaceRegion },
-		page: { enter: enterPage, ready: readyPage, cancel: cancelPage },
+		mount: withTarget(mountControls), unmount: withTarget(unmountControls),
+		update: withTarget(updateFields),
+		panel: { set: withTarget(setPanel) },
+		gesture: { pull: withTarget(pullGesture) },
+		route: { set: withTarget(setRoute) },
+		button: { press: withTarget(pressButton) },
+		path: { draw: withTarget(drawPath), track: withTarget(trackPath) },
+		text: { write: withTarget(writeText), finish: withTarget(finishText) },
+		counter: { capture: withTarget(captureCounter), set: withTarget(setCounter), enter: withTarget(enterCounter) },
+		selection: { mount: withTarget(mountSelection), sync: withTarget(syncSelection), unmount: withTarget(unmountSelection) },
+		progress: { capture: withTarget(captureProgress), set: withTarget(setProgress) },
+		layout: { capture: withTarget(captureLayout), play: withTarget(playLayout), update: withTarget(updateLayout), move: moveLayout, order: withTarget(orderLayout) },
+		effect: { fade: withTarget(fade), burst: withTarget(burst), highlight: withTarget(highlight), confirm: withTarget(confirmEffect), clearConfirmation: withTarget(clearConfirmation) },
+		element: { capture: withTarget(captureElement), enter: withTarget(enterElement) },
+		disclosure: { mount: withTarget(mountDisclosure), set: withTarget(setDisclosure), unmount: withTarget(unmountDisclosure) },
+		region: { replace: withTarget(replaceRegion) },
+		page: { enter: enterPage, ready: readyPage, cancel: withTarget(cancelPage) },
 		chart: { reveal: revealChart, capture: captureChart, transition: transitionChart }
 	};
 	global.Pair = global.Pair || {};
 	global.Pair.Motion = global.PairMotion = api;
+	if (document.currentScript?.hasAttribute('data-pair-motion-auto')) {
+		if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => mountControls(), { once: true });
+		else mountControls();
+	}
 })(window);

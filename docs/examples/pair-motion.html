@@ -7,7 +7,7 @@
 	<title>Motion Atlas · PairMotion</title>
 	<link rel="stylesheet" href="../../assets/pair-motion.css?v=spatial-variants">
 	<script src="../../assets/PairMotionBoot.js"></script>
-	<script src="../../assets/PairMotion.js?v=spatial-variants" defer></script>
+	<script data-pair-motion-auto src="../../assets/PairMotion.js?v=spatial-variants" defer></script>
 	<script src="pair-motion-tempo.js?v=staged-composition" defer></script>
 	<script src="pair-motion-examples.js?v=cut-room" defer></script>
 	<style>
@@ -107,18 +107,26 @@
 	<link rel="stylesheet" href="atelier/montaggio.css">
 	<script defer src="atelier/codice.js"></script>
 	<link rel="stylesheet" href="atelier/codice.css">
+<link rel="stylesheet" href="atelier/patterns.css"><script defer src="atelier/patterns.js"></script>
 </head>
 <body>
 	<div class="frame">
 		<header>
-			<div class="atlas-mast"><span>PairMotion</span><nav aria-label="Resources"><a href="https://github.com/viames/pair/wiki/PairMotion.js">API guide</a><a href="#moviola">Editing bench ↓</a></nav></div>
+			<div class="atlas-mast"><span>PairMotion</span><nav aria-label="Resources"><a href="pair-motion-recipes.html">Animation catalog</a><a href="https://github.com/viames/pair/wiki/PairMotion.js">Integration guide</a><a href="#moviola">Editing bench ↓</a></nav></div>
 			<h1 class="atlas-title" lang="en">Motion Atlas</h1>
+			<nav class="atlas-tasks" aria-label="Find a PairMotion effect">
+				<a href="pair-motion-recipes.html#patterns-controls">Controls and panels</a>
+				<a href="pair-motion-recipes.html#patterns-data">Data and charts</a>
+				<a href="pair-motion-recipes.html#patterns-layout">Layout and navigation</a>
+				<a href="pair-motion-recipes.html#patterns-feedback">Text and feedback</a>
+				<a href="pair-motion-recipes.html#api">Full JavaScript API ↗</a>
+			</nav>
 			<div class="atlas" lang="en">
 				<a class="cover" href="pair-motion-booking.html"><img src="atelier/lago.webp" alt="" width="680" height="680"><span><small>Ticket office</small><strong>The Lake Line</strong><em>Issue a ticket ↗</em></span></a>
 				<a class="cover" href="pair-motion-choice.html"><img src="atelier/posta.webp" alt="" width="680" height="680"><span><small>Shipping</small><strong>Post Office</strong><em>Create a label ↗</em></span></a>
 				<a class="cover" href="pair-motion-sequences.html#partitura"><img src="atelier/studio.webp" alt="" width="680" height="680"><span><small>Sequences</small><strong>Punched score</strong><em>Build a rhythm ↗</em></span></a>
 			</div>
-			<nav class="atlas-links" aria-label="More demos" lang="en"><a href="pair-motion-sequences.html#salvataggio">Carbon copy pad ↗</a><a href="pair-motion-controls.html">Print Room ↗</a><a href="pair-motion-dashboard.html">Dispatch dashboard ↗</a><a href="pair-motion-delivery.html">The bakery ↗</a></nav>
+			<nav class="atlas-links" aria-label="More demos" lang="en"><a href="atelier/freight.html">Freight Yard ↗</a><a href="pair-motion-sequences.html#salvataggio">Carbon copy pad ↗</a><a href="pair-motion-controls.html">Print Room ↗</a><a href="pair-motion-dashboard.html">Dispatch dashboard ↗</a><a href="pair-motion-delivery.html">The bakery ↗</a></nav>
 		</header>
 		<div id="playback" inert>
 			<label for="motion-speed">Effect speed
@@ -150,7 +158,7 @@
 					<div class="transport"><button type="button" id="film-play">Project</button><button type="button" id="reel-replay">Rewind</button><button type="button" id="movie-cut" aria-pressed="false">Alternate cut</button><label>Frame rate <select id="film-rate"><option value="6">6 fps</option><option selected value="12">12 fps</option><option value="24">24 fps</option></select></label></div>
 				</div>
 			<details class="sequence-source" data-file-source>
-				<summary>Show code</summary>
+				<summary>Show full demo source</summary>
 				<div class="source-toolbar"><label>File <select><option value="pair-motion-examples.js">JavaScript</option><option value="atelier/montaggio.css">Stylesheet</option><option value="pair-motion.html">Page HTML</option></select></label>
 					<button type="button" disabled>Copy code</button><span role="status"></span></div>
 				<p class="source-note"><a href="pair-motion-examples.js" target="_blank" rel="noopener">pair-motion-examples.js</a></p>
@@ -275,7 +283,8 @@
 					<button type="button" id="next-step">Next</button>
 				</div>
 			</section>
-		</main>
+		<section class="portable-patterns" data-portable-patterns="compose selection list" aria-label="Reusable PairMotion calls"></section>
+</main>
 	</div>
 </body>
 </html>

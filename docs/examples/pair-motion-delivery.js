@@ -119,39 +119,19 @@
 		tick(began);
 	}
 
-	/** Reset capture before releasing it so lostpointercapture cannot reverse a dismissal. */
-	function releaseDrag() {
-		const pointer = drag?.pointer;
-		drag = null;
-		if (pointer != null && handle.hasPointerCapture(pointer)) handle.releasePointerCapture(pointer);
-	}
-
-	handle.addEventListener('pointerdown', event => {
-		if (!event.isPrimary || event.button !== 0 || drag || !goal) return;
-		cancelAnimationFrame(frame);
-		measurePhotos();
-		drag = { pointer: event.pointerId, y: event.clientY, start: reveal, travel: Math.min(320, sheet.offsetHeight * .72) };
-		handle.setPointerCapture(event.pointerId);
+	/** Drive the shared photo crop from a drag, starting at its current position. */
+	const gesture = motion.gesture.pull(handle, {
+		start() {
+			if (!goal) return false;
+			cancelAnimationFrame(frame);
+			measurePhotos();
+			drag = { start: reveal, travel: Math.max(1, Math.min(320, sheet.offsetHeight * .72)) };
+		},
+		move(delta) { paintPhoto(Math.max(0, Math.min(1, drag.start - delta / drag.travel))); },
+		end(delta, cancelled) { settlePhoto(!cancelled && delta >= Math.min(80, drag.travel * .35) ? 0 : 1); }
 	});
-	handle.addEventListener('pointermove', event => {
-		if (event.pointerId !== drag?.pointer) return;
-		paintPhoto(Math.max(0, Math.min(1, drag.start - (event.clientY - drag.y) / drag.travel)));
-	});
-	handle.addEventListener('pointerup', event => {
-		if (event.pointerId !== drag?.pointer) return;
-		const dismiss = event.clientY - drag.y >= Math.min(80, drag.travel * .35);
-		releaseDrag();
-		settlePhoto(dismiss ? 0 : 1);
-	});
-	for (const type of ['pointercancel', 'lostpointercapture']) {
-		handle.addEventListener(type, event => {
-			if (event.pointerId !== drag?.pointer) return;
-			releaseDrag();
-			settlePhoto(1);
-		});
-	}
 	function closeProduct() {
-		releaseDrag();
+		gesture.cancel();
 		measurePhotos();
 		settlePhoto(0);
 	}
@@ -162,7 +142,7 @@
 	detail.addEventListener('close', () => {
 		if (detail.open) return;
 		cancelAnimationFrame(frame);
-		releaseDrag();
+		gesture.cancel();
 		thumb.style.visibility = '';
 		movingPhoto.hidden = true;
 	});
@@ -174,7 +154,7 @@
 	window.addEventListener('resize', refreshGeometry);
 	sheet.addEventListener('scroll', refreshGeometry, { passive: true });
 	reduced.addEventListener('change', () => {
-		if (detail.open) { releaseDrag(); settlePhoto(goal); }
+		if (detail.open) { gesture.cancel(); settlePhoto(goal); }
 	});
 	byId('product-close').addEventListener('click', closeProduct);
 
@@ -253,7 +233,6 @@
 			byId('receipt').append(line);
 		}
 		byId('receipt-total').textContent = 'Total ' + total();
-		byId('cart').showModal();
 	});
 	byId('close-cart').addEventListener('click', () => byId('cart').close());
 
@@ -272,7 +251,7 @@
 			{ shape: 'fountain', distance: 33, count: arrived ? 10 : 0 });
 		byId('next').disabled = index === stages.length - 1;
 		if (byId('next').disabled && document.activeElement === byId('next')) byId('restart').focus();
-		motion.path.track(byId('marker'), byId('route'), current.fraction, {
+		motion.route.set(byId('tracking').querySelector('svg'), current.fraction, {
 			duration: byId('duration').value, easing: byId('easing').value
 		});
 	}
@@ -280,7 +259,7 @@
 		byId('cart').close();
 		byId('menu').hidden = true;
 		byId('tracking').hidden = false;
-		motion.path.track(byId('marker'), byId('route'), 0, { duration: 0 });
+		motion.route.set(byId('tracking').querySelector('svg'), 0, { duration: 0 });
 		setStage(0);
 		motion.path.draw(byId('route'), { duration: Number(byId('duration').value) });
 		byId('tracking-title').focus();
