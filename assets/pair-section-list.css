@@ -1,0 +1,72 @@
+/* A grouped list with an optional full-width surface inside a padded layout. */
+.pair-section-list--full-width {
+  margin-inline: calc(-1 * var(--pair-section-list-gutter, var(--pair-section-list-inset, 1rem)));
+}
+
+.pair-section-list__section {
+  margin-block-end: var(--pair-section-list-spacing, 1rem);
+}
+
+.pair-section-list__heading {
+  color: var(--pair-section-list-heading, var(--bs-emphasis-color, CanvasText));
+  font-size: var(--pair-section-list-heading-size, 1rem);
+  font-weight: var(--pair-section-list-heading-weight, 600);
+  line-height: var(--pair-section-list-heading-line-height, 1.25);
+  margin: 0 0 var(--pair-section-list-gap, .5rem);
+  padding-inline: var(--pair-section-list-inset, 1rem);
+}
+
+.pair-section-list__rows {
+  background: var(--pair-section-list-surface, var(--bs-body-bg, Canvas));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pair-section-list__item {
+  position: relative;
+}
+
+.pair-section-list__item + .pair-section-list__item::before {
+  border-block-start: 1px solid var(--pair-section-list-divider, var(--bs-border-color, color-mix(in srgb, CanvasText 14%, transparent)));
+  content: "";
+  inset-block-start: 0;
+  inset-inline: var(--pair-section-list-inset, 1rem);
+  pointer-events: none;
+  position: absolute;
+}
+
+.pair-section-list__row {
+  align-items: center;
+  background: transparent;
+  color: var(--pair-section-list-text, var(--bs-body-color, CanvasText));
+  display: flex;
+  gap: var(--pair-section-list-gap, .5rem);
+  min-block-size: var(--pair-section-list-target, max(44px, 2.75rem));
+  padding: var(--pair-section-list-row-padding, .5rem) var(--pair-section-list-inset, 1rem);
+  text-align: start;
+  text-decoration: none;
+}
+
+.pair-section-list__row:any-link {
+  cursor: pointer;
+}
+
+.pair-section-list__row:any-link:is(:hover, :focus-visible, :active) {
+  background: var(--pair-section-list-highlight, color-mix(in srgb, LinkText 8%, Canvas));
+}
+
+.pair-section-list__row:any-link:focus-visible {
+  outline: 2px solid var(--pair-section-list-focus, LinkText);
+  outline-offset: -2px;
+}
+
+.pair-section-list__content {
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.pair-section-list__accessory {
+  flex: 0 0 auto;
+}

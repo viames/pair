@@ -58,13 +58,13 @@
         const media = query ? global.matchMedia(query) : null;
         if (media && !media.matches) return () => {};
 
-        const [placeholder] = parts(area, "placeholder");
-        if (!placeholder) return () => {};
+        const placeholders = parts(area, "placeholder");
+        if (!placeholders.length) return () => {};
         const [status] = parts(area, "status");
         const [results = area] = parts(area, "results");
         const content = parts(area, "content");
         state = {
-          visibility: [placeholder, ...content].map(element => [element, element.getAttribute("hidden")]),
+          visibility: [...placeholders, ...content].map(element => [element, element.getAttribute("hidden")]),
           busy: results.getAttribute("aria-busy"),
           results, status, statusText: status?.textContent, media,
           /** Settle when the area's display policy changes mid-request. */
@@ -80,7 +80,7 @@
         /** Swap only the declared parts, keeping filters and other controls interactive. */
         function reveal() {
           for (const element of content) element.setAttribute("hidden", "");
-          placeholder.removeAttribute("hidden");
+          for (const placeholder of placeholders) placeholder.removeAttribute("hidden");
         }
 
         const delay = Number(area.getAttribute("data-pair-skeleton-delay") ?? 150);

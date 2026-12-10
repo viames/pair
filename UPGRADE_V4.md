@@ -10,6 +10,17 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 
+### Pair 4.4.10: Camera scanning, section lists and scoped skeletons
+
+Refresh the copied public assets with `php vendor/viames/pair/scripts/copy-assets.php`
+while preparing the application release. Load [PairCodeScanner.js](https://github.com/viames/pair/wiki/PairCodeScanner.js)
+on pages with a camera action and connect the application's decoder. The
+[section list stylesheet](https://github.com/viames/pair/wiki/PairSectionList) is
+optional. An existing skeleton may now reveal multiple placeholders in the same
+region and restore each placeholder's initial state on completion. No migration
+or environment change is required. To roll back, restore the previous
+application release with its lockfile and matching assets.
+
 ### Pair 4.4.9: Reusable PairMotion controls
 
 Refresh the copied public assets with `php vendor/viames/pair/scripts/copy-assets.php`

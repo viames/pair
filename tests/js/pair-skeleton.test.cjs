@@ -134,6 +134,20 @@ test("supports immediate skeletons and leaves nested areas independent", () => {
   assert.equal(parent.content.getAttribute("hidden"), "until-found");
 });
 
+test("reveals and restores all responsive placeholders in the same area", () => {
+  const {area, window} = fixture();
+  const panel = area({"data-pair-skeleton-delay": "0"});
+  const second = new panel.placeholder.constructor({"data-pair-skeleton-placeholder": "", hidden: ""}, panel.results);
+  const finish = window.PairSkeleton.begin(panel.root);
+  assert.ok(!panel.placeholder.hasAttribute("hidden"));
+  assert.ok(!second.hasAttribute("hidden"));
+  assert.ok(panel.content.hasAttribute("hidden"));
+  finish();
+  assert.ok(panel.placeholder.hasAttribute("hidden"));
+  assert.ok(second.hasAttribute("hidden"));
+  assert.ok(!panel.content.hasAttribute("hidden"));
+});
+
 test("resets on a media change and restores a cached navigation", () => {
   const {area, media, timers, window, windowListeners} = fixture();
   const panel = area({"data-pair-skeleton-delay": "0", "data-pair-skeleton-media": "(max-width: 700px)"});
