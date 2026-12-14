@@ -64,7 +64,6 @@
 .pair-section-list__content {
   flex: 1 1 0%;
   min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
 .pair-section-list__accessory {

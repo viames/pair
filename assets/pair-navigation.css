@@ -35,7 +35,6 @@
     line-height: 1.15;
     min-block-size: var(--pair-navigation-target, max(44px, 2.75rem));
     min-inline-size: 0;
-    overflow-wrap: anywhere;
     padding: .25rem 0;
     position: relative;
     text-align: center;
