@@ -10,6 +10,13 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 
+### Pair 4.4.11: Text wrapping in shared CSS
+
+Refresh the copied public assets with `php vendor/viames/pair/scripts/copy-assets.php`
+while preparing the application release. Navigation, choice controls and section
+lists use normal text wrapping. To roll back, restore the previous lockfile and
+its matching public assets.
+
 ### Pair 4.4.10: Camera scanning, section lists and scoped skeletons
 
 Refresh the copied public assets with `php vendor/viames/pair/scripts/copy-assets.php`
