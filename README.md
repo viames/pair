@@ -8,7 +8,7 @@
 [Packagist](https://packagist.org/packages/viames/pair) ·
 [Documentation](https://github.com/viames/pair/wiki) ·
 [Starter project](https://github.com/viames/pair_boilerplate) ·
-[Codex plugin](https://github.com/viames/pair-plugin) ·
+[Coding agent plugins](https://github.com/viames/pair-plugin) ·
 [Releases](https://github.com/viames/pair/releases) ·
 [Security](https://github.com/viames/pair/blob/main/SECURITY.md)
 
@@ -18,9 +18,9 @@
 [![License](https://poser.pugx.org/viames/pair/license)](https://packagist.org/packages/viames/pair)
 [![PHP requirement](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fviames%2Fpair%2Fmain%2Fcomposer.json&query=%24.require.php&label=PHP&color=777BB4)](https://github.com/viames/pair/blob/main/composer.json)
 
-> **Developing with Codex?** Install the [Pair companion plugin](https://github.com/viames/pair-plugin)
+> **Developing with Codex or another coding agent?** Install the [Pair companion plugin](https://github.com/viames/pair-plugin)
 > for six version-aware skills covering modules, APIs, forms, migrations and CRUD.
-> [Installation and example](#pair-plugin-for-codex).
+> [Codex example](#pair-plugin-for-codex) · [Installation by agent](https://github.com/viames/pair-plugin#install)
 
 Pair is designed for small and medium PHP/MySQL applications where clear
 architecture, low operational overhead and long-term maintainability matter
@@ -31,7 +31,7 @@ tooling, progressive enhancement, authentication helpers and conservative
 upgrade tooling in a codebase intended to remain inspectable by both people and
 AI-assisted workflows.
 
-[Quick start](#quick-start) · [Codex plugin](#pair-plugin-for-codex) · [Application development](#application-development) · [Requirements](#requirements) ·
+[Quick start](#quick-start) · [Coding agents](#pair-for-coding-agents) · [Application development](#application-development) · [Requirements](#requirements) ·
 [Documentation](#documentation) · [Development](#development)
 
 ## Status
@@ -85,15 +85,22 @@ Then follow the [bootstrap guide](https://github.com/viames/pair/wiki/index)
 and [environment reference](https://github.com/viames/pair/wiki/Configuration-file)
 to configure its database and `public/index.php`.
 
-## Pair plugin for Codex
+## Pair for coding agents
 
 The [Pair plugin](https://github.com/viames/pair-plugin), maintained alongside the
-framework, helps Codex work with Pair applications and framework source. Its six
+framework, helps coding agents work with Pair applications and framework source. Its six
 skills identify the installed Pair version and guide module development, API
 validation and access checks, forms, migration reviews and generated CRUD reviews.
 On-demand references cover authentication, ORM, integrations and upgrades.
 
-Install it in a Codex version that supports Git-backed plugin marketplaces:
+The [installation guide](https://github.com/viames/pair-plugin#install) covers
+Claude Code, GitHub Copilot CLI, Gemini CLI, Grok Build, Cursor and Google
+Antigravity. OpenCode and compatible JetBrains agents can load the same skills
+from the project's `.agents/skills/` directory.
+
+### Pair plugin for Codex
+
+Install the plugin with a Codex version that supports Git marketplaces.
 
 ```sh
 codex plugin marketplace add viames/pair-plugin
@@ -106,7 +113,7 @@ For example:
 > @Pair Review the orders API's validation and access checks using the installed
 > Pair version, and run the relevant tests.
 
-The plugin supplies instructions and references; it uses Codex's existing tools
+The plugin supplies instructions and references. It uses the agent's existing tools
 and permissions. Your application's PHP/Composer environment is still required,
 and installing the plugin does not upgrade Pair.
 
@@ -259,7 +266,7 @@ Choose a guide by task:
 | Task | Guide |
 | --- | --- |
 | Start an application | [Starter project](https://github.com/viames/pair_boilerplate), [bootstrap](https://github.com/viames/pair/wiki/index), [configuration](https://github.com/viames/pair/wiki/Configuration-file) |
-| Work on Pair with Codex | [Companion plugin and installation](#pair-plugin-for-codex), [six skills](https://github.com/viames/pair-plugin#skills) |
+| Work on Pair with a coding agent | [Companion plugin](#pair-for-coding-agents), [installation by agent](https://github.com/viames/pair-plugin#install), [six skills](https://github.com/viames/pair-plugin#skills) |
 | Build modules and APIs | [Wiki learning paths and class reference](https://github.com/viames/pair/wiki), [generator](https://github.com/viames/pair/wiki/Generator) |
 | Enhance server-rendered pages | [PairUI](https://github.com/viames/pair/wiki/PairUI.js), [PairMotion](https://github.com/viames/pair/wiki/PairMotion.js), [PWA and service worker](https://github.com/viames/pair/wiki/PWA) |
 | Upgrade an application | [Pair 4 upgrade guide](https://github.com/viames/pair/blob/main/UPGRADE_V4.md) |
