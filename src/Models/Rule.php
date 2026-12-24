@@ -5,6 +5,15 @@ namespace Pair\Models;
 use Pair\Orm\ActiveRecord;
 use Pair\Orm\Database;
 
+/**
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property string|null $action
+ * @property-read bool|null $superOnly
+ * @property-write bool|0|1|'0'|'1' $superOnly
+ * @property-read int|null $moduleId
+ * @property-write int $moduleId
+ */
 class Rule extends ActiveRecord {
 
 	/**
@@ -91,9 +100,9 @@ class Rule extends ActiveRecord {
 	/**
 	 * Returns the db-record of the current Rule object, NULL otherwise.
 	 *
-	 * @param	int		Module ID.
-	 * @param	string	Action name.
-	 * @param	bool	Optional flag to get super-only rules.
+	 * @param	int	$module_id	Module ID.
+	 * @param	string	$action	Action name.
+	 * @param	bool	$superOnly	Optional flag to get super-only rules.
 	 */
 	public static function getRuleModuleName(int $module_id, string $action, bool $superOnly = false): ?\stdClass {
 

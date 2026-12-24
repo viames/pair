@@ -496,7 +496,7 @@ class RateLimiter {
 			'updatedAt' => time(),
 		], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
-		if (is_string($json) and strlen($json)) {
+		if (is_string($json)) {
 			fwrite($handle, $json);
 		}
 

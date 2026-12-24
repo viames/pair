@@ -4,6 +4,9 @@ namespace Pair\Html\FormControls;
 
 use Pair\Html\FormControl;
 
+/**
+ * @property int|float|null $max
+ */
 class Progress extends FormControl {
 
 	/**

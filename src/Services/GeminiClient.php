@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Pair\Services;
 
+use Pair\Contracts\EmbeddingInterface;
+use Pair\Contracts\TextGeneratorInterface;
 use Pair\Core\Env;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
@@ -11,7 +13,7 @@ use Pair\Exceptions\PairException;
 /**
  * Lightweight Gemini API client for Pair applications and optional AI extensions.
  */
-class GeminiClient {
+class GeminiClient implements TextGeneratorInterface, EmbeddingInterface {
 
 	/**
 	 * Default Gemini REST API base URL.
@@ -124,6 +126,13 @@ class GeminiClient {
 
 	}
 
+	/** Generate text through the shared single-prompt contract. */
+	public function createTextResponse(string $input, array $options = []): string {
+
+		return $this->generateText($input, $options);
+
+	}
+
 	/**
 	 * Generate content and return concatenated text output.
 	 */
@@ -149,11 +158,7 @@ class GeminiClient {
 
 		foreach ($messages as $message) {
 
-			if (!is_array($message)) {
-				throw new PairException('Gemini chat messages must be arrays.', ErrorCodes::GEMINI_ERROR);
-			}
-
-			$role = strtolower(trim((string)($message['role'] ?? 'user')));
+			$role = $this->normalizeChatRole($message);
 			$content = $message['content'] ?? '';
 
 			if ('system' === $role) {
@@ -162,7 +167,7 @@ class GeminiClient {
 			}
 
 			$contents[] = [
-				'role' => $this->normalizeChatRole($role),
+				'role' => $role,
 				'parts' => $this->normalizeParts($content, 'Gemini chat message content'),
 			];
 
@@ -487,7 +492,7 @@ class GeminiClient {
 			$first = $contents[0] ?? null;
 
 			if (is_array($first) and (isset($first['parts']) or isset($first['role']))) {
-				return array_values($contents);
+				return $contents;
 			}
 
 			return [
@@ -605,15 +610,26 @@ class GeminiClient {
 	}
 
 	/**
-	 * Convert common chat roles into Gemini roles.
+	 * Check a raw message before reading its fields and map its role for Gemini.
 	 */
-	private function normalizeChatRole(string $role): string {
+	private function normalizeChatRole(mixed $message): string {
+
+		if (!is_array($message)) {
+			throw new PairException('Gemini chat messages must be arrays.', ErrorCodes::GEMINI_ERROR);
+		}
+
+		$role = $message['role'] ?? 'user';
+		if (!is_string($role) and !$role instanceof \Stringable) {
+			throw new PairException('Gemini message role must be a string.', ErrorCodes::GEMINI_ERROR);
+		}
+
+		$role = strtolower(trim((string)$role));
 
 		if ('assistant' === $role) {
 			return 'model';
 		}
 
-		if ('user' === $role or 'model' === $role) {
+		if ('user' === $role or 'model' === $role or 'system' === $role) {
 			return $role;
 		}
 

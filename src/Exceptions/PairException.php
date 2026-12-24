@@ -18,9 +18,9 @@ class PairException extends \Exception {
 	 * notifications for errors. Routine session lifecycle failures are logged as notices.
 	 * In case of critical errors, throws a CriticalException.
 	 *
-	 * @param string The error message.
-	 * @param int The error code.
-	 * @param Throwable|null Optional previous exception for exception chaining.
+	 * @param	string	$message	The error message.
+	 * @param	int	$code	The error code.
+	 * @param	\Throwable|null	$previous	Optional previous exception for exception chaining.
 	 */
 	public function __construct(string $message, int $code = 0, ?\Throwable $previous = null) {
 

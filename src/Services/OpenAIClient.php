@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Pair\Services;
 
+use Pair\Contracts\EmbeddingInterface;
+use Pair\Contracts\TextGeneratorInterface;
 use Pair\Core\Env;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
@@ -11,7 +13,7 @@ use Pair\Exceptions\PairException;
 /**
  * Lightweight OpenAI API client for Pair applications and optional AI extensions.
  */
-class OpenAIClient {
+class OpenAIClient implements TextGeneratorInterface, EmbeddingInterface {
 
 	/**
 	 * Default OpenAI REST API base URL.
@@ -224,7 +226,9 @@ class OpenAIClient {
 
 		$options['encoding_format'] = 'float';
 
-		return $this->extractEmbeddingVectors($this->createEmbeddingResponse(array_values($inputs), $options));
+		$response = $this->createEmbeddingResponse(array_values($inputs), $options);
+
+		return $this->extractEmbeddingVectors($response, count($inputs));
 
 	}
 
@@ -403,9 +407,10 @@ class OpenAIClient {
 	/**
 	 * Extract float embedding vectors sorted by API result index.
 	 *
+	 * @param int|null $expectedCount Number of inputs for a batch request.
 	 * @return	array<int, array<int, float|int>>
 	 */
-	private function extractEmbeddingVectors(array $response): array {
+	private function extractEmbeddingVectors(array $response, ?int $expectedCount = null): array {
 
 		$data = $response['data'] ?? null;
 
@@ -413,24 +418,38 @@ class OpenAIClient {
 			throw new PairException('OpenAI embeddings response is missing data.', ErrorCodes::OPENAI_ERROR);
 		}
 
-		usort($data, function (array $left, array $right): int {
-			return ((int)($left['index'] ?? 0)) <=> ((int)($right['index'] ?? 0));
-		});
+		if (!is_null($expectedCount) and count($data) !== $expectedCount) {
+			throw new PairException('OpenAI embedding count does not match the input count.', ErrorCodes::OPENAI_ERROR);
+		}
 
 		$vectors = [];
-
+		$indexed = null;
 		foreach ($data as $item) {
-
-			$embedding = $item['embedding'] ?? null;
-
-			if (!is_array($embedding)) {
+			$embedding = is_array($item) ? ($item['embedding'] ?? null) : null;
+			if (!is_array($embedding) or !$embedding or !array_is_list($embedding)) {
 				throw new PairException('OpenAI embeddings response is not a float vector response.', ErrorCodes::OPENAI_ERROR);
 			}
 
-			$vectors[] = $embedding;
+			foreach ($embedding as $coordinate) {
+				if (!is_int($coordinate) and !is_float($coordinate)) {
+					throw new PairException('OpenAI embedding coordinates must be numbers.', ErrorCodes::OPENAI_ERROR);
+				}
+			}
 
+			// Compatible providers may omit indices. Never attach a vector to the wrong input.
+			$indexed ??= isset($item['index']);
+			$index = $item['index'] ?? count($vectors);
+			if (is_string($index) and (string)(int)$index === $index) {
+				$index = (int)$index;
+			}
+			if ($indexed !== isset($item['index']) or !is_int($index) or $index < 0 or $index >= count($data) or isset($vectors[$index])) {
+				throw new PairException('OpenAI embedding index is invalid or duplicated.', ErrorCodes::OPENAI_ERROR);
+			}
+
+			$vectors[$index] = $embedding;
 		}
 
+		ksort($vectors);
 		return $vectors;
 
 	}

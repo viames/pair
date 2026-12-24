@@ -30,7 +30,7 @@ final class MediaType {
 				$start = $i + 1;
 			}
 		}
-		if ($quoted || $escaped || preg_match('/[\x00-\x08\x0a-\x1f\x7f]/', $value)) {
+		if ($quoted || preg_match('/[\x00-\x08\x0a-\x1f\x7f]/', $value)) {
 			throw new \InvalidArgumentException('Invalid header syntax.');
 		}
 		$parts[] = trim(substr($value, $start), " \t");

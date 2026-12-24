@@ -1,0 +1,23 @@
+<?php
+
+// Only Pair's own analysis checks these factories. Applications inherit no extra constraints.
+namespace Pair\Api;
+
+/** @phpstan-consistent-constructor */
+abstract class Resource {}
+
+namespace Pair\Orm;
+
+/** @phpstan-consistent-constructor */
+class Collection {}
+
+// The stub validator resolves Query's bound in isolation from the framework sources.
+abstract class ActiveRecord {}
+
+/**
+ * A class stub replaces the entire class PHPDoc. Keep the row template in sync with Query.
+ *
+ * @template TRow of ActiveRecord|\stdClass = \stdClass
+ * @phpstan-consistent-constructor
+ */
+class Query {}

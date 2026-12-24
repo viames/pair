@@ -42,12 +42,17 @@ AI-assisted workflows.
 | Pair 4 `main` | Unreleased | Framework development and upcoming changes |
 | Pair 3 | Maintenance | Existing applications awaiting migration |
 
-The current stable release is [Pair 4.4.11](https://github.com/viames/pair/releases/tag/4.4.11).
+The current stable release is [Pair 4.5.0](https://github.com/viames/pair/releases/tag/4.5.0).
 
 Pair 4 is used in production across the maintainer's applications. The
 [release history](https://github.com/viames/pair/releases) lists published versions;
 see the [upgrade guide](https://github.com/viames/pair/blob/main/UPGRADE_V4.md)
 for migration from earlier lines.
+
+Pair 4.5.0 adds service contracts and lazy adapters, expands ORM regression
+coverage, and adds PHPStan and repeatable benchmarks to framework CI.
+Review the [4.5.0 upgrade notes](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-450-orm-adapter-contracts-and-framework-quality)
+before updating an existing application.
 
 ## Quick start
 
@@ -78,7 +83,7 @@ application's own `composer.lock`; commit that lock with your application.
 For an existing application, install the framework directly:
 
 ```sh
-composer require "viames/pair:^4.4.11"
+composer require "viames/pair:^4.5.0"
 ```
 
 Then follow the [bootstrap guide](https://github.com/viames/pair/wiki/index)
@@ -235,6 +240,7 @@ Run checks from the framework checkout:
 
 ```sh
 composer install
+composer analyse
 composer test
 node --test tests/js/*.test.cjs
 composer test:install
@@ -252,7 +258,10 @@ Provision a disposable schema and a restricted account using the
 The configured CI matrix targets PHP 8.4/8.5 with MySQL 8.0, 8.4 and 26.10;
 the unit suite does not require a MySQL server.
 
-Use `composer run benchmark-v4` for migration/performance checks when relevant.
+Run `composer benchmark` for repeated performance measurements or
+`composer run benchmark-v4` for the original migration table. The
+[quality guide](https://github.com/viames/pair/blob/main/docs/QUALITY.md)
+covers the PHPStan baseline, JSON reports and optional regression thresholds.
 
 For internals, see the [architecture](https://github.com/viames/pair/blob/main/PAIR_ARCHITECTURE.md)
 and [database metadata cache](https://github.com/viames/pair/blob/main/docs/DATABASE_METADATA_CACHE.md).

@@ -38,6 +38,44 @@ class PairExceptionTest extends TestCase {
 
 	}
 
+	/** Exercise both JSON reply entry points with and without an explicit code. */
+	public static function jsonExceptions(): array {
+		return [
+			'api' => [\Pair\Exceptions\ApiException::class],
+			'ajax' => [\Pair\Exceptions\AjaxException::class]
+		];
+	}
+
+	/** The optional error code must not prevent a JSON response. */
+	#[DataProvider('jsonExceptions')]
+	public function testJsonReply(string $class): void {
+		foreach (['' => '0', ', 123, 422' => '123'] as $arguments => $code) {
+			$result = $this->runPhpSnippet(<<<PHP
+\$_ENV['APP_ENV'] = 'development';
+register_shutdown_function(static function (): void {
+	fwrite(STDERR, (string)http_response_code());
+});
+$class::reply('Invalid field'$arguments);
+PHP);
+			$this->assertSame(0, $result['exitCode'], $result['stderr']);
+			$this->assertSame(['code' => $code, 'error' => 'Invalid field'], json_decode($result['stdout'], true));
+			$this->assertSame('0' === $code ? '400' : '422', $result['stderr']);
+		}
+	}
+
+	/** Preserve exception metadata while reporting the underlying cause exactly once. */
+	#[DataProvider('jsonExceptions')]
+	public function testJsonExceptionCause(string $class): void {
+		$logger = $this->createMock(Logger::class);
+		$logger->expects($this->once())->method('error')->with('Cause', ['errorCode' => 123]);
+		(new \ReflectionProperty(Logger::class, 'instance'))->setValue(null, $logger);
+		$previous = new \RuntimeException('Cause');
+		$exception = new $class('Message', 123, $previous);
+		$this->assertSame('Message', $exception->getMessage());
+		$this->assertSame(123, $exception->getCode());
+		$this->assertSame($previous, $exception->getPrevious());
+	}
+
 	/**
 	 * Verify routine CSRF session failures do not enter the error notification pipeline.
 	 */

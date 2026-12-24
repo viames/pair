@@ -236,16 +236,24 @@ class Collection implements \ArrayAccess, \Iterator, \Countable {
 	 */
 	public function contains($key, $value = null): bool {
 
-		if ($key instanceof \Pair\Orm\ActiveRecord) {
+		if ($key instanceof ActiveRecord) {
+
+			$id = $key->getId();
+			$complete = count((array)$id) === count((array)$key::TABLE_KEY);
 
 			foreach ($this->items as $item) {
 
-				if ($item instanceof \Pair\Orm\ActiveRecord) {
+				if ($item === $key) {
+					return true;
+				}
 
-					if ($item->id == $key->id) {
-						return true;
-					}
+				if (!$complete or !$item instanceof ActiveRecord or $item::TABLE_NAME !== $key::TABLE_NAME) {
+					continue;
+				}
 
+				$itemId = $item->getId();
+				if (null !== $itemId and $itemId == $id) {
+					return true;
 				}
 
 			}
@@ -627,25 +635,28 @@ class Collection implements \ArrayAccess, \Iterator, \Countable {
 	}
 
 	/**
-	 * Flattens a multi-dimensional collection into a single dimension. If necessary, you may pass
-	 * the flatten method a "depth" argument. Calling flatten without providing the depth would have
-	 * also flattened the nested arrays. Providing a depth allows you to specify the number of levels
-	 * nested arrays will be flattened.
+	 * Flatten arrays and collections up to the requested depth, or all levels by default.
 	 */
-	public function flatten(int $depth = INF): Collection {
+	public function flatten(int $depth = PHP_INT_MAX): Collection {
+
+		if ($depth <= 0) {
+			return new Collection($this->items);
+		}
 
 		$items = [];
 
 		foreach ($this->items as $item) {
 
+			if (is_array($item)) {
+				$item = new Collection($item);
+			}
+
 			if ($item instanceof Collection) {
-
-				$items = array_merge($items, $item->flatten($depth - 1)->all());
-
+				foreach ($item->flatten($depth - 1)->all() as $value) {
+					$items[] = $value;
+				}
 			} else {
-
 				$items[] = $item;
-
 			}
 
 		}
@@ -1518,39 +1529,33 @@ class Collection implements \ArrayAccess, \Iterator, \Countable {
 	}
 
 	/**
-     * Split a collection into a certain number of groups.
-     */
-    public function split(int $numberOfGroups): static {
+	 * Split a collection into balanced, nonempty groups.
+	 */
+	public function split(int $numberOfGroups): static {
 
-        if ($this->isEmpty()) {
-            return new static;
-        }
+		$groups = new static;
+		$count = $this->count();
+		if (!$count) {
+			return $groups;
+		}
 
-        $groups = new static;
+		if ($numberOfGroups <= 0) {
+			throw new PairException('Collection group count must be greater than zero.', ErrorCodes::INVALID_COLLECTION_VALUE);
+		}
 
-        $groupSize = floor($this->count() / $numberOfGroups);
+		$groupSize = intdiv($count, $numberOfGroups);
+		$remain = $count % $numberOfGroups;
+		$start = 0;
 
-        $remain = $this->count() % $numberOfGroups;
+		for ($i = 0; $start < $count; $i++) {
+			$size = $groupSize + ($i < $remain ? 1 : 0);
+			$groups->push(new static(array_slice($this->items, $start, $size)));
+			$start += $size;
+		}
 
-        $start = 0;
+		return $groups;
 
-        for ($i = 0; $i < $numberOfGroups; $i++) {
-            $size = $groupSize;
-
-            if ($i < $remain) {
-                $size++;
-            }
-
-            if ($size) {
-                $groups->push(new static(array_slice($this->items, $start, $size)));
-                $start += $size;
-            }
-
-        }
-
-        return $groups;
-
-    }
+	}
 
 	/**
 	 * Get the sum of the given values.
@@ -2000,7 +2005,7 @@ class Collection implements \ArrayAccess, \Iterator, \Countable {
 	 */
 	public function whereNotNull(string $key): Collection {
 
-		return $this->where($key, '!=', null);
+		return $this->whereStrict($key, '!=', null);
 
 	}
 
@@ -2009,7 +2014,7 @@ class Collection implements \ArrayAccess, \Iterator, \Countable {
 	 */
 	public function whereNull(string $key): Collection {
 
-		return $this->where($key, null);
+		return $this->whereStrict($key, '=', null);
 
 	}
 

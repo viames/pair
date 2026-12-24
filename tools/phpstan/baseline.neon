@@ -1,0 +1,103 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to function method_exists\(\) with ''Pair\\\\Helpers\\\\Translator'' and ''safeDo'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../src/Api/ApiResponse.php
+
+		-
+			message: '#^Method Pair\\Api\\PasskeyController\:\:optionalJsonPost\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../../src/Api/PasskeyController.php
+
+		-
+			message: '#^Variable \$_GET on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 2
+			path: ../../src/Api/Request.php
+
+		-
+			message: '#^Call to function is_array\(\) with bool will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: ../../src/Cache/ApcuCacheStore.php
+
+		-
+			message: '#^Variable \$_SERVER on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 3
+			path: ../../src/Core/Application.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 1
+			path: ../../src/Helpers/Translator.php
+
+		-
+			message: '#^Property Pair\\Html\\SweetToast\:\:\$displayMode is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../src/Html/SweetToast.php
+
+		-
+			message: '#^Property Pair\\Html\\SweetToast\:\:\$overlay is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../src/Html/SweetToast.php
+
+		-
+			message: '#^Variable \$_SERVER on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: ../../src/Http/AuthorizationHeader.php
+
+		-
+			message: '#^Variable \$_GET on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: ../../src/Http/Input.php
+
+		-
+			message: '#^Variable \$_POST on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: ../../src/Http/Input.php
+
+		-
+			message: '#^Variable \$_SERVER on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: ../../src/Http/Input.php
+
+		-
+			message: '#^Dead catch \- Throwable is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: ../../src/Orm/Collection.php
+
+		-
+			message: '#^Instanceof between Pair\\Data\\ReadModel and Pair\\Data\\ReadModel will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../src/Services/MeilisearchClient.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../src/Services/OpenAIClient.php
+
+		-
+			message: '#^Call to function is_callable\(\) with callable\(\)\: mixed will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../src/Services/ResendMailer.php
+
+		-
+			message: '#^Call to function is_callable\(\) with callable\(\)\: mixed will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../src/Services/StripeGateway.php

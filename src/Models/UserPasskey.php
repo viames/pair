@@ -10,6 +10,27 @@ use Pair\Orm\Collection;
  *
  * The record contains the credential identifier, the public key used to verify
  * assertions and security metadata such as the signature counter.
+ *
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read int|null $userId
+ * @property-write int|numeric-string $userId
+ * @property-read string|null $credentialId
+ * @property-write string $credentialId
+ * @property-read string|null $publicKey
+ * @property-write string $publicKey
+ * @property-read int $signCount
+ * @property-write int|numeric-string $signCount
+ * @property string|null $label
+ * @property string|null $transports
+ * @property-read \DateTime|null $lastUsedAt
+ * @property-write \DateTime|string|int|null $lastUsedAt
+ * @property-read \DateTime|null $revokedAt
+ * @property-write \DateTime|string|int|null $revokedAt
+ * @property-read \DateTime|null $createdAt
+ * @property-write \DateTime|string|int $createdAt
+ * @property-read \DateTime|null $updatedAt
+ * @property-write \DateTime|string|int $updatedAt
  */
 class UserPasskey extends ActiveRecord {
 

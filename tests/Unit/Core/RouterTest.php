@@ -159,6 +159,111 @@ PHP);
 
 	}
 
+	/** A route may enable raw mode and must preserve a raw URL prefix. */
+	public function testRouteRawFlag(): void {
+
+		foreach (['/export' => true, '/preview' => false, '/raw/preview' => true] as $path => $expected) {
+			$result = $this->runRouterSnippet(<<<PHP
+require 'tests/Fixtures/Core/HttpSapi.php';
+\$_SERVER['REQUEST_URI'] = '$path';
+\$router = \Pair\Core\Router::getInstance();
+(new \ReflectionMethod(\$router, 'parseRouteModePrefixes'))->invoke(\$router);
+\$matched = (new \ReflectionMethod(\$router, 'parseCustomRoutes'))->invoke(
+	\$router, [], 'tests/Fixtures/Core/HttpRoutes.php'
+);
+print json_encode([\$matched, \$router->raw]);
+PHP);
+			$this->assertSame(0, $result['exitCode'], $result['stderr']);
+			$this->assertSame([true, $expected], $this->decodeJson($result['stdout']), $path);
+		}
+
+	}
+
+	/** A common string prefix is not a complete module segment. */
+	public function testModuleBoundary(): void {
+
+		$result = $this->runRouterSnippet(<<<'PHP'
+require 'tests/Fixtures/Core/HttpSapi.php';
+$_SERVER['REQUEST_URI'] = '/report/reports/0/42';
+$router = \Pair\Core\Router::getInstance();
+$router->setModule('report');
+$params = (new \ReflectionMethod($router, 'getParameters'))->invoke($router);
+$matched = (new \ReflectionMethod($router, 'parseCustomRoutes'))->invoke(
+	$router, $params, 'tests/Fixtures/Core/HttpRoutes.php', true
+);
+print json_encode([$matched, $router->getParam('id')]);
+PHP);
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame([true, '42'], $this->decodeJson($result['stdout']));
+
+	}
+
+	/** Routes after the first match still need the module prefix for later lookups. */
+	public function testModuleLookup(): void {
+
+		$result = $this->runRouterSnippet(<<<'PHP'
+require 'tests/Fixtures/Core/HttpSapi.php';
+$_SERVER['REQUEST_URI'] = '/reports/export';
+$router = \Pair\Core\Router::getInstance();
+$router->setModule('reports');
+(new \ReflectionMethod($router, 'parseCustomRoutes'))->invoke(
+	$router, ['reports', 'export'], 'tests/Fixtures/Core/HttpRoutes.php', true
+);
+print json_encode([
+	$router->getAction(),
+	$router->getModuleActionFromCustomUrl('/reports/preview')?->action,
+	$router->getModuleActionFromCustomUrl('/preview')?->action,
+	$router->getModuleActionFromCustomUrl('/reports/0/7')?->action
+]);
+PHP);
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame(['download', 'show', null, 'show'], $this->decodeJson($result['stdout']));
+
+	}
+
+	/** An exception while importing routes must not discard prior registrations. */
+	public function testFailedImport(): void {
+
+		$result = $this->runRouterSnippet(<<<'PHP'
+$router = \Pair\Core\Router::getInstance();
+\Pair\Core\Router::addRoute('/first', 'kept');
+$path = tempnam(TEMP_PATH, 'routes-');
+try {
+	file_put_contents($path, '<?php \Pair\Core\Router::addRoute("/partial", "lost"); throw new \RuntimeException("fixture");');
+	(new \ReflectionMethod($router, 'parseCustomRoutes'))->invoke($router, [], $path);
+} catch (\RuntimeException $error) {
+	print json_encode([
+		$error->getMessage(),
+		$router->getModuleActionFromCustomUrl('/first')?->action,
+		$router->getModuleActionFromCustomUrl('/partial')?->action
+	]);
+} finally {
+	unlink($path);
+}
+PHP);
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame(['fixture', 'kept', null], $this->decodeJson($result['stdout']));
+
+	}
+
+	/** A literal zero occupies a real path position before a named placeholder. */
+	public function testZeroSegment(): void {
+
+		$result = $this->runRouterSnippet(<<<'PHP'
+require 'tests/Fixtures/Core/HttpSapi.php';
+$_SERVER['REQUEST_URI'] = '/reports/0/42';
+$router = \Pair\Core\Router::getInstance();
+$params = (new \ReflectionMethod($router, 'getParameters'))->invoke($router);
+$matched = (new \ReflectionMethod($router, 'parseCustomRoutes'))->invoke(
+	$router, $params, 'tests/Fixtures/Core/HttpRoutes.php'
+);
+print json_encode([$matched, $router->getParam('id'), $router->vars]);
+PHP);
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame([true, '42', ['id' => '42']], $this->decodeJson($result['stdout']));
+
+	}
+
 	/**
 	 * Verify literal custom-route segments are escaped while placeholders still support regex constraints.
 	 */

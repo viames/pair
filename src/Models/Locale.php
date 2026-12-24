@@ -8,6 +8,23 @@ use Pair\Helpers\Utilities;
 use Pair\Orm\ActiveRecord;
 use Pair\Orm\Database;
 
+/**
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read int|null $languageId
+ * @property-write int|numeric-string $languageId
+ * @property-read int|null $countryId
+ * @property-write int|numeric-string $countryId
+ * @property-read bool|null $officialLanguage
+ * @property-write bool|0|1|'0'|'1' $officialLanguage
+ * @property-read bool|null $defaultCountry
+ * @property-write bool|0|1|'0'|'1'|null $defaultCountry
+ * @property-read bool|null $appDefault
+ * @property-write bool|0|1|'0'|'1' $appDefault
+ *
+ * @method Language|null getLanguage() Resolve the language foreign key.
+ * @method Country|null getCountry() Resolve the country foreign key.
+ */
 class Locale extends ActiveRecord {
 
 	/**
@@ -218,7 +235,7 @@ class Locale extends ActiveRecord {
 	/**
 	 * Returns the Locale representation as a string.
 	 *
-	 * @param	string	Separator character, default is '-'.
+	 * @param	string	$separator	Separator character, default is '-'.
 	 */
 	public function getRepresentation(string $separator = '-'): string {
 
@@ -337,7 +354,7 @@ class Locale extends ActiveRecord {
 
 	/**
 	 * Returns the Locale object by its representation.
-	 * @param	string	Locale representation (eg. en-GB).
+	 * @param	string	$representation	Locale representation (eg. en-GB).
 	 */
 	public static function getByRepresentation(string $representation): ?Locale {
 
@@ -357,7 +374,7 @@ class Locale extends ActiveRecord {
 
 	/**
 	 * Returns the Locale object by a Language code and its default Country.
-	 * @param	string	Language code as of ISO 639-1 standard list.
+	 * @param	string	$languageCode	Language code as of ISO 639-1 standard list.
 	 */
 	public static function getDefaultByLanguage(string $languageCode): ?Locale {
 
@@ -374,7 +391,7 @@ class Locale extends ActiveRecord {
 
 	/**
 	 * Returns translation absolute file path for this Locale and passed module.
-	 * @param	string	Module name.
+	 * @param	string	$module	Module name.
 	 */
 	public function getFilePath(string $module): string {
 
@@ -385,7 +402,7 @@ class Locale extends ActiveRecord {
 
 	/**
 	 * Read all translation strings from a file located into a module.
-	 * @param	Module|null	Module object or null to read the common translation file.
+	 * @param	Module|null	$module	Module object or null to read the common translation file.
 	 * @return	string[]
 	 */
 	public function readTranslation(?Module $module): array {
@@ -410,7 +427,7 @@ class Locale extends ActiveRecord {
 
 	/**
 	 * Returns true if translation file of passed module is writable.
-	 * @param	string	Module name.
+	 * @param	string	$moduleName	Module name.
 	 */
 	public function isFileWritable(string $moduleName): bool {
 
@@ -427,8 +444,8 @@ class Locale extends ActiveRecord {
 
 	/**
 	 * Write all translation strings into a file located into a module.
-	 * @param	string[]	List of translation strings.
-	 * @param	Module|null		Module object or null to read the common translation file.
+	 * @param	string[]	$strings	List of translation strings.
+	 * @param	Module|null	$module	Module object or null to read the common translation file.
 	 */
 	public function writeTranslation(array $strings, ?Module $module): bool {
 
@@ -500,7 +517,7 @@ class Locale extends ActiveRecord {
 	/**
 	 * List all locales that have the common translation file in this application.
 	 *
-	 * @param	bool	Flag true to get native language (country) names.
+	 * @param	bool|null	$nativeNames	Flag true to get native language (country) names.
 	 *
 	 * @return	Locale[]
 	 */

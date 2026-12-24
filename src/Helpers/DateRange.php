@@ -25,8 +25,8 @@ final class DateRange {
 	/**
 	 * Construct a new DateRange instance expressing the interval [start, end).
 	 *
-	 * @param DateTimeImmutable $start Inclusive start date.
-	 * @param DateTimeImmutable $end   Exclusive end date.
+	 * @param DateTimeInterface $start Inclusive start date.
+	 * @param DateTimeInterface $end   Exclusive end date.
 	 * @throws InvalidArgumentException If end is not greater than start.
 	 */
 	public function __construct(DateTimeInterface $start, DateTimeInterface $end) {

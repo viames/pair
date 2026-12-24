@@ -440,7 +440,7 @@ final class Observability {
 	/**
 	 * Sanitize attribute names and values before spans can leave the process.
 	 *
-	 * @param	array<string, mixed>	$attributes	Raw span attributes.
+	 * @param	array<array-key, mixed>	$attributes	Raw span attributes.
 	 * @return	array<string, mixed>
 	 */
 	private static function sanitizeAttributes(array $attributes): array {

@@ -1,0 +1,9 @@
+<?php
+
+namespace Http\Discovery;
+
+final class Psr18ClientDiscovery {
+
+	public static function find(): \Psr\Http\Client\ClientInterface {}
+
+}

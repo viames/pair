@@ -129,6 +129,57 @@ class MeilisearchClientTest extends TestCase {
 
 	}
 
+	/** Mixing a plain model into a batch cannot silently inherit another model's destination. */
+	public function testMixedIndex(): void {
+
+		$client = new FakeMeilisearchClient();
+		$indexed = new FakeSearchProductReadModel(7, 'Arabica', true);
+		$plain = new FakePlainSearchReadModel(9, 'Plain payload');
+		foreach ([[$indexed, $plain], [$plain, $indexed]] as $batch) {
+			try {
+				$client->indexReadModels($batch);
+				$this->fail('A plain read model requires an explicit index.');
+			} catch (PairException $e) {
+				$this->assertSame(ErrorCodes::MEILISEARCH_ERROR, $e->getCode());
+			}
+			$this->assertSame('', $client->lastRequest()['path']);
+		}
+
+		$client->indexReadModels([$indexed, $plain], 'products', 'id');
+		$this->assertSame([7, 9], array_column($client->lastRequest()['payload'], 'id'));
+
+	}
+
+	/** Iterables are checked before an invalid element can be used as a model. */
+	public function testModelGuard(): void {
+
+		$client = new FakeMeilisearchClient();
+		try {
+			$client->indexReadModels(new \ArrayIterator([new \stdClass()]), 'products');
+			$this->fail('Invalid model accepted.');
+		} catch (PairException $e) {
+			$this->assertSame(ErrorCodes::MEILISEARCH_ERROR, $e->getCode());
+		}
+		$this->assertSame('', $client->lastRequest()['path']);
+
+	}
+
+	/** A list would be encoded as a JSON array instead of an individual document. */
+	public function testDocumentShape(): void {
+
+		$client = new FakeMeilisearchClient();
+		foreach ([['id', 'name'], false, []] as $document) {
+			try {
+				$client->addOrUpdateDocuments('products', [['id' => 1], $document]);
+				$this->fail('Only documents with fields may be indexed.');
+			} catch (PairException $e) {
+				$this->assertSame(ErrorCodes::MEILISEARCH_ERROR, $e->getCode());
+			}
+			$this->assertSame('', $client->lastRequest()['path']);
+		}
+
+	}
+
 	/**
 	 * Verify plain read models require explicit index metadata.
 	 */

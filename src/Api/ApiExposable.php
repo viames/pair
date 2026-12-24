@@ -82,7 +82,7 @@ trait ApiExposable {
 	 */
 	public static function isFilterable(string $property): bool {
 
-		return in_array($property, static::getCrudResourceConfig()->filterable());
+		return in_array($property, static::getCrudResourceConfig()->filterable(), true);
 
 	}
 
@@ -91,7 +91,7 @@ trait ApiExposable {
 	 */
 	public static function isSortable(string $property): bool {
 
-		return in_array($property, static::getCrudResourceConfig()->sortable());
+		return in_array($property, static::getCrudResourceConfig()->sortable(), true);
 
 	}
 
@@ -100,7 +100,7 @@ trait ApiExposable {
 	 */
 	public static function isSearchable(string $property): bool {
 
-		return in_array($property, static::getCrudResourceConfig()->searchable());
+		return in_array($property, static::getCrudResourceConfig()->searchable(), true);
 
 	}
 
@@ -109,7 +109,7 @@ trait ApiExposable {
 	 */
 	public static function isIncludable(string $relation): bool {
 
-		return in_array($relation, static::getCrudResourceConfig()->includes());
+		return in_array($relation, static::getCrudResourceConfig()->includes(), true);
 
 	}
 

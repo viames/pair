@@ -1,0 +1,43 @@
+<?php
+
+namespace Minishlink\WebPush;
+
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerInterface;
+
+interface SubscriptionInterface {}
+
+class Subscription implements SubscriptionInterface {
+
+	public static function create(array $associativeArray): static {}
+
+}
+
+class WebPush {
+
+	public function __construct(
+		array $auth = [],
+		array $defaultOptions = [],
+		?ClientInterface $client = null,
+		?\Psr\Http\Message\RequestFactoryInterface $requestFactory = null,
+		?\Psr\Http\Message\StreamFactoryInterface $streamFactory = null,
+		?\Http\Client\HttpAsyncClient $asyncClient = null,
+		?LoggerInterface $logger = null
+	) {}
+
+	public function sendOneNotification(SubscriptionInterface $subscription, ?string $payload = null, array $options = [], array $auth = []): MessageSentReport {}
+
+	public function flush(?int $batchSize = null): \Generator {}
+
+}
+
+class MessageSentReport {
+
+	public function isSuccess(): bool {}
+
+	public function getResponse(): ?ResponseInterface {}
+
+	public function getReason(): string {}
+
+}

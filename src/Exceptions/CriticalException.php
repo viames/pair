@@ -18,7 +18,7 @@ class CriticalException extends PairException {
 	 *
 	 * @param string $message The error message.
 	 * @param int $code The error code.
-	 * @param Throwable|null $previous Optional previous exception for exception chaining.
+	 * @param \Throwable|null $previous Optional previous exception for exception chaining.
 	 */
 	public function __construct(string $message, int $code = 0, ?\Throwable $previous = null) {
 
@@ -103,28 +103,6 @@ class CriticalException extends PairException {
 		}
 
 		die ('Critical error: no template file found.');
-
-	}
-
-	/**
-	 * Renders a simple fallback template with the given error message.
-	 *
-	 * @param string $message The error message to display.
-	 */
-	private static function renderFallbackTemplate(string $message): void {
-
-		$styleFile = self::getFallbackStyleFile();
-
-		// load the template file
-		ob_start();
-		include $styleFile;
-		$templateHtml = ob_get_clean();
-
-		// replace the {{content}} placeholder with the error message
-		$templateHtml = str_replace('{{content}}', htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $templateHtml);
-
-		// output the final HTML
-		print $templateHtml;
 
 	}
 

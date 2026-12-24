@@ -54,6 +54,21 @@ final class DatabaseTransactionTest extends TestCase {
 		$this->assertSame(0, (int)$this->connection->query('SELECT COUNT(*) FROM entries')->fetchColumn());
 	}
 
+	/** Preserve the original failure when the driver has already rolled everything back. */
+	public function testDriverRollback(): void {
+		try {
+			Database::transaction(function (): void {
+				$this->connection->exec('INSERT INTO entries VALUES (1)');
+				$this->connection->exec('INSERT OR ROLLBACK INTO entries VALUES (1)');
+			});
+			$this->fail('Expected unique constraint failure');
+		} catch (\PDOException $error) {
+			$this->assertSame('23000', $error->getCode());
+		}
+		$this->assertFalse($this->connection->inTransaction());
+		$this->assertSame(0, (int)$this->connection->query('SELECT COUNT(*) FROM entries')->fetchColumn());
+	}
+
 	/** A nested failure discards only its writes; nested success never commits the caller. */
 	public function testNestedSavepoints(): void {
 		$this->connection->beginTransaction();

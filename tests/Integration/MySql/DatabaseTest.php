@@ -6,7 +6,9 @@ namespace Pair\Tests\Integration\MySql;
 
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
+use Pair\Orm\ActiveRecord;
 use Pair\Orm\Database;
+use Pair\Orm\JoinClause;
 use Pair\Orm\Query;
 use Pair\Tests\Support\TestCase;
 
@@ -79,6 +81,17 @@ final class DatabaseTest extends TestCase {
 		$this->assertCharset();
 	}
 
+	/** Scalar queries distinguish missing rows from non-null values even with native MySQL types. */
+	public function testScalarResults(): void {
+		$sql = 'SELECT id FROM pair_mysql_parents WHERE id = ?';
+		$this->assertNull(Database::value($sql, [0]));
+		$this->assertNull(Database::load($sql, [0], Database::RESULT));
+		Database::run('INSERT INTO pair_mysql_parents (id) VALUES (0)');
+		$this->assertSame(0, Database::value($sql, [0]));
+		$this->assertSame('', Database::value("SELECT ''"));
+		$this->assertNull(Database::value('SELECT NULL'));
+	}
+
 	/** The legacy helper repairs session settings without touching server or schema defaults. */
 	public function testLegacyCharset(): void {
 		$defaults = Database::load('SELECT @@character_set_server AS server_charset,
@@ -116,6 +129,85 @@ final class DatabaseTest extends TestCase {
 		$this->assertSame([['name' => 'Aggiornato 🚀']], $rows);
 		$this->assertSame(1, Database::run('DELETE FROM pair_mysql_records WHERE id = ?', [$id]));
 		$this->assertSame(0, Query::table('pair_mysql_records')->count());
+	}
+
+	/** Map native MySQL metadata, filter by model property and persist a partial JSON update. */
+	public function testRecordMapping(): void {
+
+		Database::run('INSERT INTO pair_mysql_parents VALUES (1)');
+		Database::run('INSERT INTO pair_mysql_records (parent_id, name, payload) VALUES (?, ?, ?), (NULL, ?, NULL)',
+			[1, 'Anna', '{"qty":2}', 'Bruno']);
+
+		$model = new class extends ActiveRecord {
+			public const TABLE_NAME = 'pair_mysql_records';
+			public const TABLE_KEY = 'id';
+			protected int $id;
+			protected ?int $parentId;
+			protected string $name;
+			protected mixed $payload;
+			protected int $nameLength;
+
+			/** Leave column discovery to DESCRIBE and declare only PHP casts. */
+			protected function _init(): void {
+				$this->bindAsInteger('id', 'parentId', 'nameLength');
+				$this->bindAsJson('payload');
+			}
+		};
+
+		$this->assertSame(1, $model::countAllObjects(['parentId' => null]));
+		$record = $model::getAllObjects(['parentId' => 1], ['nameLength' => 'desc'])->first();
+		$this->assertInstanceOf($model::class, $record);
+		$this->assertSame(4, $record->nameLength);
+		$this->assertSame(2, $record->payload->qty);
+
+		$record->payload = (object)['qty' => 3];
+		$record->name = 'Uncommitted';
+		$this->assertTrue($record->update('payload'));
+		$record->reload();
+		$this->assertSame('Anna', $record->name);
+		$this->assertSame(3, $record->payload->qty);
+
+	}
+
+	/** Execute cross joins and parameterized derived tables with MySQL's own parser. */
+	public function testJoins(): void {
+		Database::run('INSERT INTO pair_mysql_parents VALUES (1), (2)');
+		Database::run("INSERT INTO pair_mysql_records (parent_id, name) VALUES (1, 'a'), (1, 'b'), (2, 'c')");
+		$parents = Query::table('pair_mysql_parents p');
+		$this->assertSame(6, (clone $parents)->crossJoin('pair_mysql_records r')->count());
+
+		$records = Query::table('pair_mysql_records')->where('name', '!=', 'c');
+		$joined = (clone $parents)->leftJoinSub($records, 'r', static function (JoinClause $join): void {
+			$join->on('p.id', '=', 'r.parent_id')->where('r.name', 'b');
+		});
+		$this->assertSame(['b', null], $joined->orderBy('p.id')->pluck('r.name'));
+		$this->assertSame(2, $parents->joinSub($records, 'r', 'r.name', '=', 'a', where: true)->count());
+	}
+
+	/** Page the actual result set, including a NULL group and a bound HAVING filter. */
+	public function testPagination(): void {
+		Database::run('INSERT INTO pair_mysql_parents VALUES (1), (2)');
+		Database::run("INSERT INTO pair_mysql_records (parent_id, name) VALUES
+			(1, 'a'), (1, 'b'), (2, 'c'), (2, 'd'), (NULL, 'e'), (NULL, 'f')");
+		$query = Query::table('pair_mysql_records')->select('parent_id')->orderBy('parent_id');
+		$grouped = (clone $query)->groupBy('parent_id')->havingRaw('COUNT(*) >= ?', [2]);
+		foreach ([$grouped, $query->distinct()] as $builder) {
+			$page = $builder->paginate(2, 2);
+			$this->assertSame(3, $page['total']);
+			$this->assertSame(2, $page['lastPage']);
+			$this->assertCount(1, $page['items']);
+			$this->assertSame(2, (int)$page['items']->first()->parent_id);
+		}
+	}
+
+	/** A metadata lookup between setQuery and loadCount must leave the statement untouched. */
+	public function testStagedMetadata(): void {
+		$db = Database::getInstance();
+		$db->setQuery('SELECT COUNT(*) FROM pair_mysql_parents WHERE id = ?');
+		Database::run('INSERT INTO pair_mysql_parents (id) VALUES (7)');
+		$this->assertTrue($db->tableExists('pair_mysql_parents'));
+		$this->assertSame(1, $db->loadCount([7]));
+		$this->assertSame(0, $db->loadCount([8]));
 	}
 
 	/** Real metadata reads remain usable after DDL and describe foreign keys in both directions. */

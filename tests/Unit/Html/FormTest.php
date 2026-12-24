@@ -14,6 +14,16 @@ use Pair\Tests\Support\TestCase;
  */
 class FormTest extends TestCase {
 
+	/** Class lists and individual names must not generate duplicate CSS tokens. */
+	public function testControlClasses(): void {
+
+		$field = (new Text('name', ['hidden' => null, 'data-code' => '0']))
+			->class('wide  compact')->class(['wide', 'compact extra', '01', '1']);
+		$this->assertSame(['wide', 'compact', 'extra', '01', '1'], $field->class);
+		$this->assertStringContainsString(' hidden data-code="0"', $field->render());
+
+	}
+
 	/**
 	 * Verify form-level attributes and registered controls are rendered into the final markup.
 	 */

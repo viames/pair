@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Pair\Tests\Unit\Services;
 
+use Pair\Exceptions\ErrorCodes;
+use Pair\Exceptions\PairException;
 use Pair\Html\FormControls\HumanChallenge as HumanChallengeControl;
 use Pair\Services\CloudflareTurnstile;
 use Pair\Services\GoogleRecaptcha;
@@ -46,6 +48,32 @@ class HumanChallengeTest extends TestCase {
 		$this->assertStringContainsString('class="cf-turnstile"', $html);
 		$this->assertStringContainsString('data-action="wait_list"', $html);
 		$this->assertStringContainsString('data-appearance="interaction-only"', $html);
+
+	}
+
+	/** A partially configured first provider must never silently bypass verification. */
+	public function testPartialConfiguration(): void {
+
+		$_ENV['CLOUDFLARE_TURNSTILE_SITE_KEY'] = 'site';
+		$challenge = new HumanChallenge('auto', null, new FakeHumanChallengeRecaptcha());
+		unset($_ENV['CLOUDFLARE_TURNSTILE_SITE_KEY']);
+
+		$this->assertTrue($challenge->enabled());
+		$this->assertSame(HumanChallenge::PROVIDER_TURNSTILE, $challenge->provider());
+		$this->expectException(PairException::class);
+		$this->expectExceptionCode(ErrorCodes::MISSING_CONFIGURATION);
+		$challenge->verifyPost([]);
+
+	}
+
+	/** Auto mode falls back to reCAPTCHA only if both Turnstile keys are absent. */
+	public function testAutoFallback(): void {
+
+		$challenge = new HumanChallenge('auto', null, new FakeHumanChallengeRecaptcha());
+		$this->assertSame(HumanChallenge::PROVIDER_RECAPTCHA, $challenge->provider());
+		$result = $challenge->verifyPost(['g-recaptcha-response' => 'test-token']);
+		$this->assertTrue($result['success']);
+		$this->assertSame(HumanChallenge::PROVIDER_RECAPTCHA, $result['provider']);
 
 	}
 

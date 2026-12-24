@@ -26,6 +26,27 @@ class CollectionTest extends TestCase {
 
 	}
 
+	/** A private or throwing clone hook must preserve the original object. */
+	public function testCloneFallback(): void {
+
+		$private = new class {
+			/** Prevent cloning by the collection. */
+			private function __clone() {}
+		};
+		$throwing = new class {
+			/** Simulate a resource that cannot be duplicated. */
+			public function __clone(): void {
+				throw new \RuntimeException('Cannot duplicate');
+			}
+		};
+		$plain = new \stdClass();
+		$copy = (new Collection([$private, $throwing, $plain]))->copy(true);
+		$this->assertSame($private, $copy->get(0));
+		$this->assertSame($throwing, $copy->get(1));
+		$this->assertNotSame($plain, $copy->get(2));
+
+	}
+
 	/**
 	 * Verify associative collection keys are exposed correctly through Iterator.
 	 */

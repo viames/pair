@@ -41,6 +41,40 @@ class WebPushSender {
 	}
 
 	/**
+	 * Prefer the current public API. Older clients queue the notification and
+	 * return reports from flush(). Report methods also vary across releases.
+	 */
+	private function deliver(WebPush $client, Subscription $subscription, Notification $notification): ?object {
+
+		$payload = json_encode($notification->toPayload());
+		$options = ['TTL' => $this->ttl];
+
+		if (in_array('sendOneNotification', get_class_methods($client), true)) {
+			return $client->sendOneNotification($subscription, $payload, $options);
+		}
+
+		if (method_exists($client, 'sendNotification')) {
+			$client->sendNotification($subscription, $payload, $options);
+			return self::firstReport($client->flush());
+		}
+
+		return null;
+
+	}
+
+	/** Only a nonempty array carries a report in the legacy queue protocol. */
+	private static function firstReport(mixed $reports): ?object {
+
+		if (!is_array($reports) or !$reports) {
+			return null;
+		}
+
+		$first = reset($reports);
+		return is_object($first) ? $first : null;
+
+	}
+
+	/**
 	 * Sends a notification to a single subscription. This method does not handle subscription deletion.
 	 *
 	 * @param Notification $notification The notification to send.
@@ -85,19 +119,7 @@ class WebPushSender {
 				'contentEncoding' => $contentEncoding,
 			]);
 
-			// prepare payload
-			$payload = json_encode($notification->toPayload());
-
-			$report = null;
-			if (method_exists($webPush, 'sendOneNotification')) {
-				$report = $webPush->sendOneNotification($sub, $payload, ['TTL' => $this->ttl]);
-			} else {
-				$webPush->sendNotification($sub, $payload, ['TTL' => $this->ttl]);
-				$reports = $webPush->flush();
-				if (is_array($reports) and count($reports)) {
-					$report = array_shift($reports);
-				}
-			}
+			$report = $this->deliver($webPush, $sub, $notification);
 
 			// analyze report
 			if ($report and method_exists($report, 'isSuccess') and $report->isSuccess()) {

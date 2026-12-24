@@ -98,6 +98,10 @@ class SmtpMailer extends Mailer {
 	 */
 	protected function createPhpMailer(): PHPMailer {
 
+		if (!class_exists(PHPMailer::class)) {
+			throw new PairException('SMTP delivery requires phpmailer/phpmailer.', ErrorCodes::MISSING_CONFIGURATION);
+		}
+
 		return new PHPMailer();
 
 	}
@@ -107,12 +111,12 @@ class SmtpMailer extends Mailer {
 	 * If the Development option is active, the recipient becomes the list of super users in
 	 * the options.
 	 *
-	 * @param	array		List of recipients as stdClass objects with email and name properties.
-	 * @param	string		Email subject.
-	 * @param	string		Content title.
-	 * @param	string		Content text.
-	 * @param	stdClass[]	Optional attachment objects {filePath, name}.
-	 * @param	stdClass[]	List of carbon copy addresses as stdClass objects with email and name properties.
+	 * @param	array<string|array{email: string, name?: string}|object>	$recipients	Recipients as addresses or records with email and name fields.
+	 * @param	string	$subject	Email subject.
+	 * @param	string	$title	Content title.
+	 * @param	string	$text	Content text.
+	 * @param	object[]	$attachments	Optional attachment objects with filePath and name fields.
+	 * @param	array<string|array{email: string, name?: string}|object>	$ccs	Carbon copy recipients as addresses or records with email and name fields.
 	 *
 	 * @throws	PairException
 	 */
@@ -183,7 +187,7 @@ class SmtpMailer extends Mailer {
 	/**
 	 * Set the configuration of the email sender.
 	 * 
-	 * @param	array	Associative array with configuration options (fromAddress, fromName, smtpHost, smtpPort, smtpSecure, smtpUsername, smtpPassword, smtpAuth, smtpDebug).
+	 * @param	array	$config	Associative array with configuration options (fromAddress, fromName, smtpHost, smtpPort, smtpSecure, smtpUsername, smtpPassword, smtpAuth, smtpDebug).
 	 */
 	public function setConfig(array $config): void {
 

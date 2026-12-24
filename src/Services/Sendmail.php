@@ -14,12 +14,12 @@ class Sendmail extends Mailer {
 	/**
 	 * Send a simple email using sendmail without attachments.
 	 *
-	 * @param	array		List of recipients as stdClass objects with email and name properties.
-	 * @param	string		Email subject.
-	 * @param	string		Content title.
-	 * @param	string		Content text.
-	 * @param	stdClass[]	Optional attachment objects {filePath, name}.
-	 * @param	stdClass[]	List of carbon copy addresses as stdClass objects with email and name properties.
+	 * @param	array<string|array{email: string, name?: string}|object>	$recipients	Recipients as addresses or records with email and name fields.
+	 * @param	string	$subject	Email subject.
+	 * @param	string	$title	Content title.
+	 * @param	string	$text	Content text.
+	 * @param	object[]	$attachments	Unused by this transport.
+	 * @param	array<string|array{email: string, name?: string}|object>	$ccs	Carbon copy recipients as addresses or records with email and name fields.
 	 *
 	 * @throws	PairException
 	 */

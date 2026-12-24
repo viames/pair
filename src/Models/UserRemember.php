@@ -7,6 +7,14 @@ use Pair\Models\User;
 use Pair\Orm\ActiveRecord;
 use Pair\Orm\Database;
 
+/**
+ * @property-read int|null $userId
+ * @property-write int|numeric-string $userId
+ * @property-read string|null $rememberMe
+ * @property-write string $rememberMe
+ * @property-read \DateTime|null $createdAt
+ * @property-write \DateTime|string|int $createdAt
+ */
 class UserRemember extends ActiveRecord {
 
 	/**
@@ -55,7 +63,7 @@ class UserRemember extends ActiveRecord {
 	/**
 	 * Return an user that matches remember_me string if created less than 1 month ago. Null if not found.
 	 *
-	 * @param	string	RememberMe value.
+	 * @param	string	$rememberMe	RememberMe value.
 	 */
 	public static function getUserByRememberMe(string $rememberMe): ?User {
 

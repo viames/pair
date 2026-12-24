@@ -2,6 +2,7 @@
 
 namespace Pair\Services;
 
+use Pair\Contracts\TextMessengerInterface;
 use Pair\Core\Env;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
@@ -10,7 +11,7 @@ use Pair\Exceptions\PairException;
  * Lightweight client for Meta WhatsApp Business Platform / Cloud API.
  * It supports outbound messages, media management, and webhook helpers.
  */
-class WhatsAppCloudClient {
+class WhatsAppCloudClient implements TextMessengerInterface {
 
 	/**
 	 * Default Graph API base URL.

@@ -4,6 +4,17 @@ namespace Pair\Html;
 
 use Pair\Core\Router;
 
+/**
+ * Pagination settings and computed offsets for the current result set.
+ *
+ * @property int $page
+ * @property int $perPage
+ * @property int|null $count
+ * @property bool $hideEmpty
+ * @property-read int $start Zero-based row offset.
+ * @property-read int $limit Number of rows per page.
+ * @property-read float $pages Page count returned by ceil().
+ */
 class Pagination {
 
 	/**
@@ -29,7 +40,7 @@ class Pagination {
 	/**
 	 * Return start or limit values for SQL queries.
 	 *
-	 * @param	string	Desired value name.
+	 * @param	string	$name	Desired value name.
 	 */
 	public function __get(string $name): mixed {
 
@@ -62,8 +73,8 @@ class Pagination {
 	/**
 	 * Set value for any private property.
 	 *
-	 * @param	string	Property’s name.
-	 * @param	mixed	Value.
+	 * @param	string	$name	Property’s name.
+	 * @param	mixed	$value	Value.
 	 */
 	public function __set(string $name, mixed $value): void {
 

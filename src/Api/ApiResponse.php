@@ -327,15 +327,10 @@ class ApiResponse {
 		}
 
 		$error = self::ERRORS[$errorCode];
-		$message = (string)($error['message'] ?? self::localizedMessage('INTERNAL_SERVER_ERROR'));
-
-		if (isset($error['messageKey'])) {
-			$message = self::localizedMessage((string)$error['messageKey'], null, $message);
-		}
 
 		return [
-			'httpCode' => intval($error['httpCode'] ?? 500),
-			'message' => $message,
+			'httpCode' => $error['httpCode'],
+			'message' => self::localizedMessage($error['messageKey'], null, $error['message']),
 		];
 
 	}

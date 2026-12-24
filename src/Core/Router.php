@@ -7,6 +7,17 @@ use Pair\Exceptions\ErrorCodes;
 /**
  * Router class that parses the URL and determines the module, action and parameters for the request.
  * It also supports custom routing rules defined in separate files.
+ *
+ * @property string|null $url
+ * @property bool $ajax
+ * @property bool $raw
+ * @property string|null $module
+ * @property string|null $action
+ * @property array $vars
+ * @property int|null $page
+ * @property int|null $order
+ * @property bool $orderChanged
+ * @property bool $sendLog
  */
 class Router {
 
@@ -189,7 +200,7 @@ class Router {
 	/**
 	 * Return an URL parameter, if exists. Exclude routing base params (module and action).
 	 *
-	 * @param mixed	$paramIdx Parameter position (zero based) or Key name.
+	 * @param	int|string	$paramIdx	Zero-based position or parameter name.
 	 * @param bool	$decode Flag to decode a previously encoded value as char-only.
 	 * @return string|array|null The parameter value or null if not found.
 	 */
@@ -252,7 +263,7 @@ class Router {
 	/**
 	 * Return, if exists, the custom route object that matches the URL in param.
 	 *
-	 * @param	string	The URL as /module/action.
+	 * @param	string	$url	The URL as /module/action.
 	 */
 	public function getModuleActionFromCustomUrl(string $url): ?\stdClass {
 
@@ -281,7 +292,7 @@ class Router {
 	 * reset ordering. When the requested order differs from the current one, pagination is
 	 * removed from the generated URL so the list restarts from the first page.
 	 *
-	 * @param	int|null	Optional order value to build the URL with.
+	 * @param	int|null	$val	Optional order value to build the URL with.
 	 */
 	public function getOrderUrl(?int $val = null): string {
 
@@ -392,7 +403,7 @@ class Router {
 	/**
 	 * Return an URL parameter, if exists. It escludes routing base params (module and action).
 	 *
-	 * @param mixed $paramIdx Parameter position (zero based) or Key name.
+	 * @param	int|string	$paramIdx	Zero-based position or parameter name.
 	 * @param bool $decode Flag to decode a previously encoded value as char-only before returning it.
 	 * @return string|array|null The parameter value or null if not found.
 	 */
@@ -558,32 +569,46 @@ class Router {
 			return false;
 		}
 
-		// trigger for route processed
-		$routeMatches = false;
-
-		// temporary store previous routes
+		// A route file registers its own batch through the router singleton.
 		$routesBackup = $this->routes;
-
-		// fall-back in case of no adds in routesFile
 		$this->routes = [];
+		try {
+			require $routesFile;
+			$routes = $this->routes;
+		} finally {
+			// Never publish a partial batch when the file throws.
+			$this->routes = $routesBackup;
+			$this->customRouteMatches = [];
+		}
 
-		// read the custom routes by php file
-		require $routesFile;
+		return $this->matchCustomRoutes($routes, $params, $moduleRoute);
 
-		// check about the third parameter $module in the custom-routes available as of now
-		foreach ($this->routes as &$r) {
+	}
 
-			// add module prefix if not set
-			if ($moduleRoute and strpos($r->path,'/'.$this->module) !== 0) {
-				$r->path = '/' . $this->module . $r->path;
+	/**
+	 * Register the whole batch for URL generation, then select the first matching route.
+	 */
+	private function matchCustomRoutes(array $routes, array $params, bool $moduleRoute): bool {
+
+		if ($moduleRoute) {
+			$prefix = '/' . $this->module;
+			foreach ($routes as $route) {
+				if ($route->path !== $prefix and !str_starts_with($route->path, $prefix . '/')) {
+					$route->path = $prefix . $route->path;
+				}
 			}
+		}
+
+		$this->routes = array_merge($this->routes, $routes);
+
+		foreach ($routes as $r) {
 
 			// compare current URL to regex
 			if (!Application::isCli() and $this->routePathMatchesUrl($r->path, $this->url)) {
 
 				// assign action
 				$this->action = $r->action;
-				$this->raw = $this->raw or (bool)($r->raw ?? false);
+				$this->raw = ($this->raw or (bool)($r->raw ?? false));
 
 				// assign even module
 				if (!$moduleRoute and !$this->module) {
@@ -594,8 +619,8 @@ class Router {
 					}
 				}
 
-				// clean-up and split the route path
-				$parts = array_values(array_filter(explode('/', $r->path)));
+				// Keep literal zeroes so placeholders retain their URL positions.
+				$parts = array_values(array_filter(explode('/', $r->path), static fn(string $part): bool => '' !== $part));
 
 				// initialize array of temporary variables
 				$variables = [];
@@ -655,18 +680,13 @@ class Router {
 
 				}
 
-				$routeMatches = true;
-
-				break;
+				return true;
 
 			}
 
 		}
 
-		// restore the Router::routes array property
-		$this->routes = array_merge($routesBackup, $this->routes);
-
-		return $routeMatches;
+		return false;
 
 	}
 
@@ -788,7 +808,7 @@ class Router {
 					
 					} else {
 					
-						if (''!=$param and !is_null($param)) {
+						if ('' !== $param) {
 							$this->vars[] = $param;
 						}
 					
@@ -923,7 +943,7 @@ class Router {
 	/**
 	 * Set the action
 	 *
-	 * @param  string|null	Action string or null.
+	 * @param	string|null	$action	Action string or null.
 	 */
 	public function setAction(?string $action): void {
 
@@ -1005,7 +1025,7 @@ class Router {
 		$cookieName = Application::getCookiePrefix() . ucfirst((string)$this->module) . ucfirst((string)$this->action);
 
 		// set the persistent state, lifetime is 30 days
-		setcookie($cookieName, $number, Application::getCookieParams(time() + 2592000));
+		setcookie($cookieName, (string)$number, Application::getCookieParams(time() + 2592000));
 
 	}
 

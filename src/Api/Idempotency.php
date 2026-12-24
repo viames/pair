@@ -42,14 +42,14 @@ class Idempotency {
 			return null;
 		}
 
-		$hash = static::requestHash($request);
-		$cacheKey = static::cacheKey($scope, $key);
-		$row = static::readRow($cacheKey);
+		$hash = self::requestHash($request);
+		$cacheKey = self::cacheKey($scope, $key);
+		$row = self::readRow($cacheKey);
 
 		if (is_array($row)) {
 
 			if (isset($row['expiresAt']) and time() > intval($row['expiresAt'])) {
-				static::deleteRow($cacheKey);
+				self::deleteRow($cacheKey);
 				$row = null;
 			}
 
@@ -64,7 +64,7 @@ class Idempotency {
 			if (($row['status'] ?? '') === 'done') {
 				$httpCode = isset($row['httpCode']) ? intval($row['httpCode']) : 200;
 				$data = $row['data'] ?? null;
-				return static::replayResponse($data, $httpCode);
+				return self::replayResponse($data, $httpCode);
 			}
 
 			if (($row['status'] ?? '') === 'processing') {
@@ -73,7 +73,7 @@ class Idempotency {
 
 		}
 
-		static::writeRow($cacheKey, [
+		self::writeRow($cacheKey, [
 			'key' => $key,
 			'scope' => $scope,
 			'status' => 'processing',
@@ -114,10 +114,10 @@ class Idempotency {
 			return false;
 		}
 
-		$cacheKey = static::cacheKey($scope, $key);
-		$hash = static::requestHash($request);
+		$cacheKey = self::cacheKey($scope, $key);
+		$hash = self::requestHash($request);
 
-		return static::writeRow($cacheKey, [
+		return self::writeRow($cacheKey, [
 			'key' => $key,
 			'scope' => $scope,
 			'status' => 'done',
@@ -141,7 +141,7 @@ class Idempotency {
 			return false;
 		}
 
-		return static::deleteRow(static::cacheKey($scope, $key));
+		return self::deleteRow(self::cacheKey($scope, $key));
 
 	}
 
@@ -168,7 +168,7 @@ class Idempotency {
 	 */
 	private static function deleteRow(string $cacheKey): bool {
 
-		return static::store()->delete($cacheKey);
+		return self::store()->delete($cacheKey);
 
 	}
 
@@ -178,7 +178,7 @@ class Idempotency {
 	private static function store(): CacheStore {
 
 		if (!self::$store) {
-			self::$store = new FileCacheStore(static::storageFolder(), 'idempotency');
+			self::$store = new FileCacheStore(self::storageFolder(), 'idempotency');
 		}
 
 		return self::$store;
@@ -190,7 +190,7 @@ class Idempotency {
 	 */
 	private static function readRow(string $cacheKey): ?array {
 
-		$row = static::store()->get($cacheKey);
+		$row = self::store()->get($cacheKey);
 
 		if (!is_array($row)) {
 			return null;
@@ -247,7 +247,7 @@ class Idempotency {
 	 */
 	private static function writeRow(string $cacheKey, array $row, int $ttlSeconds): bool {
 
-		return static::store()->set($cacheKey, $row, max(1, $ttlSeconds));
+		return self::store()->set($cacheKey, $row, max(1, $ttlSeconds));
 
 	}
 

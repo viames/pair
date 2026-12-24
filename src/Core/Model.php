@@ -8,6 +8,14 @@ use Pair\Orm\Collection;
 use Pair\Orm\Database;
 use Pair\Orm\Query;
 
+/**
+ * Base model for the legacy MVC lifecycle.
+ *
+ * @property Application $app
+ * @property Pagination|null $pagination
+ * @property Database $db
+ * @property array $errors
+ */
 abstract class Model {
 
 	use \Pair\Traits\AppTrait;
@@ -54,7 +62,7 @@ abstract class Model {
 	/**
 	 * Returns property’s value or null.
 	 *
-	 * @param	string	Property’s name.
+	 * @param	string	$name	Property’s name.
 	 * @throws	\Exception	If property doesn’t exist.
 	 */
 	public function __get(string $name): mixed {
@@ -94,7 +102,7 @@ abstract class Model {
 	/**
 	 * Adds an error to error list.
 	 *
-	 * @param	string	Error message’s text.
+	 * @param	string	$message	Error message’s text.
 	 */
 	public function addError(string $message): void {
 
@@ -124,9 +132,9 @@ abstract class Model {
 	 * Returns list of all object specified in param, within pagination limit and sets
 	 * pagination count.
 	 * 
-	 * @param	string	Name of desired class.
-	 * @param	string	Ordering db field.
-	 * @param	bool	Sorting direction ASC or DESC (optional)
+	 * @param	string	$class	Name of desired class.
+	 * @param	string|null	$orderBy	Ordering db field.
+	 * @param	bool	$descOrder	Sorting direction ASC or DESC (optional)
 	 */
 	public function getActiveRecordObjects(string $class, ?string $orderBy = null, bool $descOrder = false): Collection {
 
@@ -187,8 +195,8 @@ abstract class Model {
 	/**
 	 * Returns object list with pagination by running the query in getQuery() method.
 	 * 
-	 * @param	string		Active record class name.
-	 * @param	Query|string	Optional query.
+	 * @param	string	$class	Active record class name.
+	 * @param	Query|string|null	$optionalQuery	Optional query.
 	 */
 	public function getItems(string $class, Query|string|null $optionalQuery = null): Collection {
 
@@ -234,19 +242,14 @@ abstract class Model {
 		}
 	
 		// fallback for raw SQL strings, maintaining previous behavior
-		if (is_string($query)) {
-			return Database::load('SELECT COUNT(1) FROM (' . $query . ') AS `result`', [], Database::COUNT);
-		}
-	
-		// should not be reached if getQuery() returns Query|string
-		return 0;
-	
+		return Database::load('SELECT COUNT(1) FROM (' . $query . ') AS `result`', [], Database::COUNT);
+
 	}
 
 	/**
 	 * Create and return the SQL to retrieve the elements of the default item list.
 	 * 
-	 * @param	string	ActiveRecord’s class name.
+	 * @param	string	$class	ActiveRecord’s class name.
 	 */
 	protected function getQuery(string $class): Query|string {
 

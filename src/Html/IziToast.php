@@ -7,6 +7,16 @@ namespace Pair\Html;
  */
 class IziToast {
 
+	/** Supported toast methods and their default Font Awesome icons. */
+	private const ICONS = [
+		'info' => 'fa-info-circle',
+		'success' => 'fa-check-circle',
+		'warning' => 'fa-exclamation-triangle',
+		'error' => 'fa-exclamation-circle',
+		'question' => 'fa-question-circle',
+		'progress' => 'fa-spinner fa-spin',
+	];
+
 	/**
 	 * Applies a balloon like toast. Default is false.
 	 */
@@ -95,9 +105,7 @@ class IziToast {
 		$this->title = $title;
 		$this->message = $message;
 
-		$validTypes = ['info','success','warning','error','question','progress'];
-
-		$this->type = in_array($type, $validTypes) ? $type : 'info';
+		$this->type = isset(self::ICONS[$type ?? '']) ? $type : 'info';
 
 	}
 
@@ -162,28 +170,7 @@ class IziToast {
 	 */
 	private function getFontAwesomeIconByType(): string {
 
-		switch ($this->type) {
-			case 'info':
-				$icon = 'fa-info-circle';
-				break;
-			case 'success':
-				$icon = 'fa-check-circle';
-				break;
-			case 'warning':
-				$icon = 'fa-exclamation-triangle';
-				break;
-			case 'error':
-				$icon = 'fa-exclamation-circle';
-				break;
-			case 'question':
-				$icon = 'fa-question-circle';
-				break;
-			case 'progress':
-				$icon = 'fa-spinner fa-spin';
-				break;
-		}
-
-		return 'fa ' . $icon;
+		return 'fa ' . self::ICONS[$this->type];
 
 	}
 

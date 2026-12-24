@@ -75,7 +75,7 @@ class Menu {
 	 * is created with modern browsers’ default 16px font-size in mind and creates steps
 	 * up/down from there. Default size is 'fa-lg'.
 	 *
-	 * @param	string	FontAwesome size (ex. fa-xs, fa-sm, fa-lg, fa-xl, fa-2x, etc.).
+	 * @param	string	$size	FontAwesome size (ex. fa-xs, fa-sm, fa-lg, fa-xl, fa-2x, etc.).
 	 * @throws	AppException
 	 * @see		https://docs.fontawesome.com/web/style/size
 	 */
@@ -111,7 +111,7 @@ class Menu {
 	/**
 	 * Set the FontAwesome icon style. Default style is 'fa-solid'.
 	 *
-	 * @param	string	FontAwesome style (ex. fa-solid, fa-regular, fa-brands, fa-light, fa-thin).
+	 * @param	string	$style	FontAwesome style (ex. fa-solid, fa-regular, fa-brands, fa-light, fa-thin).
 	 * @throws	AppException
 	 * @see		https://docs.fontawesome.com/web/setup/upgrade/whats-changed
 	 */
@@ -151,11 +151,11 @@ class Menu {
 	/**
 	 * Adds a dropdown with a header and a list of single items.
 	 *
-	 * @param string      Dropdown header shown in the menu.
-	 * @param array       List of items. Each item must be a numeric tuple:
+	 * @param	string	$title	Dropdown header shown in the menu.
+	 * @param	array	$items	Menu entries as indexed tuples or associative arrays.
 	 *                        [string $url, string $title, ?string $icon, ?string $badge, ?string $badgeType, ?string $target]
 	 *                      `$badgeType` maps to Bootstrap styles (e.g. "primary", "info", "danger"). Default is "primary".
-	 * @param string|null Optional FontAwesome icon class for the dropdown header (e.g. "fal-cog").
+	 * @param	string|null	$icon	Optional FontAwesome icon class for the dropdown header (e.g. "fal-cog").
 	 *
 	 * Example:
 	 * $menu->group('Settings', [
@@ -202,12 +202,12 @@ class Menu {
      * Each item can include a title, URL, an optional icon (FontAwesome class),
      * an optional badge (e.g. status label or subtitle), and other properties.
      *
-	 * @param string      	URL of the menu item.
-	 * @param string      	Displayed title of the menu item.
-	 * @param string|null	Optional FontAwesome icon class (e.g. "fa-user", "fal-cog").
-	 * @param string|null	Optional text used as a badge or subtitle.
-	 * @param string|null	Optional badge type, usually mapped to Bootstrap classes (e.g. "primary", "info", "danger"). Default: "primary".
-	 * @param string|null	Optional link target attribute (e.g. "_blank").
+	 * @param	string	$url	URL of the menu item.
+	 * @param	string	$title	Displayed title of the menu item.
+	 * @param	string|null	$icon	Optional FontAwesome icon class (e.g. "fa-user", "fal-cog").
+	 * @param	string|null	$badge	Optional text used as a badge or subtitle.
+	 * @param	string|null	$badgeType	Optional badge type, usually mapped to Bootstrap classes (e.g. "primary", "info", "danger"). Default: "primary".
+	 * @param	string|null	$target	Optional link target attribute (e.g. "_blank").
 	 */
 	public function item(string $url, string $title, ?string $icon = null, ?string $badge = null, ?string $badgeType = null, ?string $target = null): void {
 
@@ -375,7 +375,7 @@ class Menu {
 	/**
 	 * Menu separator rendering.
 	 *
-	 * @param	MenuEntry Menu item object.
+	 * @param	MenuEntry	$item	Menu item object.
 	 */
 	protected function renderSeparator(MenuEntry $item): string {
 
@@ -442,7 +442,7 @@ class Menu {
 	/**
 	 * Adds a graphic or text separator to the menu.
 	 *
-	 * @param	string	Separator title (optional).
+	 * @param	string|null	$title	Separator title (optional).
 	 */
 	public function separator(?string $title = null): void {
 

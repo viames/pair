@@ -250,6 +250,27 @@ class StripeGatewayTest extends TestCase {
 
 	}
 
+	/** A misconfigured handler must never be acknowledged as a successful delivery. */
+	public function testInvalidWebhookHandler(): void {
+
+		$service = new StripeGateway(new FakeStripeClient());
+		$event = (object)['type' => 'checkout.session.completed'];
+		$this->assertSame(
+			['received' => true, 'type' => 'checkout.session.completed'],
+			$this->readJsonResponsePayload($service->webhookResponseFromEvent($event))
+		);
+
+		foreach ([['checkout.session.completed' => ''], ['*' => []], ['*' => false], ['*' => 'invalid_handler']] as $handlers) {
+			try {
+				$service->webhookResponseFromEvent($event, $handlers);
+				$this->fail('Invalid handler was acknowledged');
+			} catch (\InvalidArgumentException $exception) {
+				$this->assertStringContainsString('must be callable', $exception->getMessage());
+			}
+		}
+
+	}
+
 	/**
 	 * Verify verified webhook events invoke matching handlers and return an acknowledgement.
 	 */
@@ -303,6 +324,25 @@ class StripeGatewayTest extends TestCase {
 			['received' => true, 'type' => 'checkout.session.completed', 'duplicate' => true],
 			$this->readJsonResponsePayload($response)
 		);
+
+	}
+
+	/** Casting a decimal beyond PHP_INT_MAX must not silently cap the amount. */
+	public function testMinorOverflow(): void {
+
+		$this->assertSame(PHP_INT_MAX, StripeGateway::toMinorUnits('00' . PHP_INT_MAX, 'jpy'));
+		$this->expectException(\InvalidArgumentException::class);
+		StripeGateway::toMinorUnits(PHP_INT_MAX . '0', 'jpy');
+
+	}
+
+	/** Rounding the last fractional digit can overflow a representable amount. */
+	public function testMinorCarry(): void {
+
+		$amount = substr((string)PHP_INT_MAX, 0, -2) . '.' . substr((string)PHP_INT_MAX, -2);
+		$this->assertSame(PHP_INT_MAX, StripeGateway::toMinorUnits($amount . '4'));
+		$this->expectException(\InvalidArgumentException::class);
+		StripeGateway::toMinorUnits($amount . '5');
 
 	}
 

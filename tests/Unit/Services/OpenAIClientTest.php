@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Pair\Tests\Unit\Services;
 
+use Pair\Exceptions\ErrorCodes;
+use Pair\Exceptions\PairException;
 use Pair\Services\OpenAIClient;
 use Pair\Tests\Support\TestCase;
 
@@ -11,6 +13,65 @@ use Pair\Tests\Support\TestCase;
  * Covers OpenAIClient request shaping without calling OpenAI.
  */
 class OpenAIClientTest extends TestCase {
+
+	/** PHP arrays can carry values outside the documented input contract. */
+	public function testEmbeddingInput(): void {
+
+		if (!defined('URL_PATH')) {
+			define('URL_PATH', null);
+		}
+		$client = new FakeOpenAIClient();
+		foreach ([42, [], " \t"] as $invalid) {
+			try {
+				$client->embedTexts(['first', $invalid]);
+				$this->fail('Invalid input reached the transport.');
+			} catch (PairException $e) {
+				$this->assertSame(ErrorCodes::OPENAI_ERROR, $e->getCode());
+			}
+			$this->assertSame('', $client->lastRequest()['path']);
+		}
+
+	}
+
+	/** Do not return incomplete, misaligned or malformed batch embeddings to callers. */
+	public function testEmbeddingPositions(): void {
+
+		if (!defined('URL_PATH')) {
+			define('URL_PATH', null);
+		}
+		$client = new class('test', 'https://api.example.test') extends OpenAIClient {
+			/** @var array Rows returned by the fake transport. */
+			public array $rows = [];
+
+			/** Simulate a decoded response without a network request. */
+			protected function requestJson(string $method, string $path, array $payload = []): array {
+				return ['data' => $this->rows];
+			}
+		};
+		$first = ['index' => 0, 'embedding' => [0.1]];
+		$second = ['index' => 1, 'embedding' => [0.2]];
+		foreach ([
+			[$first], [$first, $first], [$first, ['index' => 2] + $second],
+			[$first, false], [$first, ['embedding' => ['bad']] + $second],
+			[$first, ['embedding' => [0.2]]], [$first, ['index' => 1, 'embedding' => []]],
+		] as $rows) {
+			$client->rows = $rows;
+			try {
+				$client->embedTexts(['first', 'second']);
+				$this->fail('Invalid embedding batch accepted.');
+			} catch (PairException $e) {
+				$this->assertSame(ErrorCodes::OPENAI_ERROR, $e->getCode());
+			}
+		}
+
+		$client->rows = [$second, $first];
+		$this->assertSame([[0.1], [0.2]], $client->embedTexts(['first', 'second']));
+		$client->rows = [['index' => '1'] + $second, ['index' => '0'] + $first];
+		$this->assertSame([[0.1], [0.2]], $client->embedTexts(['first', 'second']));
+		$client->rows = [['embedding' => [0]], ['embedding' => [1]]];
+		$this->assertSame([[0], [1]], $client->embedTexts(['first', 'second']));
+
+	}
 
 	/**
 	 * Verify Responses API payloads use safe defaults and preserve requested options.

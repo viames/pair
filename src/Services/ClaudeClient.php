@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pair\Services;
 
+use Pair\Contracts\TextGeneratorInterface;
 use Pair\Core\Env;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
@@ -11,7 +12,7 @@ use Pair\Exceptions\PairException;
 /**
  * Lightweight Claude Messages API client for Pair applications and optional AI extensions.
  */
-class ClaudeClient {
+class ClaudeClient implements TextGeneratorInterface {
 
 	/**
 	 * Default Claude REST API base URL.
@@ -306,7 +307,7 @@ class ClaudeClient {
 	/**
 	 * Normalize a Messages API transcript and lift system messages out.
 	 *
-	 * @param	array<int, array<string, mixed>>	$messages				Input messages.
+	 * @param	array<int, mixed>	$messages	Raw entries before message validation.
 	 * @param	array<int, string>				$systemInstructions		Collected system instruction text.
 	 * @return	array<int, array<string, mixed>>
 	 */
@@ -320,7 +321,12 @@ class ClaudeClient {
 				throw new PairException('Claude messages must be arrays.', ErrorCodes::CLAUDE_ERROR);
 			}
 
-			$role = strtolower(trim((string)($message['role'] ?? 'user')));
+			$role = $message['role'] ?? 'user';
+			if (!is_string($role) and !$role instanceof \Stringable) {
+				throw new PairException('Claude message role must be a string.', ErrorCodes::CLAUDE_ERROR);
+			}
+
+			$role = strtolower(trim((string)$role));
 			$content = $message['content'] ?? '';
 
 			if ('system' === $role) {

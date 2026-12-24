@@ -13,6 +13,22 @@ use Pair\Tests\Support\TestCase;
  */
 class SchemaGeneratorTest extends TestCase {
 
+	/** JSON Schema requires null to satisfy the enum constraint as well as the type. */
+	public function testNullableEnums(): void {
+
+		$model = new class {
+			public ?SchemaFlag $optional;
+			public SchemaFlag $required;
+			public ?SchemaColor $color;
+		};
+		$properties = (new SchemaGenerator())->generate($model::class)['properties'];
+		$this->assertSame(['integer', 'null'], $properties['optional']['type']);
+		$this->assertSame([0, 1, null], $properties['optional']['enum']);
+		$this->assertSame([0, 1], $properties['required']['enum']);
+		$this->assertSame(['RED', 'BLUE', null], $properties['color']['enum']);
+
+	}
+
 	/**
 	 * Verify typed read models are converted into response schemas without requiring database metadata.
 	 */
@@ -130,4 +146,14 @@ final class CachedOpenApiSchemaFixture {
 
 	}
 
+}
+
+enum SchemaFlag: int {
+	case OFF = 0;
+	case ON = 1;
+}
+
+enum SchemaColor {
+	case RED;
+	case BLUE;
 }

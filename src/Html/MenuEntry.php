@@ -6,7 +6,7 @@ final class MenuEntry {
 
     /**
 	 * The menu entry type.
-	 * @var 'single'|'group'|'separator'|'title'
+	 * @var 'single'|'group'|'dropdown'|'separator'|'title'
 	 */
     public string $type = 'single';
 

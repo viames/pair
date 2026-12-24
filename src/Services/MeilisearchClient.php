@@ -192,6 +192,8 @@ class MeilisearchClient {
 	public function indexReadModels(iterable $readModels, ?string $indexUid = null, ?string $primaryKey = null, bool $replace = false): array {
 
 		$documents = [];
+		// An inferred destination is valid only for models declaring their own index.
+		$explicitIndex = !is_null($indexUid);
 
 		foreach ($readModels as $readModel) {
 
@@ -217,7 +219,7 @@ class MeilisearchClient {
 				continue;
 			}
 
-			if (is_null($indexUid)) {
+			if (!$explicitIndex) {
 				throw new PairException('Plain read model indexing requires an explicit Meilisearch index UID.', ErrorCodes::MEILISEARCH_ERROR);
 			}
 
@@ -272,7 +274,7 @@ class MeilisearchClient {
 	/**
 	 * Assert documents are safe to send to Meilisearch.
 	 *
-	 * @param	array<int, array<string, mixed>>	$documents	Documents to validate.
+	 * @param	array<int, mixed>	$documents	Raw entries to validate before encoding.
 	 * @return	array<int, array<string, mixed>>
 	 */
 	private function assertDocuments(array $documents): array {
@@ -284,6 +286,10 @@ class MeilisearchClient {
 		foreach ($documents as $document) {
 			if (!is_array($document) or !count($document)) {
 				throw new PairException('Meilisearch documents must be non-empty arrays.', ErrorCodes::MEILISEARCH_ERROR);
+			}
+			// Reject lists because they encode as JSON arrays.
+			if (array_is_list($document)) {
+				throw new PairException('Meilisearch documents must have named fields.', ErrorCodes::MEILISEARCH_ERROR);
 			}
 		}
 

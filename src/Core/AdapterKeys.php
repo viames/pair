@@ -10,7 +10,7 @@ namespace Pair\Core;
 final class AdapterKeys {
 
 	/**
-	 * Cache or storage adapter key.
+	 * Cache adapter key.
 	 */
 	public const CACHE = 'cache';
 
@@ -38,6 +38,12 @@ final class AdapterKeys {
 	 * AI client adapter key.
 	 */
 	public const AI = 'ai';
+
+	/** Text embedding adapter, independent of the text generator. */
+	public const EMBEDDINGS = 'ai.embeddings';
+
+	/** File storage adapter for object uploads. */
+	public const STORAGE = 'storage';
 
 	/**
 	 * UI renderer adapter key.

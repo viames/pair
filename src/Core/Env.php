@@ -152,7 +152,7 @@ class Env {
 	/**
 	 * Returns the default value of the specified key.
 	 *
-	 * @param	string	The key to search for default value. null if default is not set.
+	 * @param	string	$key	The key to search for default value. null if default is not set.
 	 */
 	private static function default(string $key): mixed {
 
@@ -182,7 +182,7 @@ class Env {
 	/**
 	 * Returns the value of the specified key from the environment variables.
 	 *
-	 * @param	string	The key to search for. Default value or null if not found.
+	 * @param	string	$key	The key to search for. Default value or null if not found.
 	 */
 	public static function get(string $key): mixed {
 
@@ -258,7 +258,7 @@ class Env {
 				}
 			}
 
-			$_ENV[$key] = $value ?? null;
+			$_ENV[$key] = $value;
 
 		}
 

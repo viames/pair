@@ -15,6 +15,25 @@ use Pair\Tests\Support\TestCase;
  */
 class ApiExposableTest extends TestCase {
 
+	/** Numeric-looking names must match the configured string exactly. */
+	public function testExactNames(): void {
+
+		$model = new class {
+			use ApiExposable;
+
+			/** Expose a single numeric-looking field in each capability. */
+			public static function apiConfig(): array {
+				return array_fill_keys(['filterable', 'sortable', 'searchable', 'includes'], ['01']);
+			}
+		};
+
+		foreach (['isFilterable', 'isSortable', 'isSearchable', 'isIncludable'] as $check) {
+			$this->assertTrue($model::$check('01'));
+			$this->assertFalse($model::$check('1'), $check);
+		}
+
+	}
+
 	/**
 	 * Verify getApiConfig() merges trait defaults with the model-specific overrides.
 	 */

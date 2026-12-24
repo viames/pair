@@ -10,6 +10,44 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 
+### Pair 4.5.0: ORM, adapter contracts and framework quality
+
+Pair 4.5.0 keeps the PHP and MySQL requirements of 4.4.11 and introduces no
+schema migrations. Existing controllers, records and form subclasses keep
+their public and protected contracts. Runtime extensions can register lazy
+adapter factories and implement the interfaces in `Pair\Contracts`.
+
+Before upgrading an existing application, review callers that rely on these
+corrected behaviors:
+
+- `Database::value()` and `Database::load(..., Database::RESULT)` return `null`
+  when a query has no row. Use a strict comparison if zero is a valid result.
+  The deferred loaders `loadCount()` and `loadObjectList()` use the query
+  configured by `setQuery()`.
+- `Collection::flatten()` accepts an omitted depth and handles nested arrays
+  as well as collections. Pass `0` for a shallow copy or `1` for one level.
+- ORM forms submit the stored literals for MySQL `ENUM` and `SET` values.
+  Select controls distinguish values such as `1` and `01`. Date controls accept
+  native `\DateTime` bounds and preserve the inherited property types.
+- Backtraces omit argument values. Deployments with local patches in
+  `vendor/viames/pair` should account for those changes before resolving a new
+  package. Optional integrations still require their own SDKs.
+
+Update Pair in a separate application checkout, then verify the affected queries,
+forms, APIs and optional services before deploy.
+
+```sh
+composer require "viames/pair:^4.5.0"
+```
+
+Keep the previous `composer.json`, `composer.lock` and deployable application
+build. To roll back, promote that build or restore both Composer files and run
+`composer install` in a separate release directory before activation.
+
+See the [release notes](https://github.com/viames/pair/releases/tag/4.5.0),
+[adapter reference](https://github.com/viames/pair/wiki/AdapterRegistry) and
+[quality guide](https://github.com/viames/pair/blob/4.5.0/docs/QUALITY.md).
+
 ### Pair 4.4.11: Text wrapping in shared CSS
 
 Refresh the copied public assets with `php vendor/viames/pair/scripts/copy-assets.php`

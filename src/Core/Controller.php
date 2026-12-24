@@ -13,6 +13,14 @@ use Pair\Orm\ActiveRecord;
  * Legacy MVC controller kept only as a Pair v4 migration bridge.
  *
  * @deprecated Pair v4 prefers Pair\Web\Controller with explicit response objects.
+ *
+ * @property Application $app
+ * @property Router $router
+ * @property Model $model
+ * @property View|null $view
+ * @property Translator $translator
+ * @property string $name
+ * @property string $modulePath
  */
 abstract class Controller {
 
@@ -77,7 +85,7 @@ abstract class Controller {
 		$this->translator->setModuleName($this->name);
 
 		// if a model is not specified, load the default one
-		if (!isset($this->model) or is_null($this->model)) {
+		if (!isset($this->model)) {
 			include ($this->modulePath .'/model.php');
 			$modelName = $this->name . 'Model';
 			$this->model = new $modelName();
@@ -86,7 +94,7 @@ abstract class Controller {
 		$this->_init();
 
 		// children classes could have not set a view, so we set a default one
-		if (!$this->app->headless and (!isset($this->view) or is_null($this->view))) {
+		if (!$this->app->headless and !isset($this->view)) {
 			$this->setView($this->router->action ?: 'default');
 		}
 
@@ -95,7 +103,7 @@ abstract class Controller {
 	/**
 	 * Returns property’s value or null.
 	 *
-	 * @param	string	Property’s name.
+	 * @param	string	$name	Property’s name.
 	 * @throws	\Exception	If property doesn’t exist.
 	 */
 	public function __get(string $name): mixed {
@@ -122,7 +130,7 @@ abstract class Controller {
 	/**
 	 * Print a toast notification and redirect to default action.
 	 *
-	 * @param	string	Optional message to enqueue.
+	 * @param	string|null	$message	Optional message to enqueue.
 	 */
 	protected function accessDenied(?string $message = null): void {
 
@@ -158,7 +166,7 @@ abstract class Controller {
 	/**
 	 * Proxy to get a variable within global scope.
 	 *
-	 * @param	string	Variable name.
+	 * @param	string	$name	Variable name.
 	 */
 	final public function getState(string $name): mixed {
 
@@ -178,8 +186,8 @@ abstract class Controller {
 	/**
 	 * Proxy function to translate a string, used for AJAX return messages.
 	 *
-	 * @param	string	The language key.
-	 * @param	string|\Stringable|int|float|array|null	Parameter or list of parameters to bind on translation string (optional).
+	 * @param	string	$key	The language key.
+	 * @param	string|\Stringable|int|float|array|null	$vars	Parameter or list of parameters to bind on translation string (optional).
 	 */
 	public function lang(string $key, string|\Stringable|int|float|array|null $vars = null): string {
 
@@ -252,7 +260,7 @@ abstract class Controller {
 	/**
 	 * Get error list from an ActiveRecord object and show it to the user.
 	 *
-	 * @param	ActiveRecord	The inherited object.
+	 * @param	ActiveRecord	$object	The inherited object.
 	 * @throws	\Exception
 	 */
 	protected function raiseError(ActiveRecord $object): void {
@@ -301,7 +309,7 @@ abstract class Controller {
 	/**
 	 * Set a view name and load the related View object.
 	 *
-	 * @param	string	The view name.
+	 * @param	string	$viewName	The view name.
 	 */
 	public function setView(string $viewName): void {
 

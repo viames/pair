@@ -14,7 +14,7 @@ Composer dist archives must include the files that a Pair web application can us
 - `scripts/copy-assets.php`: asset installation helper.
 - `scripts/update-version-from-tag.php`: application version helper used by consuming Composer scripts.
 - `scripts/upgrade-to-v2.php`, `scripts/upgrade-to-v3.php`, `scripts/upgrade-to-v4.php`: application upgrade helpers exposed by Composer scripts.
-- `scripts/benchmark-v4.php`: Pair v4 migration/performance validation helper exposed by Composer scripts.
+- `scripts/benchmark-v4.php` and `scripts/BenchmarkRunner.php` for the migration and performance commands.
 - `composer.json`, `README.md`, `UPGRADE_V4.md`, `SECURITY.md`, and `LICENSE`: package metadata and project-facing reference material.
 
 ## Keep Only In Git
@@ -24,6 +24,7 @@ Repository-only material should stay in Git but not be copied into `vendor/viame
 - `.github/` and CI configuration.
 - `index.md` and `_config.yml`: GitHub Pages entry point and presentation configuration.
 - `tests/`, `phpunit.xml.dist`, and PHPUnit cache files.
+- `phpstan.neon.dist`, `tools/phpstan/` and the local `.phpstan.cache/` directory.
 - `docs/`, including mobile stack and packaging notes.
 - `mobile/`, including `PairMobileKit` and `PairMobileAndroid`.
 - `vendor/`, because Composer installs Pair dependencies in the consuming project.

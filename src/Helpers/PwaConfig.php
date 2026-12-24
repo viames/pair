@@ -104,15 +104,15 @@ class PwaConfig {
 		}
 
 		if (isset($options['precache']) and is_array($options['precache'])) {
-			$ret['precache'] = static::normalizePrecacheList($options['precache']);
+			$ret['precache'] = self::normalizePrecacheList($options['precache']);
 		}
 
 		if (isset($options['cache']) and is_array($options['cache'])) {
-			$ret['cache'] = static::normalizeCache($options['cache'], $ret['cache']);
+			$ret['cache'] = self::normalizeCache($options['cache'], $ret['cache']);
 		}
 
 		if (isset($options['sync']) and is_array($options['sync'])) {
-			$ret['sync'] = static::normalizeSync($options['sync'], $ret['sync']);
+			$ret['sync'] = self::normalizeSync($options['sync'], $ret['sync']);
 		}
 
 		return $ret;
@@ -134,8 +134,8 @@ class PwaConfig {
 			}
 		}
 
-		$ret['maxRuntimeEntries'] = static::normalizeInt($cache['maxRuntimeEntries'] ?? $ret['maxRuntimeEntries'], 10, 5000);
-		$ret['maxRuntimeAgeSeconds'] = static::normalizeInt($cache['maxRuntimeAgeSeconds'] ?? $ret['maxRuntimeAgeSeconds'], 0, 31536000);
+		$ret['maxRuntimeEntries'] = self::normalizeInt($cache['maxRuntimeEntries'] ?? $ret['maxRuntimeEntries'], 10, 5000);
+		$ret['maxRuntimeAgeSeconds'] = self::normalizeInt($cache['maxRuntimeAgeSeconds'] ?? $ret['maxRuntimeAgeSeconds'], 0, 31536000);
 
 		if (isset($cache['rules']) and is_array($cache['rules'])) {
 			$ret['rules'] = array_values($cache['rules']);
@@ -198,10 +198,10 @@ class PwaConfig {
 			$ret['enabled'] = (bool)$sync['enabled'];
 		}
 
-		$ret['maxQueueEntries'] = static::normalizeInt($sync['maxQueueEntries'] ?? $ret['maxQueueEntries'], 10, 5000);
-		$ret['maxBodyBytes'] = static::normalizeInt($sync['maxBodyBytes'] ?? $ret['maxBodyBytes'], 1024, 2097152);
-		$ret['maxAgeSeconds'] = static::normalizeInt($sync['maxAgeSeconds'] ?? $ret['maxAgeSeconds'], 60, 604800);
-		$ret['maxAttempts'] = static::normalizeInt($sync['maxAttempts'] ?? $ret['maxAttempts'], 1, 20);
+		$ret['maxQueueEntries'] = self::normalizeInt($sync['maxQueueEntries'] ?? $ret['maxQueueEntries'], 10, 5000);
+		$ret['maxBodyBytes'] = self::normalizeInt($sync['maxBodyBytes'] ?? $ret['maxBodyBytes'], 1024, 2097152);
+		$ret['maxAgeSeconds'] = self::normalizeInt($sync['maxAgeSeconds'] ?? $ret['maxAgeSeconds'], 60, 604800);
+		$ret['maxAttempts'] = self::normalizeInt($sync['maxAttempts'] ?? $ret['maxAttempts'], 1, 20);
 
 		if (isset($sync['retryDelaysSeconds']) and is_array($sync['retryDelaysSeconds']) and count($sync['retryDelaysSeconds'])) {
 			$delays = [];
@@ -214,7 +214,7 @@ class PwaConfig {
 			}
 
 			if (count($delays)) {
-				$ret['retryDelaysSeconds'] = array_values($delays);
+				$ret['retryDelaysSeconds'] = $delays;
 			}
 		}
 

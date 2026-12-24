@@ -1,0 +1,20 @@
+<?php
+
+namespace GuzzleHttp\Exception;
+
+interface GuzzleException extends \Psr\Http\Client\ClientExceptionInterface {}
+
+namespace GuzzleHttp;
+
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\UriInterface;
+
+class Client {
+
+	public function __construct(array $config = []) {}
+
+	public function post(string|UriInterface $uri, array $options = []): ResponseInterface {}
+
+	public function delete(string|UriInterface $uri, array $options = []): ResponseInterface {}
+
+}

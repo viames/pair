@@ -36,6 +36,66 @@ class LogBarTest extends TestCase {
 
 	}
 
+	/** Read the real router values even though it exposes them through __get(). */
+	public function testLogRouteLabel(): void {
+		$result = $this->runPhpSnippet(<<<'PHP'
+define('URL_PATH', null);
+$router = \Pair\Core\Router::getInstance();
+$bar = \Pair\Helpers\LogBar::getInstance();
+$label = new \ReflectionMethod($bar, 'routeLabel');
+$labels = [$label->invoke($bar)];
+$router->setModule('reports');
+$labels[] = $label->invoke($bar);
+$router->setAction('export');
+$labels[] = $label->invoke($bar);
+print json_encode($labels);
+PHP);
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame(['', 'reports', 'reports/export'], json_decode($result['stdout'], true));
+	}
+
+	/** AJAX output requires the option, a current super user and a request that permits logs. */
+	public function testLogAjaxVisibility(): void {
+		$result = $this->runPhpSnippet(<<<'PHP'
+use Pair\Core\Application;
+use Pair\Core\Router;
+use Pair\Helpers\LogBar;
+use Pair\Helpers\Options;
+use Pair\Models\User;
+
+require 'tests/Fixtures/Core/HttpSapi.php';
+define('URL_PATH', null);
+$_SERVER['REQUEST_URI'] = '/ajax/reports/export';
+$_ENV['PAIR_LOGBAR_ENABLED'] = true;
+$app = (new ReflectionClass(Application::class))->newInstanceWithoutConstructor();
+(new ReflectionProperty(Application::class, 'instance'))->setValue(null, $app);
+$options = (new ReflectionClass(Options::class))->newInstanceWithoutConstructor();
+(new ReflectionProperty(Options::class, 'instance'))->setValue(null, $options);
+$option = (object)['value' => true];
+(new ReflectionProperty($options, 'list'))->setValue($options, ['show_log' => $option]);
+$user = (new ReflectionClass(User::class))->newInstanceWithoutConstructor();
+$super = new ReflectionProperty(User::class, 'super');
+$super->setValue($user, true);
+$app->currentUser = $user;
+$bar = LogBar::getInstance();
+LogBar::event('Report ready');
+$visible = str_contains($bar->renderForAjax(), 'Report ready');
+$super->setValue($user, false);
+$regular = $bar->renderForAjax();
+$super->setValue($user, true);
+$option->value = false;
+$disabled = $bar->renderForAjax();
+$option->value = true;
+$app->currentUser = null;
+$guest = $bar->renderForAjax();
+$app->currentUser = $user;
+Router::getInstance()->sendLog = false;
+print json_encode([$visible, $regular, $disabled, $guest, $bar->renderForAjax()]);
+PHP);
+		$this->assertSame(0, $result['exitCode'], $result['stderr'] . $result['stdout']);
+		$this->assertSame([true, '', '', '', ''], json_decode($result['stdout'], true));
+	}
+
 	/**
 	 * Build a structured query event for inspector-only tests.
 	 */

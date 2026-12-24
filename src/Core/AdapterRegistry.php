@@ -16,12 +16,19 @@ final class AdapterRegistry {
 	 */
 	private array $adapters = [];
 
+	/** @var array<string, \Closure(): mixed> Results are validated on first use. */
+	private array $factories = [];
+
+	/** @var array<string, true> Detect direct and indirect recursion during construction. */
+	private array $resolving = [];
+
 	/**
 	 * Remove every adapter from the registry.
 	 */
 	public function clear(): void {
 
 		$this->adapters = [];
+		$this->factories = [];
 
 	}
 
@@ -34,6 +41,10 @@ final class AdapterRegistry {
 	public function get(string $name, ?string $expectedType = null): ?object {
 
 		$key = $this->normalizeName($name);
+		if (isset($this->factories[$key])) {
+			$this->resolve($key);
+		}
+
 		$adapter = $this->adapters[$key] ?? null;
 
 		if (!$adapter) {
@@ -47,7 +58,7 @@ final class AdapterRegistry {
 	}
 
 	/**
-	 * Return every registered adapter.
+	 * Return ready instances without constructing pending adapters.
 	 *
 	 * @return	array<string, object>
 	 */
@@ -62,7 +73,9 @@ final class AdapterRegistry {
 	 */
 	public function has(string $name): bool {
 
-		return array_key_exists($this->normalizeName($name), $this->adapters);
+		$key = $this->normalizeName($name);
+
+		return isset($this->adapters[$key]) or isset($this->factories[$key]);
 
 	}
 
@@ -71,7 +84,8 @@ final class AdapterRegistry {
 	 */
 	public function remove(string $name): void {
 
-		unset($this->adapters[$this->normalizeName($name)]);
+		$key = $this->normalizeName($name);
+		unset($this->adapters[$key], $this->factories[$key]);
 
 	}
 
@@ -99,7 +113,50 @@ final class AdapterRegistry {
 	 */
 	public function set(string $name, object $adapter): void {
 
-		$this->adapters[$this->normalizeName($name)] = $adapter;
+		$key = $this->normalizeName($name);
+		unset($this->factories[$key]);
+		$this->adapters[$key] = $adapter;
+
+	}
+
+	/**
+	 * Register an optional client without loading its dependencies at bootstrap.
+	 *
+	 * @param callable(): object $factory Called once on first successful resolution.
+	 */
+	public function setFactory(string $name, callable $factory): void {
+
+		$key = $this->normalizeName($name);
+		unset($this->adapters[$key]);
+		$this->factories[$key] = \Closure::fromCallable($factory);
+
+	}
+
+	/** Cache only a completed construction. Failed factories can be retried. */
+	private function resolve(string $key): void {
+
+		if (isset($this->resolving[$key])) {
+			throw new \LogicException('Circular Pair adapter dependency for "' . $key . '".');
+		}
+
+		$factory = $this->factories[$key];
+		$this->resolving[$key] = true;
+
+		try {
+			$adapter = $factory();
+			if (!is_object($adapter)) {
+				throw new \UnexpectedValueException('Pair adapter factory "' . $key . '" must return an object.');
+			}
+
+			// A factory may clear or replace its registration while running.
+			if (($this->factories[$key] ?? null) !== $factory) {
+				throw new \LogicException('Pair adapter "' . $key . '" changed during construction.');
+			}
+
+			$this->set($key, $adapter);
+		} finally {
+			unset($this->resolving[$key]);
+		}
 
 	}
 

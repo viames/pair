@@ -27,6 +27,26 @@ use Pair\Helpers\Translator;
  * 
  * @see		Form
  * @package	Pair\Html
+ *
+ * @property string $name
+ * @property string|null $id
+ * @property mixed $value
+ * @property bool $required
+ * @property bool $disabled
+ * @property bool $readonly
+ * @property bool $arrayName
+ * @property string|null $placeholder
+ * @property int|null $minLength
+ * @property int|null $maxLength
+ * @property array $attributes
+ * @property array $class
+ * @property string|null $label
+ * @property string|null $description
+ * @property string|null $labelClass
+ * @property string|null $pattern
+ * @property string|null $validationPreset
+ * @property string|null $validationMessage
+ * @property string|null $caption
  */
 abstract class FormControl {
 
@@ -82,7 +102,7 @@ abstract class FormControl {
 
 	/**
 	 * List of optional attributes as associative array.
-	 * @var string[]
+	 * @var array<string, scalar|null>
 	 */
 	protected array $attributes = [];
 
@@ -130,8 +150,8 @@ abstract class FormControl {
 	/**
 	 * Build control with HTML name tag and optional attributes.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	Optional attributes (tag=>value).
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	Optional attributes (tag=>value).
 	 */
 	public function __construct(string $name, array $attributes = []) {
 
@@ -149,7 +169,7 @@ abstract class FormControl {
 	/**
 	 * Returns property’s value or null.
 	 *
-	 * @param	string	Property’s name.
+	 * @param	string	$name	Property’s name.
 	 * @throws	AppException	If property doesn’t exist.
 	 */
 	public function __get(string $name): mixed {
@@ -165,10 +185,17 @@ abstract class FormControl {
 	/**
 	 * Magic method to set an object property value.
 	 *
-	 * @param	string	Property’s name.
-	 * @param	mixed	Property’s value.
+	 * @param	string	$name	Property’s name.
+	 * @param	mixed	$value	Property’s value.
 	 */
 	public function __set(string $name, mixed $value): void {
+
+		// Keep the legacy FormControls\Datetime property type in subclasses and store native dates as strings.
+		if ($value instanceof \DateTime and ('min' === $name or 'max' === $name)
+			and ($this instanceof FormControls\Date or $this instanceof FormControls\Datetime or $this instanceof FormControls\Month)) {
+			$this->$name($value);
+			return;
+		}
 
 		$this->$name = $value;
 
@@ -186,8 +213,8 @@ abstract class FormControl {
 	/**
 	 * Adds a single ARIA attribute, prepending the string "aria-" to the given name. Chainable method.
 	 *
-	 * @param	string	ARIA attribute name.
-	 * @param	string	Value.
+	 * @param	string	$name	ARIA attribute name.
+	 * @param	string	$value	Value.
 	 */
 	public function aria(string $name, string $value): static {
 
@@ -234,7 +261,7 @@ abstract class FormControl {
 	/**
 	 * Set a caption for this control as text. Chainable method.
 	 *
-	 * @param	string	The text caption.
+	 * @param	string	$caption	The text caption.
 	 * @throws	AppException	If caption is not allowed for this control.
 	 */
 	public function caption(string $caption): static {
@@ -259,25 +286,17 @@ abstract class FormControl {
 	 * Adds CSS single class, classes string or classes array to this control, avoiding
 	 * duplicates. This method is chainable.
 	 *
-	 * @param	string|array	Single class name, list space separated or array of class names.
+	 * @param	string|array	$class	Single class name, list space separated or array of class names.
 	 */
 	public function class(string|array $class): static {
 
-		// classes array
-		if (is_array($class)) {
-
-			// adds all of them
-			foreach ($class as $c) {
-				if (!in_array($c, $this->class)) {
-					$this->class[] = $c;
+		// A class list may be supplied as a string or as separate groups.
+		foreach ((array)$class as $classes) {
+			foreach (preg_split('/\s+/', trim((string)$classes), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $name) {
+				if (!in_array($name, $this->class, true)) {
+					$this->class[] = $name;
 				}
 			}
-
-		// single class
-		} else if (is_string($class) and !in_array($class, $this->class)) {
-
-			$this->class[] = $class;
-
 		}
 
 		return $this;
@@ -287,8 +306,8 @@ abstract class FormControl {
 	/**
 	 * Adds a single data attribute, prepending the string "data-" to the given name. Chainable method.
 	 *
-	 * @param	string	Data attribute name.
-	 * @param	string	Value.
+	 * @param	string	$name	Data attribute name.
+	 * @param	string	$value	Value.
 	 */
 	public function data(string $name, string $value): static {
 
@@ -300,7 +319,7 @@ abstract class FormControl {
 	/**
 	 * Set a description for this control as text. Chainable method.
 	 *
-	 * @param	string	The text description.
+	 * @param	string	$description	The text description.
 	 */
 	public function description(string $description): static {
 
@@ -322,7 +341,7 @@ abstract class FormControl {
 	/**
 	 * Sets the form ID this control belongs to. Chainable method.
 	 *
-	 * @param	string	Form ID.
+	 * @param	string	$formId	Form ID.
 	 */
 	public function form(string $formId): static {
 
@@ -360,7 +379,7 @@ abstract class FormControl {
 	/**
 	 * Set the control ID. Chainable method.
 	 *
-	 * @param	string	Control unique identifier.
+	 * @param	string	$id	Control unique identifier.
 	 */
 	public function id(string $id): static {
 
@@ -374,7 +393,7 @@ abstract class FormControl {
 	 * the element or its contents. This allows the browser to display an appropriate virtual
 	 * keyboard. Chainable method.
 	 *
-	 * @param	string	Input mode value.
+	 * @param	string	$mode	Input mode value.
 	 */
 	public function inputmode(string $mode): static {
 
@@ -405,7 +424,7 @@ abstract class FormControl {
 	/**
 	 * Set a label for this control as text or translation key. Chainable method.
 	 *
-	 * @param	string	The text label or the uppercase translation key.
+	 * @param	string	$label	The text label or the uppercase translation key.
 	 */
 	public function label(string $label): static {
 
@@ -427,7 +446,7 @@ abstract class FormControl {
 	/**
 	 * Sets maximum length for value of this control. It’s a chainable method.
 	 *
-	 * @param	int	Maximum length for value.
+	 * @param	int	$length	Maximum length for value.
 	 */
 	public function maxLength(int $length): static {
 
@@ -439,7 +458,7 @@ abstract class FormControl {
 	/**
 	 * Sets minimum length for value of this control. It’s a chainable method.
 	 *
-	 * @param	int	Minimum length for value.
+	 * @param	int	$length	Minimum length for value.
 	 */
 	public function minLength(int $length): static {
 
@@ -460,7 +479,7 @@ abstract class FormControl {
 	/**
 	 * Set a pattern for this control. Chainable method.
 	 *
-	 * @param	string	The pattern string.
+	 * @param	string	$pattern	The pattern string.
 	 * @throws	AppException	If the pattern is not allowed for this control.
 	 */
 	public function pattern(string $pattern): static {
@@ -512,7 +531,7 @@ abstract class FormControl {
 	/**
 	 * Sets placeholder text. Chainable method.
 	 *
-	 * @param	string	Placeholder’s text.
+	 * @param	string	$placeholder	Placeholder’s text.
 	 * @throws	AppException	If placeholder is not allowed for this control.
 	 */
 	public function placeholder(string $placeholder): static {
@@ -772,8 +791,8 @@ abstract class FormControl {
 	 * Sets a client-side validation message. Without a rule it remains the
 	 * message for the active preset; a rule creates a constraint-specific override.
 	 *
-	 * @param	string		Validation message.
-	 * @param	string|null	Optional rule such as required, type, pattern, minLength, or maxLength.
+	 * @param	string	$message	Validation message.
+	 * @param	string|null	$rule	Optional rule such as required, type, pattern, minLength, or maxLength.
 	 */
 	public function validationMessage(string $message, ?string $rule = null): static {
 
@@ -808,7 +827,7 @@ abstract class FormControl {
 	/**
 	 * Applies non-destructive HTML defaults from the validation preset definition.
 	 *
-	 * @param	array<string, string|int>	Validation preset definition.
+	 * @param	array<string, string|int>	$definition	Validation preset definition.
 	 */
 	private function applyValidationPresetDefaults(array $definition): void {
 

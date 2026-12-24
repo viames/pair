@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pair\Services;
 
+use Pair\Contracts\CheckoutInterface;
 use Pair\Core\Env;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
@@ -20,7 +21,7 @@ use Stripe\Webhook as StripeWebhook;
  * This class does not persist anything: persistence is a domain concern.
  * Requires the Stripe PHP SDK: composer require stripe/stripe-php
  */
-class StripeGateway {
+class StripeGateway implements CheckoutInterface {
 
 	/**
 	 * Stripe charge currencies where amount equals the major unit.
@@ -144,6 +145,11 @@ class StripeGateway {
 			throw new PairException('Missing STRIPE_WEBHOOK_SECRET in .env', ErrorCodes::STRIPE_ERROR);
 		}
 
+		// An injected payment client may be used without the webhook SDK.
+		if (!class_exists(StripeWebhook::class)) {
+			throw new PairException('Stripe webhooks require stripe/stripe-php.', ErrorCodes::STRIPE_ERROR);
+		}
+
 		try {
 			return StripeWebhook::constructEvent($payload, $signature, $this->webhookSecret);
 		} catch (\Throwable $e) {
@@ -167,10 +173,10 @@ class StripeGateway {
 	/**
 	 * Create a Stripe Checkout Session and return its URL.
 	 *
-	 * @param	array	Array of line items as required by Stripe.
-	 * @param	string	URL to redirect after successful payment.
-	 * @param	string	URL to redirect after cancellation.
-	 * @param	array	Optional keys: mode, customer, customer_email, metadata, automatic_tax(bool), allow_promotion_codes(bool), idempotency_key.
+	 * @param	array	$lineItems	Array of line items as required by Stripe.
+	 * @param	string	$successUrl	URL to redirect after successful payment.
+	 * @param	string	$cancelUrl	URL to redirect after cancellation.
+	 * @param	array	$options	Optional keys: mode, customer, customer_email, metadata, automatic_tax(bool), allow_promotion_codes(bool), idempotency_key.
 	 */
 	public function createCheckoutSession(array $lineItems, string $successUrl, string $cancelUrl, array $options = []): string {
 
@@ -470,7 +476,8 @@ class StripeGateway {
 
 		$handler = $handlers[$type] ?? $handlers['*'] ?? null;
 
-		if ($handler) {
+		// Only an absent handler may be acknowledged without execution.
+		if (!is_null($handler)) {
 
 			if (!is_callable($handler)) {
 				throw new \InvalidArgumentException('Stripe webhook handler for "' . $type . '" must be callable.');
@@ -489,6 +496,8 @@ class StripeGateway {
 
 	/**
 	 * Helper to convert major units (e.g. 12.34 EUR) to minor units (e.g. 1234 cents).
+	 *
+	 * @throws \InvalidArgumentException For invalid amounts or a result outside the integer range.
 	 */
 	public static function toMinorUnits(int|float|string $amount, string $currency = 'eur'): int {
 
@@ -511,13 +520,11 @@ class StripeGateway {
 			throw new \InvalidArgumentException('Amount must be a decimal number.');
 		}
 
-		if (($matches['sign'] ?? '') === '-') {
+		if ($matches['sign'] === '-') {
 			throw new \InvalidArgumentException('Amount must not be negative.');
 		}
 
-		$whole = (int)$matches['whole'];
 		$fraction = $matches['fraction'] ?? '';
-		$factor = 10 ** $scale;
 
 		if (!$allowFractionalMajorUnits and preg_match('/[1-9]/', $fraction)) {
 			throw new \InvalidArgumentException('Currency does not support fractional charge amounts.');
@@ -525,16 +532,16 @@ class StripeGateway {
 
 		// Keep one extra fractional digit so decimal rounding is deterministic.
 		$paddedFraction = str_pad($fraction, $scale + 1, '0');
-		$fractionUnits = $scale > 0 ? (int)substr($paddedFraction, 0, $scale) : 0;
-		$roundingDigit = (int)substr($paddedFraction, $scale, 1);
+		$digits = ltrim($matches['whole'] . substr($paddedFraction, 0, $scale), '0');
+		$roundUp = (int)$paddedFraction[$scale] >= 5;
 
-		$minorUnits = ($whole * $factor) + $fractionUnits;
-
-		if ($roundingDigit >= 5) {
-			$minorUnits++;
+		// Compare decimal strings before casting, reserving room for a possible carry.
+		$limit = (string)(PHP_INT_MAX - (int)$roundUp);
+		if (strlen($digits) > strlen($limit) or (strlen($digits) === strlen($limit) and strcmp($digits, $limit) > 0)) {
+			throw new \InvalidArgumentException('Amount exceeds the supported integer range.');
 		}
 
-		return $minorUnits;
+		return (int)$digits + (int)$roundUp;
 
 	}
 

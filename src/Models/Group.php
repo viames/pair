@@ -7,6 +7,14 @@ use Pair\Orm\ActiveRecord;
 use Pair\Orm\Collection;
 use Pair\Orm\Database;
 
+/**
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read string|null $name
+ * @property-write string $name
+ * @property-read bool|null $default
+ * @property-write bool|0|1|'0'|'1' $default
+ */
 class Group extends ActiveRecord {
 
 	/**

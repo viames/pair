@@ -12,6 +12,34 @@ use Pair\Tests\Support\TestCase;
  */
 class InputTest extends TestCase {
 
+	/** Numeric fields keep their keys and the body still takes precedence. */
+	public function testNumericKeys(): void {
+
+		$_GET = [9 => 'query', 3 => 'kept'];
+		$_POST = [9 => 'body'];
+		$input = Input::fromGlobals();
+		$this->assertSame([9 => 'body', 3 => 'kept'], $input->all());
+		$this->assertSame('body', $input->value('9'));
+		$this->assertSame([3 => 'kept'], $input->only(['3']));
+		$this->assertFalse($input->has('0'));
+
+	}
+
+	/** CLI bootstrap can remove the superglobals assumed by the analyser. */
+	public function testMissingGlobals(): void {
+
+		$result = $this->runPhpSnippet(<<<'PHP'
+unset($_SERVER, $_GET, $_POST);
+$input = \Pair\Http\Input::fromGlobals();
+$request = new \Pair\Api\Request();
+echo json_encode([$input->method(), $input->all(), $request->query(), $request->all(), $request->header('Authorization')]);
+PHP);
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame('', $result['stderr']);
+		$this->assertSame(['GET', [], [], [], null], json_decode($result['stdout'], true));
+
+	}
+
 	/**
 	 * Verify merged values prefer body input and preserve typed accessors.
 	 */
@@ -56,6 +84,21 @@ class InputTest extends TestCase {
 		$this->assertSame(9, $input->int('page', 9));
 		$this->assertFalse($input->bool('featured', false));
 		$this->assertTrue($input->bool('enabled', true));
+
+	}
+
+	/** Neither a media type suffix nor a parameter may masquerade as the JSON type. */
+	public function testJsonMediaType(): void {
+
+		$_POST = [];
+		$body = '{"id":7}';
+		foreach (['application/jsonp', 'text/plain; note="application/json"', 'application/json; broken', 'application/json; x="unfinished\\'] as $type) {
+			$_SERVER['CONTENT_TYPE'] = $type;
+			$this->assertSame([], Input::fromGlobals($body)->body(), $type);
+		}
+
+		$_SERVER['CONTENT_TYPE'] = 'Application/JSON; charset=UTF-8';
+		$this->assertSame(['id' => 7], Input::fromGlobals($body)->body());
 
 	}
 

@@ -13,8 +13,8 @@ class Post {
 	 * Get data by POST array returning an array. In case
 	 * of not found, return default value.
 	 *
-	 * @param	string	HTTP parameter name.
-	 * @param	string	Default value to return, in case of null or empty.
+	 * @param	string	$name	HTTP parameter name.
+	 * @param	array|null	$default	Default value to return, in case of null or empty.
 	 */
 	public static function array(string $name, ?array $default = null): array {
 
@@ -26,8 +26,8 @@ class Post {
 	 * Get data by POST array returning an boolean. In case
 	 * of not found, return default value. Manage array inputs.
 	 *
-	 * @param	string	HTTP parameter name.
-	 * @param	string	Default value to return, in case of null or empty.
+	 * @param	string	$name	HTTP parameter name.
+	 * @param	bool|null	$default	Default value to return, in case of null or empty.
 	 */
 	public static function bool(string $name, ?bool $default = null): bool {
 
@@ -38,9 +38,9 @@ class Post {
 	/**
 	 * Gets all submitted field name that matches regular expressions.
 	 *
-	 * @param	string	Regular expression, for instance #[A-Z][A-Z_]+#.
-	 * @param	string	Type string, int, bool, date or datetime will be casted.
-	 * @param	string	Default value to return, in case of null or empty.
+	 * @param	string	$pattern	Regular expression, for instance #[A-Z][A-Z_]+#.
+	 * @param	string	$type	Type string, int, bool, date or datetime will be casted.
+	 * @param	array|null	$default	Default value to return, in case of null or empty.
 	 */
 	public static function byRegex(string $pattern, $type = 'string', ?array $default = null): array {
 
@@ -66,14 +66,18 @@ class Post {
 	/**
 	 * Casts a value to a type string, integer or boolean.
 	 *
-	 * @param	mixed	Variable value.
-	 * @param	string	Variable type.
+	 * @param	mixed	$val	Variable value.
+	 * @param	string	$type	Variable type.
 	 */
 	private static function castTo(mixed $val, string $type): mixed {
 
 		$app = Application::getInstance();
 
 		switch ($type) {
+
+			case 'raw':
+				// Let controls validate the submitted shape before any scalar conversion.
+				return $val;
 
 			default:
 			case 'string':
@@ -148,8 +152,8 @@ class Post {
 	 * Get data by POST array returning a DateTime object or null. In case
 	 * of not found, return default value. Manage array inputs.
 	 *
-	 * @param	string	HTTP parameter name.
-	 * @param	string	Default value to return, in case of null or empty.
+	 * @param	string	$name	HTTP parameter name.
+	 * @param	\DateTime|null	$default	Default value to return, in case of null or empty.
 	 */
 	public static function date(string $name, ?\DateTime $default = null): ?\DateTime {
 
@@ -161,8 +165,8 @@ class Post {
 	 * Get data by POST array returning a DateTime object or null. In case
 	 * of not found, return default value. Manage array inputs.
 	 *
-	 * @param	string	HTTP parameter name.
-	 * @param	string	Default value to return, in case of null or empty.
+	 * @param	string	$name	HTTP parameter name.
+	 * @param	\DateTime|null	$default	Default value to return, in case of null or empty.
 	 */
 	public static function datetime(string $name, ?\DateTime $default = null): ?\DateTime {
 
@@ -174,9 +178,9 @@ class Post {
 	 * Get data by POST array returning the specified type or default value. In case
 	 * of not found, return default value. Manage array inputs.
 	 *
-	 * @param	string	HTTP parameter name.
-	 * @param	string	Type string -default-, int, bool, date or datetime will be casted.
-	 * @param	string	Default value to return, in case of null or empty.
+	 * @param	string	$name	HTTP parameter name.
+	 * @param	string	$type	Use raw to preserve arrays and missing values, or a target type for conversion.
+	 * @param	mixed	$default	Default value to return, in case of null or empty.
 	 */
 	public static function get(string $name, string $type = 'string', mixed $default = null): mixed {
 
@@ -209,8 +213,8 @@ class Post {
 	 * Get data by POST array returning an integer. In case
 	 * of not found, return default value. Manage array inputs.
 	 *
-	 * @param	string	HTTP parameter name.
-	 * @param	string	Default value to return, in case of null or empty.
+	 * @param	string	$name	HTTP parameter name.
+	 * @param	int|null	$default	Default value to return, in case of null or empty.
 	 */
 	public static function int($name, $default = null): int {
 
@@ -230,7 +234,7 @@ class Post {
 	/**
 	 * Check wheter a field was submitted in the REQUEST array.
 	 *
-	 * @param	string	Field name.
+	 * @param	string	$name	Field name.
 	 */
 	public static function sent(string $name): bool {
 
@@ -248,8 +252,8 @@ class Post {
 	 * Get data by POST array returning a string. In case of not found,
 	 * return default value.
 	 *
-	 * @param	string	HTTP parameter name.
-	 * @param	string	Default value to return, in case of null or empty.
+	 * @param	string	$name	HTTP parameter name.
+	 * @param	string|null	$default	Default value to return, in case of null or empty.
 	 */
 	public static function string(string $name, ?string $default = null): string {
 
@@ -272,8 +276,8 @@ class Post {
 	 * Get data by POST array returning a trimmed string. In case of not found,
 	 * return default value.
 	 *
-	 * @param	string	HTTP parameter name.
-	 * @param	string	Default value to return, in case of null or empty.
+	 * @param	string	$name	HTTP parameter name.
+	 * @param	string|null	$default	Default value to return, in case of null or empty.
 	 */
 	public static function trim(string $name, ?string $default = null): string {
 

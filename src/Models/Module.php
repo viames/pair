@@ -8,6 +8,10 @@ use Pair\Helpers\Utilities;
 use Pair\Packages\InstallablePackage;
 use Pair\Packages\InstallablePackageRecord;
 
+/**
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ */
 class Module extends InstallablePackageRecord {
 
 	/**

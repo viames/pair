@@ -15,6 +15,7 @@ use Pair\Helpers\Options;
 use Pair\Helpers\Translator;
 use Pair\Helpers\Utilities;
 use Pair\Html\IziToast;
+use Pair\Html\PageAssets;
 use Pair\Html\SweetAlert;
 use Pair\Html\SweetToast;
 use Pair\Html\TemplateRenderer;
@@ -26,6 +27,8 @@ use Pair\Models\OAuth2Token;
 use Pair\Models\Session;
 use Pair\Models\Template;
 use Pair\Models\User;
+use Pair\Http\OutputCompression;
+use Pair\Http\RequestHeaders;
 use Pair\Http\ResponseInterface;
 use Pair\Web\PageResponse;
 use Pair\Orm\ActiveRecord;
@@ -34,6 +37,20 @@ use Pair\Orm\Database;
 /**
  * Singleton application core, globally available for caching, queuing messages
  * and rendering views/templates.
+ *
+ * @property array $activeRecordCache
+ * @property User|null $currentUser
+ * @property Session|null $session
+ * @property class-string $userClass
+ * @property string $pageTitle
+ * @property string $pageHeading
+ * @property string $pageContent
+ * @property string|null $menuLabel
+ * @property string|null $menuUrl
+ * @property Template|null $template
+ * @property bool $headless
+ * @property LogBar|null $logBar
+ * @property-read string $langCode Current locale representation.
  */
 class Application {
 
@@ -279,7 +296,7 @@ class Application {
 	 * back to selected Application properties. Returns null if the requested name does
 	 * not match any of them.
 	 *
-	 * @param	string	Requested property name.
+	 * @param	string	$name	Requested property name.
 	 * @return	mixed	The resolved value or null if not found.
 	 */
 	public function __get(string $name): mixed {
@@ -344,8 +361,8 @@ class Application {
 	/**
 	 * Magic method to set an object property value.
 	 *
-	 * @param	string	Property’s name.
-	 * @param	mixed	Property’s value.
+	 * @param	string	$name	Property’s name.
+	 * @param	mixed	$value	Property’s value.
 	 */
 	public function __set(string $name, mixed $value): void {
 
@@ -366,7 +383,7 @@ class Application {
 	/**
 	 * Add script content that will be loaded at the end of the page.
 	 *
-	 * @param	string	Javascript content.
+	 * @param	string	$script	Javascript content.
 	 */
 	public function addScript(string $script): void {
 
@@ -400,7 +417,7 @@ class Application {
 				define('BASE_TIMEZONE', 'UTC');
 			}
 		} else if (!defined('BASE_TIMEZONE')) {
-			define('BASE_TIMEZONE', (date_default_timezone_get() ?? 'UTC'));
+			define('BASE_TIMEZONE', date_default_timezone_get());
 		}
 
 		// base URL is null
@@ -408,7 +425,7 @@ class Application {
 			$baseHref = $urlPath = null;
 		// define full URL to web page index with trailing slash or null
 		} else {
-			$protocol = static::isSecureRequest() ? "https://" : "http://";
+			$protocol = self::isSecureRequest() ? "https://" : "http://";
 			$urlPath = substr($_SERVER['SCRIPT_NAME'], 0, -strlen('/public/index.php'));
 			$baseHref = isset($_SERVER['HTTP_HOST']) ? $protocol . $_SERVER['HTTP_HOST'] . $urlPath . '/' : null;
 		}
@@ -459,8 +476,8 @@ class Application {
 	/**
 	 * Return an ActiveRecord object cached or null if not found.
 	 *
-	 * @param	string		Name of the ActiveObject class.
-	 * @param	int|string	Unique identifier of the class.
+	 * @param	string	$class	Name of the ActiveObject class.
+	 * @param	int|string	$id	Unique identifier of the class.
 	 */
 	final public function getActiveRecordCache(string $class, int|string $id): ?ActiveRecord {
 
@@ -514,7 +531,7 @@ class Application {
 	/**
 	 * Builds the full cookie name for a given state name using the application prefix.
 	 *
-	 * @param	string	State variable name.
+	 * @param	string	$stateName	State variable name.
 	 * @return	string	Fully qualified cookie name.
 	 */
 	private function getCookieName(string $stateName): string {
@@ -531,44 +548,7 @@ class Application {
 	 */
 	private static function isSecureRequest(): bool {
 
-		if (static::isCli()) {
-			return false;
-		}
-
-		$https = strtolower(trim((string)($_SERVER['HTTPS'] ?? '')));
-		if ($https !== '' and $https !== 'off') {
-			return true;
-		}
-
-		if ((string)($_SERVER['SERVER_PORT'] ?? '') === '443') {
-			return true;
-		}
-
-		$forwardedProto = strtolower(trim((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')));
-		if ($forwardedProto !== '') {
-			foreach (explode(',', $forwardedProto) as $proto) {
-				if (trim($proto) === 'https') {
-					return true;
-				}
-			}
-		}
-
-		$forwardedSsl = strtolower(trim((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')));
-		if ($forwardedSsl === 'on' or $forwardedSsl === '1') {
-			return true;
-		}
-
-		$requestScheme = strtolower(trim((string)($_SERVER['REQUEST_SCHEME'] ?? '')));
-		if ($requestScheme === 'https') {
-			return true;
-		}
-
-		$cloudflareVisitor = strtolower(trim((string)($_SERVER['HTTP_CF_VISITOR'] ?? '')));
-		if ($cloudflareVisitor !== '' and str_contains($cloudflareVisitor, '"scheme":"https"')) {
-			return true;
-		}
-
-		return false;
+		return !static::isCli() && RequestHeaders::isSecure($_SERVER ?? []);
 
 	}
 
@@ -581,7 +561,7 @@ class Application {
 			'expires' => $expires,
 			'path' => '/',
 			'samesite' => 'Lax',
-			'secure' => static::isSecureRequest(),
+			'secure' => self::isSecureRequest(),
 			'httponly' => true
 		];
 
@@ -703,9 +683,9 @@ class Application {
 
 		return [
 			'expires' => $expires,
-			'path' => static::getSessionCookiePath(),
+			'path' => self::getSessionCookiePath(),
 			'samesite' => 'Lax',
-			'secure' => static::isSecureRequest(),
+			'secure' => self::isSecureRequest(),
 			'httponly' => true
 		];
 
@@ -808,58 +788,7 @@ class Application {
 	 */
 	private static function acceptsGzipEncoding(?string $acceptEncoding = null): bool {
 
-		$acceptEncoding = strtolower(trim((string)($acceptEncoding ?? ($_SERVER['HTTP_ACCEPT_ENCODING'] ?? ''))));
-
-		if ('' === $acceptEncoding) {
-			return false;
-		}
-
-		$wildcardAccepted = false;
-
-		foreach (explode(',', $acceptEncoding) as $rawEncoding) {
-			$parts = array_map('trim', explode(';', $rawEncoding));
-			$encoding = strtolower(array_shift($parts) ?? '');
-
-			if ('' === $encoding) {
-				continue;
-			}
-
-			$quality = self::encodingQuality($parts);
-
-			if ('gzip' === $encoding) {
-				return $quality > 0.0;
-			}
-
-			if ('*' === $encoding) {
-				$wildcardAccepted = $quality > 0.0;
-			}
-		}
-
-		return $wildcardAccepted;
-
-	}
-
-	/**
-	 * Reads the `q` parameter from an Accept-Encoding token and returns a normalized quality value.
-	 *
-	 * @param	string[]	$parameters	Accept-Encoding token parameters without the encoding name.
-	 */
-	private static function encodingQuality(array $parameters): float {
-
-		$quality = 1.0;
-
-		foreach ($parameters as $parameter) {
-			[$name, $value] = array_pad(explode('=', $parameter, 2), 2, '');
-
-			if ('q' !== strtolower(trim($name))) {
-				continue;
-			}
-
-			$value = trim($value);
-			$quality = is_numeric($value) ? max(0.0, min(1.0, (float)$value)) : 0.0;
-		}
-
-		return $quality;
+		return OutputCompression::acceptsGzip($acceptEncoding ?? (string)($_SERVER['HTTP_ACCEPT_ENCODING'] ?? ''));
 
 	}
 
@@ -868,23 +797,7 @@ class Application {
 	 */
 	private static function originGzipMode(): string {
 
-		$value = Env::get('PAIR_ORIGIN_GZIP');
-
-		if (is_bool($value)) {
-			return $value ? 'on' : 'off';
-		}
-
-		$value = strtolower(trim((string)$value));
-
-		if (in_array($value, ['1', 'true', 'on', 'yes'], true)) {
-			return 'on';
-		}
-
-		if (in_array($value, ['0', 'false', 'off', 'no'], true)) {
-			return 'off';
-		}
-
-		return 'auto';
+		return OutputCompression::mode(Env::get('PAIR_ORIGIN_GZIP'));
 
 	}
 
@@ -893,13 +806,7 @@ class Application {
 	 */
 	private static function isEdgeCompressedRequest(): bool {
 
-		if (!empty($_SERVER['HTTP_CF_RAY']) || !empty($_SERVER['HTTP_CF_VISITOR'])) {
-			return true;
-		}
-
-		$cdnLoop = strtolower((string)($_SERVER['HTTP_CDN_LOOP'] ?? ''));
-
-		return '' !== $cdnLoop && str_contains($cdnLoop, 'cloudflare');
+		return OutputCompression::atEdge($_SERVER ?? []);
 
 	}
 
@@ -922,7 +829,7 @@ class Application {
 		// could be this class or inherited
 		$class = get_called_class();
 
-		if (!isset(static::$instance) or is_null(static::$instance)) {
+		if (!isset(static::$instance)) {
 			static::$instance = new $class();
 		}
 
@@ -945,7 +852,7 @@ class Application {
 	 * unserialized with a whitelist of allowed classes for security. Invalid or
 	 * tampered cookie values are discarded and removed.
 	 *
-	 * @param	string	Name of the state variable.
+	 * @param	string	$stateName	Name of the state variable.
 	 * @return	mixed	The stored value, or null if not found.
 	 */
 	public function getPersistentState(string $stateName): mixed {
@@ -1002,7 +909,7 @@ class Application {
 	/**
 	 * Returns the requested session state variable.
 	 *
-	 * @param	string	State name.
+	 * @param	string	$name	State name.
 	 */
 	final public function getState(string $name): mixed {
 
@@ -1032,7 +939,7 @@ class Application {
 	}
 
 	/**
-	 * Returns the time zone of the logged in user, otherwise the default for the application.
+	 * Return the session time zone, the application default, or UTC before full bootstrap.
 	 *
 	 * @return	\DateTimeZone	The time zone object.
 	 */
@@ -1049,7 +956,7 @@ class Application {
 			}
 		}
 
-		return new \DateTimeZone(BASE_TIMEZONE);
+		return new \DateTimeZone(defined('BASE_TIMEZONE') ? BASE_TIMEZONE : 'UTC');
 
 	}
 
@@ -1091,8 +998,8 @@ class Application {
 	 * The optional allowedActions array can contain the list of actions that are allowed without
 	 * authentication, otherwise all actions are allowed.
 	 *
-	 * @param	string	Module or modules name.
-	 * @param	array	Optional list of allowed actions.
+	 * @param	string	$moduleName	Module or modules name.
+	 * @param	array	$allowedActions	Optional list of allowed actions.
 	 */
 	public function guestModule(string $moduleName, array $allowedActions = []): void {
 
@@ -1103,7 +1010,7 @@ class Application {
 	/**
 	 * Handle API login, logout and custom requests.
 	 *
-	 * @param	string	Name of module that executes API requests. Default is “api”.
+	 * @param	string	$name	Name of module that executes API requests. Default is “api”.
 	 */
 	private function handleApiRequest(string $name = 'api'): void {
 
@@ -1235,7 +1142,7 @@ class Application {
 
 			// ensure a session exists for challenge storage
 			if (PHP_SESSION_ACTIVE !== session_status()) {
-				static::startNativeSession();
+				self::startNativeSession();
 			}
 
 		// all the other requests with sid
@@ -1321,9 +1228,7 @@ class Application {
 	 */
 	private function getModuleControllerFile(string $module): ?string {
 
-		$controllerFile = APPLICATION_PATH . '/modules/' . $module . '/controller.php';
-
-		return FilesystemMetadata::fileExists($controllerFile) ? $controllerFile : null;
+		return ModuleControllerResolver::file($module);
 
 	}
 
@@ -1335,39 +1240,7 @@ class Application {
 	 */
 	private function getModuleControllerClass(string $module, string $defaultClass): string {
 
-		$manifestFile = APPLICATION_PATH . '/modules/' . $module . '/manifest.xml';
-
-		if (!FilesystemMetadata::fileExists($manifestFile)) {
-			return $defaultClass;
-		}
-
-		$previousErrorHandling = libxml_use_internal_errors(true);
-		$manifest = simplexml_load_file($manifestFile, \SimpleXMLElement::class, LIBXML_NONET);
-		libxml_clear_errors();
-		libxml_use_internal_errors($previousErrorHandling);
-
-		if (!$manifest instanceof \SimpleXMLElement || !isset($manifest->package)) {
-			return $defaultClass;
-		}
-
-		// Pair v4 allows namespaced application controllers without breaking legacy modules.
-		$controllerClass = trim((string)($manifest->package->controllerClass ?? ''));
-
-		if ('' === $controllerClass && isset($manifest->package->options->controllerClass)) {
-			$controllerClass = trim((string)$manifest->package->options->controllerClass);
-		}
-
-		if ('' === $controllerClass) {
-			return $defaultClass;
-		}
-
-		$normalizedClass = ltrim($controllerClass, '\\');
-
-		if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/', $normalizedClass)) {
-			return $defaultClass;
-		}
-
-		return $normalizedClass;
+		return ModuleControllerResolver::className($module, $defaultClass);
 
 	}
 
@@ -1468,51 +1341,7 @@ class Application {
 	 */
 	private function requestExpectsDataResponse(): bool {
 
-		$fetchDestination = strtolower(trim((string)($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '')));
-		$fetchMode = strtolower(trim((string)($_SERVER['HTTP_SEC_FETCH_MODE'] ?? '')));
-
-		// Browser navigation metadata takes precedence over inherited AJAX or JSON headers.
-		if ('navigate' === $fetchMode or in_array($fetchDestination, ['document', 'iframe', 'frame'], true)) {
-			return false;
-		}
-
-		$requestedWith = strtolower(trim((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')));
-
-		// Explicit background requests still need a readable 401, including HTML fragments.
-		if ('empty' === $fetchDestination or in_array($requestedWith, ['xmlhttprequest', 'pairrouter'], true)) {
-			return true;
-		}
-
-		$contentType = strtolower(trim((string)($_SERVER['CONTENT_TYPE'] ?? '')));
-
-		if (str_contains($contentType, 'application/json')) {
-			return true;
-		}
-
-		$acceptHeader = strtolower(trim((string)($_SERVER['HTTP_ACCEPT'] ?? '')));
-		$htmlQuality = 0.0;
-		$jsonQuality = 0.0;
-
-		// Legacy browsers or proxies may omit Fetch Metadata and accept both HTML and JSON.
-		foreach (explode(',', $acceptHeader) as $range) {
-			$parts = array_map('trim', explode(';', $range));
-			$mediaType = array_shift($parts);
-			$quality = 1.0;
-
-			foreach ($parts as $parameter) {
-				if (preg_match('/^q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/D', $parameter, $matches)) {
-					$quality = (float)$matches[1];
-				}
-			}
-
-			if (in_array($mediaType, ['text/html', 'application/xhtml+xml'], true)) {
-				$htmlQuality = max($htmlQuality, $quality);
-			} else if (in_array($mediaType, ['application/json', 'application/problem+json'], true)) {
-				$jsonQuality = max($jsonQuality, $quality);
-			}
-		}
-
-		return $jsonQuality > $htmlQuality;
+		return RequestHeaders::expectsData($_SERVER ?? []);
 
 	}
 
@@ -1565,7 +1394,7 @@ class Application {
 		$router = Router::getInstance();
 
 		// Start or resume the app-scoped native PHP session.
-		static::startNativeSession();
+		self::startNativeSession();
 
 		// get existing previous session through the request-local cache
 		$this->session = Session::current();
@@ -1708,7 +1537,7 @@ class Application {
 	/**
 	 * Checks whether a persistent state exists in cookies.
 	 *
-	 * @param	string	Name of the state variable.
+	 * @param	string	$stateName	Name of the state variable.
 	 * @return	bool	True if the value is present, false otherwise.
 	 */
 	public function issetPersistentState(string $stateName): bool {
@@ -1722,7 +1551,7 @@ class Application {
 	/**
 	 * Returns true if state has been previously set, null value included.
 	 *
-	 * @param	string	Name of the state variable.
+	 * @param	string	$name	Name of the state variable.
 	 */
 	final public function issetState(string $name): bool {
 
@@ -1733,7 +1562,7 @@ class Application {
 	/**
 	 * Useful to collect CSS file list and render tags into page head.
 	 *
-	 * @param	string	Path to stylesheet, absolute or relative with no trailing slash.
+	 * @param	string	$href	Path to stylesheet, absolute or relative with no trailing slash.
 	 */
 	public function loadCss(string $href): void {
 
@@ -1748,7 +1577,7 @@ class Application {
 	/**
 	 * Collect Manifest files and includes into the page head.
 	 *
-	 * @param	string	Path to manifest file, absolute or relative with no trailing slash.
+	 * @param	string	$href	Path to manifest file, absolute or relative with no trailing slash.
 	 */
 	public function loadManifest(string $href): void {
 
@@ -1759,10 +1588,10 @@ class Application {
 	/**
 	 * Loads the default Pair PWA scripts into the page.
 	 *
-	 * @param	string	Path to the assets folder (default /assets).
-	 * @param	bool	Whether to include PairUI.js.
-	 * @param	bool	Whether to include PairPush.js.
-	 * @param	bool	Whether to include PairPasskey.js.
+	 * @param	string	$assetsPath	Path to the assets folder (default /assets).
+	 * @param	bool	$includePairUi	Whether to include PairUI.js.
+	 * @param	bool	$includePairPush	Whether to include PairPush.js.
+	 * @param	bool	$includePairPasskey	Whether to include PairPasskey.js.
 	 */
 	public function loadPwaScripts(string $assetsPath = '/assets', bool $includePairUi = false, bool $includePairPush = false, bool $includePairPasskey = false): void {
 
@@ -1848,41 +1677,14 @@ class Application {
 	/**
 	 * Registers an external script file to be loaded, with optional attributes.
 	 *
-	 * @param	string	Path to script, absolute or relative with no trailing slash.
-	 * @param	bool	Defer attribute (default false).
-	 * @param	bool	Async attribute (default false).
-	 * @param	array	Optional attribute list (type, integrity, crossorigin, charset).
+	 * @param	string	$src	Path to script, absolute or relative with no trailing slash.
+	 * @param	bool	$defer	Defer attribute (default false).
+	 * @param	bool	$async	Async attribute (default false).
+	 * @param	array	$attribs	Optional attribute list (type, integrity, crossorigin, charset).
 	 */
 	public function loadScript(string $src, bool $defer = false, bool $async = false, array $attribs = []): void {
 
-		// the script object
-		$script = new \stdClass();
-
-		$script->src = $src;
-
-		if ($defer)	$script->defer = true;
-		if ($async) $script->async = true;
-
-		// list of valid type attributes
-		$validTypes = ['text/javascript','text/ecmascript','application/javascript','application/ecmascript'];
-
-		if (isset($attribs['type']) and in_array($attribs['type'], $validTypes)) {
-			$script->type = $attribs['type'];
-		}
-
-		if (isset($attribs['integrity']) and strlen(trim($attribs['integrity']))) {
-			$script->integrity = $attribs['integrity'];
-		}
-
-		if (isset($attribs['crossorigin']) and strlen(trim($attribs['crossorigin']))) {
-			$script->crossorigin = $attribs['crossorigin'];
-		}
-
-		if (isset($attribs['charset']) and strlen(trim($attribs['charset']))) {
-			$script->charset = $attribs['charset'];
-		}
-
-		$this->scriptFiles[] = $script;
+		$this->scriptFiles[] = PageAssets::scriptFile($src, $defer, $async, $attribs);
 
 	}
 
@@ -1927,7 +1729,7 @@ class Application {
 	/**
 	 * Sets the web page title (displayed in the browser tab).
 	 *
-	 * @param	string	Title text.
+	 * @param	string	$title	Title text.
 	 */
 	public function pageTitle(string $title): void {
 
@@ -2016,8 +1818,8 @@ class Application {
 	 * Queues a persistent alert modal to be shown on the next page load.
 	 *
 	 * @param string $title   Modal title.
-	 * @param string $message Modal message.
-	 * @param string $type    Modal icon/type (info|success|error|warning|question), default 'info'.
+	 * @param string $text    Modal message.
+	 * @param string|null $icon Optional modal icon (info, success, error, warning or question).
 	 */
 	public function persistentModal(string $title, string $text, ?string $icon = null): void {
 
@@ -2405,15 +2207,13 @@ class Application {
 	/**
 	 * Stores a persistent state value in a cookie for later retrieval. Existing
 	 * values with the same state name are overwritten. Cookies are set with a
-	 * lifetime of 30 days.
+	 * lifetime of 30 days. Failed writes preserve the last accepted value.
 	 *
 	 * @param	string		$stateName	Name of the state variable.
 	 * @param	mixed		$value		Value to store (any serializable type).
 	 * @throws	\Exception				If setting the cookie fails.
 	 */
 	public function setPersistentState(string $stateName, mixed $value): void {
-
-		$this->persistentState[$stateName] = $value;
 
 		// cookie lifetime is 30 days
 		$params = $this->getPersistentStateCookieParams($stateName, time() + 2592000);
@@ -2422,6 +2222,9 @@ class Application {
 		if (!setcookie($cookieName, serialize($value), $params)) {
 			throw new \Exception('Error setting persistent state cookie ' . $cookieName, ErrorCodes::COOKIE_ERROR);
 		}
+
+		// Publish only accepted writes to readers in the current request.
+		$this->persistentState[$stateName] = $value;
 
 	}
 
@@ -2474,7 +2277,6 @@ class Application {
 	 */
 	final public function scripts(): string {
 
-		$pageScripts = '';
 		$toastConfig = [
 			'driver' => $this->toastDriver
 		];
@@ -2483,46 +2285,11 @@ class Application {
 			$toastConfig['position'] = $this->toastPosition;
 		}
 
-		$pageScripts .= '<script>window.PairToastConfig = ' . json_encode($toastConfig, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . ';</script>' . "\n";
+		$notifications = ($this->modal or count($this->toasts))
+			? $this->getModalScript() . $this->getToastsScript()
+			: null;
 
-		// collect script files
-		foreach ($this->scriptFiles as $file) {
-
-			// initialize attributes render
-			$attribsRender = '';
-
-			// render each attribute based on its variable type (string or boolean)
-			foreach ($file as $tag => $value) {
-				$attribsRender .= ' ' . (is_bool($value) ? $tag : $tag . '="' . htmlspecialchars((string)$value) . '"');
-			}
-
-			// add each script
-			$pageScripts .= '<script' . $attribsRender . '></script>' . "\n";
-
-		}
-
-		// collect plain text scripts
-		if (count($this->scriptContent) or $this->modal or count($this->toasts)) {
-
-			$pageScripts .= "<script defer>\n";
-
-			foreach ($this->scriptContent as $s) {
-				$pageScripts .= $s ."\n";
-			}
-
-			// add modal and toasts
-			if ($this->modal or count($this->toasts)) {
-				$pageScripts .= "document.addEventListener('DOMContentLoaded', function() {\n";
-				$pageScripts .= $this->getModalScript();
-				$pageScripts .= $this->getToastsScript();
-				$pageScripts .= "});\n";
-			}
-
-			$pageScripts .= "</script>";
-
-		}
-
-		return $pageScripts;
+		return PageAssets::scripts($toastConfig, $this->scriptFiles, $this->scriptContent, $notifications);
 
 	}
 
@@ -2531,32 +2298,16 @@ class Application {
 	 */
 	final public function styles(): string {
 
-		$pageStyles = '';
-
-		// collect stylesheets
-		foreach ($this->cssFiles as $href) {
-
-			$pageStyles .= '<link rel="stylesheet" href="' . $href . '">' . "\n";
-
-		}
-
-		// collect manifest
-		foreach ($this->manifestFiles as $href) {
-
-			$pageStyles .= '<link rel="manifest" href="' . $href . '">' . "\n";
-
-		}
-
-		return $pageStyles;
+		return PageAssets::styles($this->cssFiles, $this->manifestFiles);
 
 	}
 
 	/**
 	 * Appends a toast notification message to queue.
 	 *
-	 * @param	string	Toast title (bold).
-	 * @param	string	Error message.
-	 * @param	string	Type of the toast (info|success|warning|error|question|progress), default info.
+	 * @param	string	$title	Toast title (bold).
+	 * @param	string	$message	Error message.
+	 * @param	string|null	$type	Type of the toast (info|success|warning|error|question|progress), default info.
 	 */
 	public function toast(string $title, string $message = '', ?string $type = null): IziToast|SweetToast {
 
@@ -2576,8 +2327,8 @@ class Application {
 	/**
 	 * Proxy function to append an error toast notification to queue.
 	 *
-	 * @param	string	Toast title (bold).
-	 * @param	string	Error message.
+	 * @param	string	$title	Toast title (bold).
+	 * @param	string	$message	Error message.
 	 */
 	public function toastError(string $title, string $message = ''): IziToast|SweetToast {
 
@@ -2588,9 +2339,9 @@ class Application {
 	/**
 	 * Proxy function to append an error toast notification to queue and redirect.
 	 *
-	 * @param	string	Toast title (bold).
-	 * @param	string	Error message.
-	 * @param	string	Redirect URL, optional.
+	 * @param	string	$title	Toast title (bold).
+	 * @param	string	$message	Error message.
+	 * @param	string|null	$url	Redirect URL, optional.
 	 */
 	public function toastErrorRedirect(string $title, string $message = '', ?string $url = null): void {
 
@@ -2603,9 +2354,9 @@ class Application {
 	/**
 	 * Proxy function to append a toast notification to queue and redirect.
 	 *
-	 * @param	string	Toast title (bold).
-	 * @param	string	Message.
-	 * @param	string	Redirect URL, optional.
+	 * @param	string	$title	Toast title (bold).
+	 * @param	string	$message	Message.
+	 * @param	string|null	$url	Redirect URL, optional.
 	 */
 	public function toastRedirect(string $title, string $message = '', ?string $url = null): void {
 
@@ -2684,7 +2435,7 @@ class Application {
 	/**
 	 * Deletes a session state variable.
 	 *
-	 * @param	string	Name of the state variable.
+	 * @param	string	$name	Name of the state variable.
 	 */
 	public function unsetState(string $name): void {
 

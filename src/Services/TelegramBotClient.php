@@ -2,6 +2,7 @@
 
 namespace Pair\Services;
 
+use Pair\Contracts\TextMessengerInterface;
 use Pair\Core\Env;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
@@ -9,7 +10,7 @@ use Pair\Exceptions\PairException;
 /**
  * Lightweight Telegram Bot API client with helpers for common messaging and webhook flows.
  */
-class TelegramBotClient {
+class TelegramBotClient implements TextMessengerInterface {
 
 	/**
 	 * Default Telegram Bot API base URL.
@@ -381,6 +382,13 @@ class TelegramBotClient {
 
 	}
 
+	/** Send a text message using a Telegram chat ID or channel name. */
+	public function sendText(string $to, string $body, array $options = []): array {
+
+		return $this->sendMessage($to, $body, $options);
+
+	}
+
 	/**
 	 * Send a photo using a file ID, URL, or local file path.
 	 */
@@ -654,17 +662,15 @@ class TelegramBotClient {
 
 	}
 
-	/**
-	 * Normalize a local file path or pass through a Telegram file ID / URL unchanged.
-	 *
-	 * @return	string|\CURLFile
-	 *
-	 * @throws PairException
-	 */
-	private function normalizeCertificateInput(mixed $certificate): mixed {
+	/** Accept an upload object or build one from a readable certificate file. */
+	private function normalizeCertificateInput(mixed $certificate): \CURLFile {
 
 		if ($certificate instanceof \CURLFile) {
 			return $certificate;
+		}
+
+		if (!is_string($certificate) and !$certificate instanceof \Stringable) {
+			throw new PairException('Invalid Telegram webhook certificate.', ErrorCodes::TELEGRAM_FAILURE);
 		}
 
 		$certificatePath = trim((string)$certificate);
@@ -673,13 +679,14 @@ class TelegramBotClient {
 			throw new PairException('Telegram webhook certificate path cannot be empty.', ErrorCodes::TELEGRAM_FAILURE);
 		}
 
-		if (!file_exists($certificatePath) or !is_readable($certificatePath)) {
+		$path = realpath($certificatePath);
+		if (false === $path or !is_file($path) or !is_readable($path)) {
 			throw new PairException('Telegram webhook certificate not found or not readable: ' . $certificatePath, ErrorCodes::TELEGRAM_FAILURE);
 		}
 
 		return new \CURLFile(
-			realpath($certificatePath),
-			mime_content_type($certificatePath) ?: 'application/octet-stream',
+			$path,
+			(function_exists('mime_content_type') ? mime_content_type($path) : false) ?: 'application/octet-stream',
 			basename($certificatePath)
 		);
 

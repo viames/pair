@@ -117,6 +117,65 @@ class CrudControllerTest extends TestCase {
 
 	}
 
+	/** A mapping must be callable without arguments, even if a model uses dynamic calls. */
+	public function testConfigArguments(): void {
+
+		$record = new class extends FakeCrudRecord {
+			/** This method serves an unrelated API and requires an argument. */
+			public static function getCrudResourceConfig(string $version): array {
+				return [];
+			}
+
+			/** Public legacy configuration remains available. */
+			public static function getApiConfig(): array {
+				return ['readModel' => FakeCrudIncludeReadModel::class];
+			}
+		};
+		$config = $this->invokeInaccessibleMethod($this->newCrudController(), 'resolveCrudResourceConfig', [$record::class, null]);
+		$this->assertSame(FakeCrudIncludeReadModel::class, $config->readModel());
+
+	}
+
+	/** A private helper on the record must not mask a public static legacy mapping. */
+	public function testPrivateConfig(): void {
+
+		$related = new class extends FakeCrudRecord {
+			/** Local helper unrelated to the public CRUD contract. */
+			private static function getCrudResourceConfig(): array {
+				return [];
+			}
+
+			/** Provide the public legacy mapping. */
+			public static function getApiConfig(): array {
+				return ['readModel' => FakeCrudIncludeReadModel::class];
+			}
+		};
+		$related->seed(['id' => 10, 'name' => 'Admins']);
+		$controller = $this->newCrudController();
+		$result = $this->invokeInaccessibleMethod($controller, 'transformIncludedRecord', [
+			$related, CrudResourceConfig::from([]), 'group'
+		]);
+		$this->assertSame(['id' => 10, 'name' => 'Admins'], $result);
+
+	}
+
+	/** An instance method with the same name is not a static API mapping. */
+	public function testInstanceConfig(): void {
+
+		$related = new class extends FakeCrudRecord {
+			/** An application may define its own instance helper. */
+			public function getApiConfig(): array {
+				return [];
+			}
+		};
+		$this->expectException(\LogicException::class);
+		$this->expectExceptionMessage('requires an explicit readModel or resource mapping');
+		$this->invokeInaccessibleMethod($this->newCrudController(), 'transformIncludedRecord', [
+			$related, CrudResourceConfig::from([]), 'group'
+		]);
+
+	}
+
 	/**
 	 * Verify transformResource uses the configured read model, sparse fields, and singular includes.
 	 */

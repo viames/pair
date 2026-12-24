@@ -67,8 +67,8 @@ class Utilities {
 	/**
 	 * Check if passed file is one of passed MIME Content Type.
 	 *
-	 * @param	string	Path to file.
-	 * @param	string|array	Expected MIME Content Type or array of MIME Content Types.
+	 * @param	string	$file	Path to file.
+	 * @param	string|array	$validMime	Expected MIME Content Type or array of MIME Content Types.
 	 */
 	private static function checkFileMime(string $file, string|array $validMime): bool {
 
@@ -94,8 +94,8 @@ class Utilities {
 	/**
 	 * Cleans out a string from any unwanted char. Useful for file-names.
 	 *
-	 * @param	string		Original string.
-	 * @param	string|null	Optional custom separator.
+	 * @param	string	$string	Original string.
+	 * @param	string|null	$sep	Optional custom separator.
 	 */
 	public static function cleanFilename(string $string, ?string $sep = null): string {
 
@@ -114,8 +114,8 @@ class Utilities {
 	 * Cleans out a string from everything is not words, number and minus sign or custom separator.
 	 * Also converts diacritics to standard ascii, reduces multiple separators and lowercases the string.
 	 *
-	 * @param	string	Original string.
-	 * @param	string|null	Optional custom separator to use instead of minus.
+	 * @param	string	$string	Original string.
+	 * @param	string|null	$sep	Optional custom separator to use instead of minus.
 	 */
 	public static function cleanUp(string $string, ?string $sep = null): string {
 
@@ -185,7 +185,7 @@ class Utilities {
 	/**
 	 * Replaces diacritics chars with similars in standard ascii.
 	 *
-	 * @param	string	Text to clean.
+	 * @param	string	$text	Text to clean.
 	 */
 	public static function convertDiacritics(string $text): string {
 
@@ -206,25 +206,29 @@ class Utilities {
 	}
 
 	/**
-	 * Deletes folder with all files and subfolders. Returns true if deletion happens,
-	 * false if folder or file is not found or in case of errors.
+	 * Remove a directory tree or link. A missing path is already removed.
 	 *
-	 * @param	string	Relative or absolute directory.
+	 * @param	string	$dir	Relative or absolute path.
 	 */
 	public static function deleteFolder($dir): bool {
 
+		// file_exists() follows links and reports a missing target as a missing entry.
+		if (is_link($dir)) return unlink($dir);
 		if (!file_exists($dir)) return true;
 
-		if (!is_dir($dir) or is_link($dir)) return unlink($dir);
+		if (!is_dir($dir)) return unlink($dir);
 
 		foreach (scandir($dir) as $item) {
 
 			if ($item == '.' or $item == '..') continue;
 
-			if (!self::deleteFolder($dir . "/" . $item)) {
-				chmod($dir . "/" . $item, 0777);
-				if (!self::deleteFolder($dir . "/" . $item)) return false;
+			$path = $dir . '/' . $item;
+			$removed = self::deleteFolder($path);
+			// Retry after changing permissions only for a real entry, never a link target.
+			if (!$removed and !is_link($path) and chmod($path, 0777)) {
+				$removed = self::deleteFolder($path);
 			}
+			if (!$removed) return false;
 
 		}
 
@@ -233,10 +237,30 @@ class Utilities {
 	}
 
 	/**
+	 * Align each row to the first object's public properties without copying the full export.
+	 */
+	private static function csvRows(array $rows, array $columns): \Generator {
+
+		$empty = array_fill_keys($columns, null);
+
+		foreach ($rows as $row) {
+			$values = get_object_vars($row);
+			if (array_keys($values) === $columns) {
+				yield $row;
+				continue;
+			}
+
+			// Leave missing cells blank and ignore fields outside the header.
+			yield (object)array_replace($empty, array_intersect_key($values, $empty));
+		}
+
+	}
+
+	/**
 	 * Download a CSV file with the lines passed in an array of objects.
 	 *
-	 * @param	array List of objects from which the header will be created from the first row.
-	 * @param	string Optional name for the document (with extension).
+	 * @param	array	$data	List of objects from which the header will be created from the first row.
+	 * @param	string|null	$name	Optional name for the document (with extension).
 	 * @return	bool
 	 */
 	public static function exportCsvForExcel(array $data, ?string $name = null): bool {
@@ -254,17 +278,18 @@ class Utilities {
 		fputs($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
 		// if there is at least one row, it writes header and data rows
-		if (isset($data[0])) {
+		if ($data) {
 
-			// properties of the first object in the list
-			$headValues = array_keys(get_object_vars($data[0]));
+			// Use the first row even when the input array is keyed by record ID.
+			$headValues = array_keys(get_object_vars($data[array_key_first($data)]));
+			$data = self::csvRows($data, $headValues);
 
 			// first line with the object keys
-			fputcsv($file, $headValues, $delimiter);
+			fputcsv($file, $headValues, $delimiter, '"', '\\');
 
 			// all subsequent lines
 			foreach ($data as $row) {
-				fputcsv($file, get_object_vars($row), $delimiter);
+				fputcsv($file, get_object_vars($row), $delimiter, '"', '\\');
 			}
 
 		}
@@ -288,9 +313,10 @@ class Utilities {
 	 * Returns the object with the property closest to the value passed as a parameter,
 	 * searching the indicated property of the object list passed.
 	 *
-	 * @param Collection|array List of objects to search.
-	 * @param string Name of the property that contains the name to compare.
-	 * @param string Value to search for.
+	 * @param	Collection|array	$objectList	List of objects to search.
+	 * @param	string	$propertyName	Name of the property that contains the name to compare.
+	 * @param	string	$searchedValue	Value to search for.
+	 * @param	bool|null	$caseSensitive	Whether the comparison is case-sensitive.
 	 * @return object The closest object.
 	 */
 	public static function findSimilar(Collection|array $objectList, string $propertyName, string $searchedValue, ?bool $caseSensitive = false): object {
@@ -328,7 +354,7 @@ class Utilities {
 	/**
 	 * Checks and fixes path with missing trailing slash.
 	 *
-	 * @param	string	Path.
+	 * @param	string	$path	Path.
 	 */
 	public static function fixTrailingSlash(string &$path): void {
 
@@ -356,8 +382,8 @@ class Utilities {
 	/**
 	 *  Returns list of dates based on date range
 	 *
-	 * @param  string	Start Date
-	 * @param  string	End Date
+	 * @param	string	$sStartDate	Start Date
+	 * @param	string	$sEndDate	End Date
 	 * @return array
 	 */
 	public static function getDatesFromRange($sStartDate, $sEndDate) {
@@ -385,32 +411,24 @@ class Utilities {
 	}
 
 	/**
-	 * Get the backtrace and assemble an array with comprehensible items.
+	 * Return up to 32 caller frames with source locations and no argument values.
 	 *
 	 * @return string[]
 	 */
 	public static function getDebugBacktrace(): array {
 
-		// get the backtrace and remove the error handler entry
-		$backtrace = debug_backtrace();
+		// Keep at most 32 caller frames; uploaded files and other arguments must never be copied.
+		$backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 33);
 		array_shift($backtrace);
 
 		$ret = [];
 
 		foreach ($backtrace as $event) {
 
-			$args = [];
-
-			if (array_key_exists('args', $event)) {
-				foreach ($event['args'] as $arg) {
-					$args[] = is_array($arg) ? 'array' : (is_object($arg) ? get_class($arg) : (string)$arg);
-				}
-			}
-
 			// assemble all event’s info
 			$ret[] =
 			(isset($event['class']) ? $event['class'] .  $event['type'] : '') . $event['function'] .
-			'(' . implode(', ', $args) . ')' .
+			'()' .
 			(isset($event['file']) ? ' | file ' . basename($event['file']) : '') .
 			(isset($event['line']) ? ' line ' . $event['line'] : '');
 
@@ -423,9 +441,9 @@ class Utilities {
 	/**
 	 * List of directory’s file recursively with subfolders.
 	 *
-	 * @param	string	Relative path of the interested folder to scan.
-	 * @param	string	Internal, subfolder recursive name-cache.
-	 * @param	array	Internal, empty array at first scan.
+	 * @param	string	$path	Relative path of the interested folder to scan.
+	 * @param	string|null	$subfolder	Internal, subfolder recursive name-cache.
+	 * @param	array	$fileList	Internal, empty array at first scan.
 	 */
 	public static function getDirectoryFilenames(string $path, ?string $subfolder = null, array $fileList = []): array {
 
@@ -470,7 +488,7 @@ class Utilities {
 	 * Analyzes a MimeType string and returns a FontAwesome icon class
 	 * based on its main type (image, pdf, word, excel, zip, generic).
 	 *
-	 * @param	string	IANA Standard mime-type, RFC 6838.
+	 * @param	string	$mimeType	IANA Standard mime-type, RFC 6838.
 	 * @return	\stdClass
 	 */
 	public static function getIconByMimeType($mimeType): \stdClass {
@@ -556,7 +574,7 @@ class Utilities {
 	 * Converts string date coming by email in various RFC formats to DateTime. If fails or gets
 	 * a date over current time, sets as now.
 	 *
-	 * @param	string	Date in various formats.
+	 * @param	string	$date	Date in various formats.
 	 */
 	public static function getDateTimeFromRfc(string $date): ?\DateTime {
 
@@ -587,7 +605,7 @@ class Utilities {
 	/**
 	 * Scan the whole system searching for ActiveRecord classes. These will be include_once.
 	 *
-	 * @return	array[class][file,folder,tableName,constructor,getInstance,pair]
+	 * @return array<class-string, array{file: string, folder: string, tableName: string, constructor: bool, getInstance: bool, pair: bool}>
 	 */
 	public static function getActiveRecordClasses(): array {
 
@@ -808,7 +826,7 @@ class Utilities {
 	/**
 	 * Return a standard ascii one or a predefined icon HTML as constant.
 	 *
-	 * @param	bool	Value to show as an icon.
+	 * @param	bool	$value	Value to show as an icon.
 	 */
 	public static function getBoolIcon(bool $value): string {
 
@@ -823,8 +841,8 @@ class Utilities {
 	/**
 	 * Convert a snake case variable name into camel case.
 	 *
-	 * @param	string	Snake case variable name.
-	 * @param	bool	Optional to have first letter capital case.
+	 * @param	string	$varName	Snake case variable name.
+	 * @param	bool	$capFirst	Optional to have first letter capital case.
 	 */
 	public static function getCamelCase(string $varName, bool $capFirst = false): string {
 
@@ -893,8 +911,8 @@ class Utilities {
 	/**
 	 * Return public URL of a document by its path in the file system.
 	 *
-	 * @param	string		Full path into the file system.
-	 * @param	bool		If true, add timestamp of the last file edit. Default false.
+	 * @param	string	$filePath	Full path into the file system.
+	 * @param	bool	$addTimestamp	If true, add timestamp of the last file edit. Default false.
 	 *
 	 * @throws	PairException
 	 */
@@ -928,7 +946,7 @@ class Utilities {
 	/**
 	 * Return a random alpha-numeric string of specified length.
 	 *
-	 * @param	int 	Wanted string length.
+	 * @param	int	$length	Wanted string length.
 	 */
 	public static function getRandomString(int $length): string {
 
@@ -940,7 +958,7 @@ class Utilities {
 	/**
 	 * Processes a plural object name and returns its name in the singular. Valid only for the English
 	 * language. Respect the case of the plural noun.
-	 * @param	string	Plural object name.
+	 * @param	string	$plural	Plural object name.
 	 * @return	string	Singular object name.
 	 */
 	public static function getSingularObjectName(string $plural): string {
@@ -985,9 +1003,9 @@ class Utilities {
 	}
 
 	/**
-	 * Will returns a div tag with timeago content.
+	 * Render a relative time label for a date, timestamp or date string.
 	 *
-	 * @param	mixed	DateTime, integer-timestamp or string date.
+	 * @param	\DateTime|int|string|null	$date	Date, Unix timestamp or date string. Null displays the unavailable-date label.
 	 */
 	public static function getTimeago($date): string {
 
@@ -1031,7 +1049,7 @@ class Utilities {
 	/**
 	 * Return a date in the local language using the IntlDateFormatter::format() method.
 	 * 
-	 * @param	string					$format 	Formatting pattern, for example “dd MMMM Y hh:mm”.
+	 * @param	string|null	$format	Formatting pattern, for example “dd MMMM Y hh:mm”.
 	 * @param	\DateTimeInterface|null $dateTime	The date object to be formatted, it will be the current date if null.
 	 * @return	string								Formatted date string.
 	 */
@@ -1137,7 +1155,7 @@ class Utilities {
 	/**
 	 * Check if passed file is an image.
 	 *
-	 * @param	string	Path to file.
+	 * @param	string	$file	Path to file.
 	 */
 	public static function isImage(string $file): bool {
 
@@ -1160,7 +1178,7 @@ class Utilities {
 	/**
 	 * Check if a string is in JSON format.
 	 *
-	 * @param	string	The string to check.
+	 * @param	string	$string	The string to check.
 	 */
 	public static function isJson(string $string): bool {
 
@@ -1172,7 +1190,7 @@ class Utilities {
 	/**
 	 * Check if passed file is an Adobe PDF document.
 	 *
-	 * @param	string	Path to file.
+	 * @param	string	$file	Path to file.
 	 */
 	public static function isPdf(string $file): bool {
 
@@ -1228,10 +1246,10 @@ class Utilities {
 	/**
 	 * Proxy method to print a JSON error message with the error code and message passed as parameters.
 	 *
-	 * @param	string	Error code to print on user.
-	 * @param	string	Error message to print on user.
-	 * @param	int		Optional HTTP code (default 400).
-	 * @param	array	Optional extra data to add to the JSON response.
+	 * @param	string	$errorCode	Error code to print on user.
+	 * @param	string	$errorMessage	Error message to print on user.
+	 * @param	int	$httpCode	Optional HTTP code (default 400).
+	 * @param	array	$extra	Optional extra data to add to the JSON response.
 	 */
 	public static function jsonError(string $errorCode, string $errorMessage, int $httpCode=400, array $extra = []): void {
 
@@ -1246,8 +1264,8 @@ class Utilities {
 	 * Print a JSON response with the data passed as a parameter. The default HTTP code is 200, but it will be replaced
 	 * with 204 if the data is empty.
 	 *
-	 * @param	object|array	Data to be printed in JSON format.
-	 * @param	int			Optional HTTP code (default 200).
+	 * @param	object|array|null	$data	Data to be printed in JSON format.
+	 * @param	int	$httpCode	Optional HTTP code (default 200).
 	 */
 	public static function jsonResponse(object|array|null $data, int $httpCode=200): void {
 
@@ -1268,7 +1286,7 @@ class Utilities {
 	/**
 	 * Prints a JSON object with message property.
 	 *
-	 * @param	string	Message to print on user.
+	 * @param	string	$message	Message to print on user.
 	 */
 	public static function jsonSuccess(string $message): void {
 
@@ -1279,9 +1297,9 @@ class Utilities {
 	/**
 	 * Proxy method to print a JSON error message.
 	 *
-	 * @param	string	Error message to print on user.
-	 * @param	int|null	Error code (optional).
-	 * @param	int|null	HTTP code (optional, 400 by default).
+	 * @param	string	$message	Error message to print on user.
+	 * @param	int|null	$code	Error code (optional).
+	 * @param	int|null	$httpCode	HTTP code (optional, 400 by default).
 	 * @deprecated	Use jsonError() instead.
 	 */
 	public static function pairJsonError(string $message, ?int $code = null, ?int $httpCode = null): void {
@@ -1298,7 +1316,7 @@ class Utilities {
 	 * Prints a JSON object with three properties, useful for ajax returns: (string)message,
 	 * (bool)error, (string)log.
 	 *
-	 * @param	string	Error message to print on user.
+	 * @param	string	$message	Error message to print on user.
 	 * @deprecated	Use jsonResponse() instead.
 	 */
 	public static function pairJsonMessage(string $message): void {
@@ -1311,7 +1329,6 @@ class Utilities {
 	 * Prints a JSON object with three properties, useful for ajax returns: (string)message,
 	 * (bool)error, (string)log.
 	 *
-	 * @param	string	Error message to print on user.
 	 * @deprecated	Use jsonResponse() instead.
 	 */
 	public static function pairJsonSuccess(): void {
@@ -1324,11 +1341,11 @@ class Utilities {
 	 * Prints a JSON object with four properties, useful for ajax returns: (object)data,
 	 * (string)message, (bool)error, (string)log.
 	 *
-	 * @param	object	Structured object containing data.
-	 * @param	string	Error message to print on user (optional).
-	 * @param	bool	Error flag, set true to notice about error (optional).
-	 * @param	bool	Error code (optional).
-	 * @param	int		HTTP code (optional).
+	 * @param	mixed	$data	Response payload, omitted when null.
+	 * @param	string|null	$message	Error message to print on user (optional).
+	 * @param	bool	$error	Error flag, set true to notice about error (optional).
+	 * @param	int|null	$code	Error code (optional).
+	 * @param	int|null	$httpCode	HTTP code (optional).
 	 * @deprecated	Use jsonResponse() instead.
 	 */
 	public static function pairJsonData(mixed $data, ?string $message = null, bool $error = false, ?int $code = null, ?int $httpCode = null): void {
@@ -1371,7 +1388,7 @@ class Utilities {
 	/**
 	 * Prints an alphabetical filter with links from A to Z.
 	 *
-	 * @param	string	$selected	Current selected list item, if any.
+	 * @param	string|null	$selected	Current selected list item, if any.
 	 */
 	public static function printAlphaFilter(?string $selected = null): void {
 
@@ -1416,8 +1433,8 @@ class Utilities {
 	/**
 	 * Creates a random file name and checks it doesn’t exists.
 	 *
-	 * @param	string	File extension or the whole filename.
-	 * @param	string	Path to file, with or without trailing slash.
+	 * @param	string	$extension	File extension or the whole filename.
+	 * @param	string	$path	Path to file, with or without trailing slash.
 	 */
 	public static function randomFilename(string $extension, string $path): string {
 
@@ -1427,14 +1444,9 @@ class Utilities {
 		$pathParts = pathinfo($extension);
 		$ext = isset($pathParts['extension']) ? $pathParts['extension'] : $extension;
 
-		$newName	= substr(md5(microtime(true)),0,10);
-		$filename	= $newName . '.' . $ext;
-
-		// in case exists, create a new name
-		while (file_exists($path . $filename)) {
-			$newName = substr(md5(microtime(true)),0,10);
-			$filename = $newName . '.' . $ext;
-		}
+		do {
+			$filename = bin2hex(random_bytes(5)) . '.' . $ext;
+		} while (file_exists($path . $filename) or is_link($path . $filename));
 
 		return $filename;
 
@@ -1443,7 +1455,7 @@ class Utilities {
 	/**
 	 * Prints a message "NoData..." in a contextual feedback messages.
 	 *
-	 * @param	string	Optional custom message to print in the alert message container.
+	 * @param	string|null	$customMessage	Optional custom message to print in the alert message container.
 	 */
 	public static function showNoDataAlert(?string $customMessage = null) {
 
@@ -1487,23 +1499,24 @@ class Utilities {
 	}
 
 	/**
-	 * Rename a file if another with same name exists, adding hash of current date. It keep safe
-	 * the filename extension.
+	 * Suggest an unused name while preserving the original extension.
 	 *
-	 * @param	string	Original file-name with or without extension.
-	 * @param	string	Path to file, with or without trailing slash.
+	 * @param	string	$filename	Original file-name with or without extension.
+	 * @param	string	$path	Path to file, with or without trailing slash.
 	 */
 	public static function uniqueFilename(string $filename, string $path): string {
 
 		// fixes path if not containing trailing slash
 		self::fixTrailingSlash($path);
 
-		if (file_exists($path . $filename)) {
-			$dot  = strrpos($filename,'.');
-			$ext  = substr($filename,$dot);
-			$name = substr($filename,0,$dot);
-			$hash = substr(md5(time()),0,6);
-			$filename = $name . '-' . $hash . $ext;
+		if (file_exists($path . $filename) or is_link($path . $filename)) {
+			// A leading dot alone marks a hidden file, not an extension.
+			$dot = strrpos($filename, '.');
+			$extension = $dot ? substr($filename, $dot) : '';
+			$stem = $dot ? substr($filename, 0, $dot) : $filename;
+			do {
+				$filename = $stem . '-' . bin2hex(random_bytes(3)) . $extension;
+			} while (file_exists($path . $filename) or is_link($path . $filename));
 		}
 
 		return $filename;
@@ -1541,8 +1554,9 @@ class Utilities {
 	/**
 	 * Creates a plain text string from any variable type.
 	 *
-	 * @param	mixed	Variable of any type.
-	 * @param	bool	Flag to hide var type.
+	 * @param	mixed	$var	Variable of any type.
+	 * @param	bool	$showTypes	Whether to prefix values with their PHP type.
+	 * @param	int|null	$indent	Initial indentation level.
 	 */
 	public static function varToText($var, bool $showTypes = true, ?int $indent=0): string {
 
@@ -1553,9 +1567,8 @@ class Utilities {
 		};
 
 		$type = gettype($var);
-		$text = is_null($type) ?
-			'null' :
-			($showTypes ? $type . ':' : '');
+		// gettype(NULL) returns uppercase NULL; retain the optional type prefix.
+		$text = $showTypes ? $type . ':' : '';
 
 		switch ($type) {
 
@@ -1590,7 +1603,7 @@ class Utilities {
 					$getIndent(0) . '}';
 				break;
 
-			case 'null':
+			case 'NULL':
 				$text .= 'null';
 				break;
 

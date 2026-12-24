@@ -13,6 +13,14 @@ use Pair\Helpers\Utilities;
 
 /**
  * Manages ZIP-backed installable packages and their manifest lifecycle.
+ *
+ * @property string|null $type
+ * @property string|null $name
+ * @property string|null $baseFolder
+ * @property string|null $version
+ * @property string|null $dateReleased
+ * @property string|null $appVersion
+ * @property array $options
  */
 class InstallablePackage {
 
@@ -82,7 +90,7 @@ class InstallablePackage {
 	/**
 	 * Return a package metadata property value.
 	 *
-	 * @param	string	Property’s name.
+	 * @param	string	$name	Property’s name.
 	 */
 	public function __get(string $name): mixed {
 
@@ -97,8 +105,8 @@ class InstallablePackage {
 	/**
 	 * Set a package metadata property value.
 	 *
-	 * @param	string	Property’s name.
-	 * @param	mixed	Property’s value.
+	 * @param	string	$name	Property’s name.
+	 * @param	mixed	$value	Property’s value.
 	 */
 	public function __set(string $name, mixed $value): void {
 
@@ -131,22 +139,22 @@ class InstallablePackage {
 		$packageFolder = null;
 
 		try {
-			$manifestIndex = static::locateManifestIndex($zip);
-			$manifestPath = static::normalizeArchivePath((string)$zip->getNameIndex($manifestIndex));
+			$manifestIndex = self::locateManifestIndex($zip);
+			$manifestPath = self::normalizeArchivePath((string)$zip->getNameIndex($manifestIndex));
 			$manifestContents = $zip->getFromIndex($manifestIndex);
 
 			if (!is_string($manifestContents)) {
 				throw new PairException('Manifest file cannot be read from package archive');
 			}
 
-			$manifest = static::loadManifestXml($manifestContents);
-			$record = static::buildRecordFromManifest($manifest);
+			$manifest = self::loadManifestXml($manifestContents);
+			$record = self::buildRecordFromManifest($manifest);
 			$this->baseFolder = $record->getPackageBaseFolder();
-			$packageFolder = static::resolvePackageFolder($manifest, $this->baseFolder);
+			$packageFolder = self::resolvePackageFolder($manifest, $this->baseFolder);
 
-			static::createPackageFolder($packageFolder);
-			static::copyManifestFiles($zip, $manifest, $manifestPath, $packageFolder);
-			static::storeRecordFromManifest($record, $manifest);
+			self::createPackageFolder($packageFolder);
+			self::copyManifestFiles($zip, $manifest, $manifestPath, $packageFolder);
+			self::storeRecordFromManifest($record, $manifest);
 		} catch (\Throwable $error) {
 			if (is_string($packageFolder) and is_dir($packageFolder)) {
 				Utilities::deleteFolder($packageFolder);
@@ -181,7 +189,7 @@ class InstallablePackage {
 			throw new PairException('Manifest file ' . $file . ' cannot be read');
 		}
 
-		return static::loadManifestXml($contents);
+		return self::loadManifestXml($contents);
 
 	}
 
@@ -192,8 +200,8 @@ class InstallablePackage {
 	 */
 	public static function createRecordFromManifest(\SimpleXMLElement $manifest): InstallablePackageRecord {
 
-		$record = static::buildRecordFromManifest($manifest);
-		static::storeRecordFromManifest($record, $manifest);
+		$record = self::buildRecordFromManifest($manifest);
+		self::storeRecordFromManifest($record, $manifest);
 
 		return $record;
 
@@ -207,7 +215,7 @@ class InstallablePackage {
 	private static function buildRecordFromManifest(\SimpleXMLElement $manifest): InstallablePackageRecord {
 
 		$app = Application::getInstance();
-		$mPackage = static::getManifestPackageNode($manifest);
+		$mPackage = self::getManifestPackageNode($manifest);
 		$mAttributes = $mPackage->attributes();
 		$type = ucfirst(trim((string)$mAttributes->type));
 
@@ -222,7 +230,7 @@ class InstallablePackage {
 			throw new PairException('Package record class ' . $class . ' is not available');
 		}
 
-		$name = static::readManifestValue($mPackage, 'name');
+		$name = self::readManifestValue($mPackage, 'name');
 
 		if ($class::packageRecordExists($name)) {
 			$msg = Translator::do('PACKAGE_IS_ALREADY_INSTALLED', $name);
@@ -231,9 +239,9 @@ class InstallablePackage {
 
 		$record = new $class();
 		$record->name = $name;
-		$record->version = static::readManifestValue($mPackage, 'version');
-		$record->dateReleased = static::readManifestDate($mPackage, 'dateReleased')->format('Y-m-d H:i:s');
-		$record->appVersion = static::readManifestValue($mPackage, 'appVersion');
+		$record->version = self::readManifestValue($mPackage, 'version');
+		$record->dateReleased = self::readManifestDate($mPackage, 'dateReleased')->format('Y-m-d H:i:s');
+		$record->appVersion = self::readManifestValue($mPackage, 'appVersion');
 		$record->installedBy = $app->currentUser->id;
 		$record->dateInstalled = new \DateTime();
 
@@ -251,7 +259,7 @@ class InstallablePackage {
 	 */
 	private static function copyManifestFiles(\ZipArchive $zip, \SimpleXMLElement $manifest, string $manifestPath, string $packageFolder): void {
 
-		$files = static::getManifestPackageNode($manifest)->files->children();
+		$files = self::getManifestPackageNode($manifest)->files->children();
 
 		if (!count($files)) {
 			throw new PairException('Package manifest does not declare files to install');
@@ -261,11 +269,11 @@ class InstallablePackage {
 		$archiveRoot = '.' === $archiveRoot ? '' : $archiveRoot;
 
 		foreach ($files as $file) {
-			$relativeFile = static::normalizeArchivePath((string)$file);
+			$relativeFile = self::normalizeArchivePath((string)$file);
 			$archiveFile = '' === $archiveRoot ? $relativeFile : $archiveRoot . '/' . $relativeFile;
 			$destination = $packageFolder . '/' . $relativeFile;
 
-			static::copyArchiveFile($zip, $archiveFile, $destination);
+			self::copyArchiveFile($zip, $archiveFile, $destination);
 		}
 
 	}
@@ -288,7 +296,7 @@ class InstallablePackage {
 		$destinationFolder = dirname($destination);
 
 		if (!is_dir($destinationFolder)) {
-			static::createPackageFolder($destinationFolder);
+			self::createPackageFolder($destinationFolder);
 		}
 
 		$target = fopen($destination, 'wb');
@@ -340,7 +348,7 @@ class InstallablePackage {
 	 */
 	private static function getManifestPackageNode(\SimpleXMLElement $manifest): \SimpleXMLElement {
 
-		if (!isset($manifest->package) or !$manifest->package instanceof \SimpleXMLElement) {
+		if (!isset($manifest->package)) {
 			throw new PairException('Package manifest does not contain a package node');
 		}
 
@@ -364,7 +372,7 @@ class InstallablePackage {
 			throw new PairException('Manifest file is not valid XML');
 		}
 
-		static::getManifestPackageNode($manifest);
+		self::getManifestPackageNode($manifest);
 
 		return $manifest;
 
@@ -451,7 +459,7 @@ class InstallablePackage {
 	private static function readManifestDate(\SimpleXMLElement $node, string $name): \DateTimeImmutable {
 
 		try {
-			return new \DateTimeImmutable(static::readManifestValue($node, $name));
+			return new \DateTimeImmutable(self::readManifestValue($node, $name));
 		} catch (\Throwable $error) {
 			throw new PairException('Package manifest date ' . $name . ' is not valid', 0, $error);
 		}
@@ -466,7 +474,7 @@ class InstallablePackage {
 	 */
 	private static function resolvePackageFolder(\SimpleXMLElement $manifest, string $baseFolder): string {
 
-		$folder = static::normalizeArchivePath(static::readManifestValue(static::getManifestPackageNode($manifest), 'folder'));
+		$folder = self::normalizeArchivePath(self::readManifestValue(self::getManifestPackageNode($manifest), 'folder'));
 
 		if (str_contains($folder, '/')) {
 			throw new PairException('Package folder must be a single folder name');
@@ -484,7 +492,7 @@ class InstallablePackage {
 	 */
 	private static function storeRecordFromManifest(InstallablePackageRecord $record, \SimpleXMLElement $manifest): void {
 
-		$packageNode = static::getManifestPackageNode($manifest);
+		$packageNode = self::getManifestPackageNode($manifest);
 
 		if (!$record->storeFromPackageManifest($packageNode->options)) {
 			throw new PairException('Package record could not be stored');
@@ -548,9 +556,9 @@ class InstallablePackage {
 	/**
 	 * Recursively adds all files and all sub-directories to a ZIP file.
 	 *
-	 * @param	string		Folder without trailing slash.
-	 * @param	ZipArchive	Reference ZIP file parameter.
-	 * @param	string		Parent path that will be excluded from all files path.
+	 * @param	string	$folder	Folder without trailing slash.
+	 * @param	\ZipArchive	$zipFile	Reference ZIP file parameter.
+	 * @param	string	$parentPath	Parent path that will be excluded from all files path.
 	 */
 	private static function addFolderToArchive(string $folder, \ZipArchive &$zipFile, string $parentPath): void {
 

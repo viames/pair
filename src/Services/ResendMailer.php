@@ -135,12 +135,12 @@ class ResendMailer extends Mailer {
 	/**
 	 * Send a legacy Pair HTML email through Resend.
 	 *
-	 * @param	array		List of recipients as strings, arrays, or objects with email/name fields.
-	 * @param	string		Email subject.
-	 * @param	string		Content title.
-	 * @param	string		Content text.
-	 * @param	array		Optional attachment objects or arrays.
-	 * @param	array		Optional carbon copy recipients.
+	 * @param	array<string|array{email: string, name?: string}|object>	$recipients	Recipients as addresses or records with email and name fields.
+	 * @param	string	$subject	Email subject.
+	 * @param	string	$title	Content title.
+	 * @param	string	$text	Content text.
+	 * @param	array	$attachments	Optional attachment objects or arrays.
+	 * @param	array<string|array{email: string, name?: string}|object>	$ccs	Carbon copy recipients as addresses or records with email and name fields.
 	 *
 	 * @throws PairException
 	 */
@@ -256,7 +256,8 @@ class ResendMailer extends Mailer {
 		$type = $this->webhookEventType($event);
 		$handler = $handlers[$type] ?? $handlers['*'] ?? null;
 
-		if ($handler) {
+		// Only an absent handler may be acknowledged without execution.
+		if (!is_null($handler)) {
 
 			if (!is_callable($handler)) {
 				throw new \InvalidArgumentException('Resend webhook handler for "' . $type . '" must be callable.');

@@ -91,12 +91,19 @@ class QueryGrammar {
 
 		foreach ($query->joins as $join) {
 
-			if ($join instanceof JoinClause) {
+			if ($join instanceof JoinClause or isset($join['clauses'])) {
 
+				// Subquery and cross joins carry the same clauses as JoinClause in array form.
+				$join = (object)$join;
 				$table = $this->wrapTable($join->table, $query->wrapIdentifiers);
-				$clauses = $this->compileJoinClauses($join->clauses, $query->wrapIdentifiers);
+				$type = strtoupper($join->type);
+				if ('CROSS' === $type and !$join->clauses) {
+					$sql[] = "CROSS JOIN {$table}";
+					continue;
+				}
 
-				$sql[] = strtoupper($join->type) . " JOIN {$table} ON {$clauses}";
+				$clauses = $this->compileJoinClauses($join->clauses, $query->wrapIdentifiers);
+				$sql[] = "{$type} JOIN {$table} ON {$clauses}";
 
 			} elseif (isset($join['sql'])) {
 

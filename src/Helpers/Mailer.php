@@ -2,6 +2,7 @@
 
 namespace Pair\Helpers;
 
+use Pair\Contracts\MailTransportInterface;
 use Pair\Core\Application;
 use Pair\Core\Env;
 use Pair\Exceptions\ErrorCodes;
@@ -13,7 +14,7 @@ use Pair\Models\User;
 /**
  * Base class for sending e-mails.
  */
-abstract class Mailer {
+abstract class Mailer implements MailTransportInterface {
 
 	/**
 	 * The list of admin email addresses.
@@ -203,9 +204,9 @@ abstract class Mailer {
 	/**
 	 * Return the HTML code of an email.
 	 *
-	 * @param	string	Pre-header for content preview on certain devices.
-	 * @param	string	Content title.
-	 * @param	string	Content text.
+	 * @param	string	$preHeader	Pre-header for content preview on certain devices.
+	 * @param	string	$title	Content title.
+	 * @param	string	$text	Content text.
 	 */
 	protected function getBody(string $preHeader, string $title, string $text): string {
 
@@ -410,12 +411,12 @@ abstract class Mailer {
 	 * If the Development option is active, the recipient becomes the list of admin in
 	 * the options.
 	 *
-	 * @param	array		List of recipients as stdClass objects with email and name properties.
-	 * @param	string		Email subject.
-	 * @param	string		Content title.
-	 * @param	string		Content text.
-	 * @param	stdClass[]	Optional attachment objects {filePath, name}.
-	 * @param	stdClass[]	List of carbon copy addresses as stdClass objects with email and name properties.
+	 * @param	array<string|array{email: string, name?: string}|object>	$recipients	Recipients as addresses or records with email and name fields.
+	 * @param	string	$subject	Email subject.
+	 * @param	string	$title	Content title.
+	 * @param	string	$text	Content text.
+	 * @param	object[]	$attachments	Optional attachment objects with filePath and name fields.
+	 * @param	array<string|array{email: string, name?: string}|object>	$ccs	Carbon copy recipients as addresses or records with email and name fields.
 	 *
 	 * @throws	PairException
 	 */
@@ -424,8 +425,8 @@ abstract class Mailer {
 	/**
 	 * Create an HTML email with link to reset-password.
 	 *
-	 * @param	User	Recipient user.
-	 * @param	string	Random string to reset password.
+	 * @param	User	$user	Recipient user.
+	 * @param	string	$randomString	Random string to reset password.
 	 */
 	public function sendPasswordReset(User $user, string $randomString): void {
 
@@ -481,7 +482,7 @@ abstract class Mailer {
 	/**
 	 * Set the configuration of the email sender.
 	 *
-	 * @param	array	Associative array with configuration options (fromAddress, fromName, applicationLogo, charSet, adminEmails).
+	 * @param	array	$config	Associative array with configuration options (fromAddress, fromName, applicationLogo, charSet, adminEmails).
 	 */
 	public function setConfig(array $config): void {
 
@@ -492,9 +493,9 @@ abstract class Mailer {
 	/**
 	 * Send a test email.
 	 * 
-	 * @param	string|null	$testToSend		Custom text to send in the email body.
+	 * @param	string|null	$textToSend		Custom text to send in the email body.
 	 * @param	string|null	$recipientName	Name of the recipient.
-	 * @param	string|null	$recipientEmail	Email address of the recipient. If null, the email is sent to all administratos.
+	 * @param	string|null	$recipientEmail	Email address of the recipient. If null, the email is sent to all administrators.
 	 */
 	public function test(?string $textToSend = null, ?string $recipientName = null, $recipientEmail = null): void {
 

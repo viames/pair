@@ -16,6 +16,15 @@ use Pair\Orm\ActiveRecord;
  * Legacy MVC view kept only as a Pair v4 migration bridge.
  *
  * @deprecated Pair v4 prefers typed page state rendered from Pair\Web\Controller.
+ *
+ * @property Application $app
+ * @property Pagination $pagination
+ * @property string $name
+ * @property string $layout
+ * @property string $modulePath
+ * @property Translator $translator
+ * @property string $moduleUrl
+ * @property Model $model
  */
 abstract class View {
 
@@ -135,7 +144,7 @@ abstract class View {
 	 * Returns, if it exists, the variable assigned to the layout,
 	 * otherwise the property of the method, otherwise null.
 	 *
-	 * @param	string	Name of the variable.
+	 * @param	string	$name	Name of the variable.
 	 * @throws	AppException	If the property doesn’t exist.
 	 */
 	public function __get(string $name): mixed {
@@ -153,8 +162,8 @@ abstract class View {
 	/**
 	 * Sets the property’s value.
 	 *
-	 * @param	string	Property’s name.
-	 * @param	mixed	Property’s value.
+	 * @param	string	$name	Property’s name.
+	 * @param	mixed	$value	Property’s value.
 	 */
 	public function __set(string $name, mixed $value): void {
 
@@ -172,8 +181,8 @@ abstract class View {
 	/**
 	 * Adds a variable-item to the object array “vars”.
 	 *
-	 * @param	string	Variable-item name.
-	 * @param	mixed	Variable-item value.
+	 * @param	string	$name	Variable-item name.
+	 * @param	mixed	$val	Variable-item value.
 	 */
 	public function assign($name, $val): void {
 
@@ -193,7 +202,7 @@ abstract class View {
 	/**
 	 * Renders the layout file after executing the render() method.
 	 *
-	 * @param	string		$name 	Layout file name without extension (.php).
+	 * @param	string|null	$name	Layout file name without extension (.php).
 	 * @return	void
 	 * @throws	\Throwable			If an error occurs during render().
 	 * @throws	CriticalException	If layout file doesn’t exist.
@@ -252,7 +261,7 @@ abstract class View {
 	/**
 	 * Returns the requested session state variable.
 	 *
-	 * @param	integer	Variable’s name.
+	 * @param	string	$name	Variable’s name.
 	 */
 	final public function getState($name): mixed {
 
@@ -263,9 +272,9 @@ abstract class View {
 	/**
 	 * Proxy function that returns a translated string.
 	 *
-	 * @param	string	The language key.
-	 * @param	string|\Stringable|int|float|array|null	List of parameters to bind on string (optional).
-	 * @param	bool	Show a warning if the key is not found.
+	 * @param	string	$key	The language key.
+	 * @param	string|\Stringable|int|float|array|null	$vars	List of parameters to bind on string (optional).
+	 * @param	bool	$warning	Show a warning if the key is not found.
 	 */
 	public function lang(string $key, string|\Stringable|int|float|array|null $vars = null, bool $warning = true): string {
 
@@ -276,8 +285,8 @@ abstract class View {
 	/**
 	 * Proxy function that prints a translated string.
 	 *
-	 * @param	string	The language key.
-	 * @param	array	List of parameters to bind on string (optional).
+	 * @param	string	$key	The language key.
+	 * @param	string|\Stringable|int|float|array|null	$vars	List of parameters to bind on string (optional).
 	 */
 	public function _($key, $vars = null) {
 
@@ -288,7 +297,8 @@ abstract class View {
 	/**
 	 * Returns the object of inherited class when called with id as first parameter.
 	 *
-	 * @param	string	Expected object class type.
+	 * @param	string	$class	Expected object class type.
+	 * @param	int|null	$pos	Position of the ID in the route parameters.
 	 * @throws	AppException if the object is not loaded.
 	 */
 	protected function getObjectRequestedById(string $class, ?int $pos = null): ?ActiveRecord {
@@ -359,13 +369,13 @@ abstract class View {
 	abstract protected function render(): void;
 
 	/**
-	 * Prints a column header with sorting link.
+	 * Prints a sorting link and lets the table's stylesheet control header wrapping.
 	 */
 	public function sortable(string $title, int $ascOrder, int $descOrder): void {
 
 		$router = Router::getInstance();
 
-		print '<div style="white-space:nowrap">';
+		print '<div>';
 
 		// check if the title is uppercase and translate it
 		if (strtoupper($title) == $title) {

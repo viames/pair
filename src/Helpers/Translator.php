@@ -49,11 +49,6 @@ class Translator {
 	private ?array $strings = null;
 
 	/**
-	 * Default language strings cache (if populated).
-	 */
-	private ?array $defaultStrings = null;
-
-	/**
 	 * Initialize the default Locale object.
 	 */
 	private function __construct(){
@@ -68,17 +63,7 @@ class Translator {
 	 */
 	private function checkLocaleSet(): void {
 
-		if (!$this->defaultLocale) {
-
-			$locale = self::requireDefaultLocale();
-			$this->defaultLocale = $locale;
-
-			// server variable
-			setlocale(LC_ALL, $locale->getRepresentation());
-
-		}
-
-		if (!isset($this->currentLocale) or !$this->currentLocale) {
+		if (!isset($this->currentLocale)) {
 
 			// temporarily sets default locale as current
 			$this->currentLocale = $this->defaultLocale;
@@ -129,7 +114,7 @@ class Translator {
 	 */
 	public static function getInstance(): Translator {
 
-		if (!isset(static::$instance) or is_null(static::$instance)) {
+		if (!isset(static::$instance)) {
 			static::$instance = new static();
 		}
 
@@ -193,29 +178,14 @@ class Translator {
 	/**
 	 * Set a new current locale by preparing its language strings.
 	 *
-	 * @param	Locale	Locale object to set.
+	 * @param	Locale	$newLocale	Locale object to set.
 	 */
 	public function setLocale(Locale $newLocale): void {
 
-		// apply some changes only if new Locale really differs
-		if (!isset($this->currentLocale) or !$this->currentLocale or ($this->currentLocale and $newLocale->id != $this->currentLocale->id)) {
-
+		if (!isset($this->currentLocale) or $newLocale->id != $this->currentLocale->id) {
 			$this->currentLocale = $newLocale;
-
-			// if new locale equals the default one, reuse cached default strings
-			if ($this->defaultLocale and $newLocale->id == $this->defaultLocale->id and isset($this->defaultStrings)) {
-
-				$this->strings = $this->defaultStrings;
-				$this->defaultStrings = null;
-
-			// otherwise reload current strings
-			} else {
-
-				$this->strings = null;
-				$this->loadStrings();
-
-			}
-
+			$this->strings = null;
+			$this->loadStrings();
 		}
 
 		// set current locale to all categories
@@ -226,11 +196,15 @@ class Translator {
 	/**
 	 * Set the current module name for this object.
 	 *
-	 * @param	string	Module name.
+	 * @param	string	$moduleName	Module name.
 	 */
 	public function setModuleName($moduleName): void {
 
-		$this->module = $moduleName;
+		// The dictionary includes module-specific overrides.
+		if (!isset($this->module) or $this->module !== $moduleName) {
+			$this->module = $moduleName;
+			$this->strings = null;
+		}
 
 	}
 
@@ -238,10 +212,10 @@ class Translator {
 	 * Return the translated string from expected lang file, if there, else
 	 * from default, else return the key string.
 	 *
-	 * @param	string	The language key.
-	 * @param	string|\Stringable|int|float|array|null	Parameter or list of parameters to bind on string (optional).
-	 * @param	bool	Show a warning if string is not found (optional).
-	 * @param	string|callable	What to return if string is not found (optional).
+	 * @param	string	$key	The language key.
+	 * @param	string|\Stringable|int|float|array|null	$vars	Parameter or list of parameters to bind on string (optional).
+	 * @param	bool	$warning	Show a warning if string is not found (optional).
+	 * @param	string|callable|null	$default	What to return if string is not found (optional).
 	 */
 	public static function do(string $key, string|\Stringable|int|float|array|null $vars = null, bool $warning = true, string|Callable|null $default = null): string {
 
@@ -251,7 +225,7 @@ class Translator {
 		$self->loadStrings();
 
 		// search into strings
-		if (array_key_exists($key, $self->strings) and $self->strings[$key]) {
+		if (isset($self->strings[$key]) and '' !== $self->strings[$key]) {
 
 			$string = $self->strings[$key];
 
@@ -265,21 +239,9 @@ class Translator {
 
 		} else if ($warning) {
 
-			// search into strings of default language
-			if (isset($self->defaultStrings) and is_array($self->defaultStrings) and array_key_exists($key, $self->defaultStrings) and $self->defaultStrings[$key]) {
-
-				$logger = Logger::getInstance();
-				$logger->warning('Language string ' . $key . ' is untranslated for current language [' . $self->currentLocale->code . ']');
-				$string = $self->defaultStrings[$key];
-
-			// return the string constant, as debug info
-			} else {
-
-				$logger = Logger::getInstance();
-				$logger->warning('Language string ' . $key . ' is untranslated');
-				$string = '[' . $key . ']';
-
-			}
+			// loadStrings() has already tried the default locale.
+			Logger::getInstance()->warning('Language string ' . $key . ' is untranslated');
+			$string = '[' . $key . ']';
 
 		} else {
 
@@ -375,7 +337,7 @@ class Translator {
 	/**
 	 * Normalize a single scalar placeholder value to the array expected by vsprintf.
 	 *
-	 * @param	string|\Stringable|int|float|array|null	Parameter or list of parameters to bind on string.
+	 * @param	string|\Stringable|int|float|array|null	$vars	Parameter or list of parameters to bind on string.
 	 */
 	private static function normalizeFormatVariables(string|\Stringable|int|float|array|null $vars): ?array {
 
@@ -407,11 +369,11 @@ class Translator {
 
 			}
 			
-			if (is_array($strings) and count($strings)) {
-
-				// merge new strings without overwriting existing keys (first match wins)
-				$this->strings += $strings;
-
+			// The first non-empty translation wins. A literal "0" is valid.
+			foreach ($strings as $key => $text) {
+				if (is_string($text) and '' !== $text) {
+					$this->strings[$key] ??= $text;
+				}
 			}
 
 		}
@@ -455,18 +417,14 @@ class Translator {
 	/**
 	 * Return true if passed language is available for translation.
 	 *
-	 * @param	string	Language key.
+	 * @param	string	$key	Language key.
 	 */
 	public function stringExists($key): bool {
 
 		// load translation strings
 		$this->loadStrings();
 
-		if (array_key_exists($key, $this->strings) or (is_array($this->defaultStrings) and array_key_exists($key, $this->defaultStrings))) {
-			return true;
-		} else {
-			return false;
-		}
+		return array_key_exists($key, $this->strings);
 
 	}
 
@@ -476,7 +434,7 @@ class Translator {
 	private function loadStrings(): void {
 
 		// load strings just once
-		if (isset($this->strings) and is_array($this->strings)) {
+		if (null !== $this->strings) {
 			return;
 		}
 
@@ -537,7 +495,7 @@ class Translator {
 	/**
 	 * Translate the text in an array of select-options strings if uppercase.
 	 *
-	 * @param	array	List of (value=>text)s to translate.
+	 * @param	array	$optSelect	List of (value=>text)s to translate.
 	 */
 	public function translateSelectOptions(array $optSelect): array {
 
@@ -560,8 +518,8 @@ class Translator {
 	/**
 	 * Translate a list of ActiveRecord objects by specifying a property name.
 	 *
-	 * @param	array	List of ActiveRecord objects.
-	 * @param	string	Parameter name.
+	 * @param	array|Collection	$list	List of ActiveRecord objects.
+	 * @param	string	$propertyName	Parameter name.
 	 */
 	public function translateActiveRecordList(array|Collection $list, string $propertyName): array|Collection {
 

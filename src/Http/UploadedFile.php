@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pair\Http;
 
+use Pair\Contracts\FileStorageInterface;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
 use Pair\Helpers\Utilities;
@@ -201,7 +202,7 @@ final readonly class UploadedFile {
 
 		$extension = pathinfo($this->safeClientFilename(), PATHINFO_EXTENSION);
 
-		if (!is_string($extension) or '' === $extension) {
+		if ('' === $extension) {
 			return null;
 		}
 
@@ -262,15 +263,29 @@ final readonly class UploadedFile {
 	 */
 	public function putToS3(string $objectKey, AmazonS3 $amazonS3): void {
 
+		$this->storeFile($objectKey, $amazonS3, 'S3');
+
+	}
+
+	/** Copy a valid upload to the chosen storage provider, leaving the temporary file in place. */
+	public function putToStorage(string $objectKey, FileStorageInterface $storage): void {
+
+		$this->storeFile($objectKey, $storage, 'Storage');
+
+	}
+
+	/** Share file checks and key normalization while preserving the original S3 diagnostic. */
+	private function storeFile(string $objectKey, FileStorageInterface $storage, string $label): void {
+
 		$this->assertMovable();
 
 		$objectKey = trim($objectKey);
 
 		if ('' === $objectKey) {
-			throw new PairException('S3 upload requires a non-empty object key', ErrorCodes::INVALID_REQUEST);
+			throw new PairException($label . ' upload requires a non-empty object key', ErrorCodes::INVALID_REQUEST);
 		}
 
-		$amazonS3->put($this->temporaryPath, $objectKey);
+		$storage->put($this->temporaryPath, $objectKey);
 
 	}
 
@@ -282,7 +297,7 @@ final readonly class UploadedFile {
 		$filename = str_replace(["\\", "\0"], ['/', ''], trim($filename));
 		$filename = basename($filename);
 		$parts = pathinfo($filename);
-		$name = trim((string)($parts['filename'] ?? ''));
+		$name = trim($parts['filename']);
 		$extension = strtolower((string)($parts['extension'] ?? ''));
 
 		$name = Utilities::cleanUp($name);
@@ -416,12 +431,11 @@ final readonly class UploadedFile {
 			return null;
 		}
 
-		if (extension_loaded('fileinfo')) {
+		if (function_exists('finfo_open') and function_exists('finfo_file')) {
 			$finfo = finfo_open(FILEINFO_MIME_TYPE);
 
-			if (is_resource($finfo)) {
+			if (false !== $finfo) {
 				$mediaType = finfo_file($finfo, $path);
-				finfo_close($finfo);
 
 				if (is_string($mediaType) and '' !== trim($mediaType)) {
 					return $mediaType;
@@ -492,7 +506,7 @@ final readonly class UploadedFile {
 		}
 
 		$parts = pathinfo($filename);
-		$name = (string)($parts['filename'] ?? 'file');
+		$name = $parts['filename'];
 		$extension = isset($parts['extension']) ? '.' . $parts['extension'] : '';
 
 		for ($counter = 1; ; $counter++) {

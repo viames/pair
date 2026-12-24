@@ -44,6 +44,21 @@ class FileCacheStoreTest extends TestCase {
 
 	}
 
+	/** An incomplete entry is a miss, while an explicitly cached null is a hit. */
+	public function testMissingPayload(): void {
+
+		$store = $this->newStore();
+		$store->set('sample', null);
+		$this->assertTrue($store->has('sample'));
+		$this->assertNull($store->get('sample', 'default'));
+		$files = glob(TEMP_PATH . 'cache-tests/file-test-*.cache');
+		$this->assertCount(1, $files);
+		file_put_contents($files[0], serialize(['expiresAt' => null]));
+		$this->assertFalse($store->has('sample'));
+		$this->assertSame('default', $store->get('sample', 'default'));
+
+	}
+
 	/**
 	 * Verify non-positive TTL values remove the key immediately.
 	 */

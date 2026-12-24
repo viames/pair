@@ -1,0 +1,31 @@
+includes:
+	- sdk.php
+
+parameters:
+	level: 5
+	phpVersion: 80401
+	paths:
+		- ../../src
+		- ../../scripts/BenchmarkRunner.php
+		- ../../scripts/benchmark-v4.php
+		- properties.php
+		- integrations.php
+		- sdk.php
+		- ../../tests/Unit/Core/FactoryContractTest.php
+		- ../../tests/Support/FakeCrudExposeableModel.php
+	stubFiles:
+		- constructors.stub
+	scanFiles:
+		- constants.php
+	# Application defines these during bootstrap. The CLI has no base URL.
+	dynamicConstantNames:
+		APPLICATION_PATH: string
+		PAIR_FOLDER: string
+		TEMP_PATH: string
+		BASE_TIMEZONE: string
+		BASE_HREF: string|null
+		URL_PATH: string|null
+	tmpDir: ../../.phpstan.cache
+	reportUnmatchedIgnoredErrors: true
+	parallel:
+		maximumNumberOfProcesses: 2

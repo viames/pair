@@ -9,6 +9,17 @@ use Pair\Orm\Database;
  * OAuth2 client model.
  *
  * Represents a row in `oauth2_clients` and issues client-credentials access tokens.
+ *
+ * @property-read string|null $id
+ * @property-write string $id
+ * @property-read string|null $secret
+ * @property-write string $secret
+ * @property-read bool|null $enabled
+ * @property-write bool|0|1|'0'|'1' $enabled
+ * @property-read \DateTime|null $createdAt
+ * @property-write \DateTime|string|int|null $createdAt
+ * @property-read \DateTime|null $updatedAt
+ * @property-write \DateTime|string|int|null $updatedAt
  */
 class OAuth2Client extends ActiveRecord {
 

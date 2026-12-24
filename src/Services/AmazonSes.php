@@ -39,15 +39,15 @@ class AmazonSes extends Mailer {
 		$this->checkBaseConfig();
 
 		if (!$this->sesAccessKeyId) {
-			throw new PairException('Missing Amazon S3 Access Key ID (sesAccessKeyId) in configuration', ErrorCodes::MISSING_CONFIGURATION);
+			throw new PairException('Missing Amazon SES Access Key ID (sesAccessKeyId) in configuration', ErrorCodes::MISSING_CONFIGURATION);
 		}
 
 		if (!$this->sesSecretAccessKey) {
-			throw new PairException('Missing Amazon S3 Secret Access Key (sesSecretAccessKey) in configuration', ErrorCodes::MISSING_CONFIGURATION);
+			throw new PairException('Missing Amazon SES Secret Access Key (sesSecretAccessKey) in configuration', ErrorCodes::MISSING_CONFIGURATION);
 		}
 
 		if (!$this->sesRegion) {
-			throw new PairException('Missing Amazon S3 Region (sesRegion) in configuration', ErrorCodes::MISSING_CONFIGURATION);
+			throw new PairException('Missing Amazon SES Region (sesRegion) in configuration', ErrorCodes::MISSING_CONFIGURATION);
 		}
 
 	}
@@ -56,12 +56,12 @@ class AmazonSes extends Mailer {
 	 * Configure a SimpleEmailServiceMessage object. If is development environment, the recipient becomes the list
 	 * of super users specified in the options.
 	 *
-	 * @param	array		List of recipients as stdClass objects with email and name properties.
-	 * @param	string		Email subject.
-	 * @param	string		Content title.
-	 * @param	string		Content text.
-	 * @param	stdClass[]	Optional attachment objects {filePath, name}.
-	 * @param	stdClass[]	Optional list of carbon copy addresses as stdClass objects with email and name properties.
+	 * @param	array<string|array{email: string, name?: string}|object>	$recipients	Recipients as addresses or records with email and name fields.
+	 * @param	string	$subject	Email subject.
+	 * @param	string	$title	Content title.
+	 * @param	string	$text	Content text.
+	 * @param	object[]	$attachments	Optional attachment objects with filePath and name fields.
+	 * @param	array<string|array{email: string, name?: string}|object>	$ccs	Carbon copy recipients as addresses or records with email and name fields.
 	 * 
 	 * @throws	PairException
 	 */
@@ -69,6 +69,10 @@ class AmazonSes extends Mailer {
 
 		// throw an exception if the required configuration is not set
 		$this->checkConfig();
+
+		if (!class_exists(SimpleEmailService::class) or !class_exists(SimpleEmailServiceMessage::class)) {
+			throw new PairException('Amazon SES delivery requires daniel-zahariev/php-aws-ses.', ErrorCodes::MISSING_CONFIGURATION);
+		}
 
 		$ses = new SimpleEmailService($this->sesAccessKeyId, $this->sesSecretAccessKey, $this->sesRegion);
 		
@@ -105,7 +109,7 @@ class AmazonSes extends Mailer {
 	/**
 	 * Set the configuration of the email sender.
 	 * 
-	 * @param	array	Associative array with configuration options (fromAddress, fromName, sesAccessKeyId, sesSecretAccessKey, sesRegion).
+	 * @param	array	$config	Associative array with configuration options (fromAddress, fromName, sesAccessKeyId, sesSecretAccessKey, sesRegion).
 	 */
 	public function setConfig(array $config): void {
 

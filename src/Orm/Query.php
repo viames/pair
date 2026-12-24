@@ -9,6 +9,8 @@ use Pair\Helpers\Translator;
 
 /**
  * Simple query builder for SQL SELECT statements.
+ *
+ * @template TRow of ActiveRecord|\stdClass = \stdClass
  */
 class Query {
 
@@ -30,6 +32,8 @@ class Query {
 	/**
 	 * The model class name for hydrating results into ActiveRecord instances.
 	 * When set, get() and first() return model instances instead of stdClass.
+	 *
+	 * @var class-string<ActiveRecord>|null
 	 */
 	protected ?string $modelClass = null;
 
@@ -48,7 +52,7 @@ class Query {
 	/**
 	 * Join clauses.
 	 *
-	 * @var	array<int, array<string, mixed>>
+	 * @var	array<int, JoinClause|array<string, mixed>>
 	 */
 	public array $joins = [];
 
@@ -335,7 +339,9 @@ class Query {
 
 	/**
 	 * Returns the first result of the query. When a model class is set,
-	 * returns a model instance; otherwise returns stdClass or null.
+	 * returns a model instance or null. A table query returns stdClass or null.
+	 *
+	 * @return TRow|null
 	 */
 	public function first(): \stdClass|ActiveRecord|null {
 
@@ -348,6 +354,7 @@ class Query {
 		}
 
 		// Return model instance
+		/** @var class-string<TRow&ActiveRecord> $class Model bound to the row type by setModel(). */
 		$class = $this->modelClass;
 
 		// Get the select columns for encrypted fields if any
@@ -374,6 +381,7 @@ class Query {
 	/**
 	 * Get the first result or throw an exception if not found.
 	 *
+	 * @return TRow
 	 * @throws	PairException
 	 */
 	public function firstOrFail(): \stdClass|ActiveRecord {
@@ -397,6 +405,7 @@ class Query {
 	 * @param	string|callable|array	$column	Column name, callback, or array of conditions.
 	 * @param	mixed				$operator	Comparison operator or value.
 	 * @param	mixed				$value		Value when operator is provided.
+	 * @return TRow|null
 	 */
 	public function firstWhere(string|callable|array $column, mixed $operator = null, mixed $value = null): \stdClass|ActiveRecord|null {
 
@@ -1292,7 +1301,7 @@ class Query {
 	 *
 	 * @param	int				$perPage	Items per page.
 	 * @param	int				$page		Page number (1-based).
-	 * @param	string|array	$columns	Columns to select.
+	 * @param	string|array	$columns	Optional replacement for the query's selected columns.
 	 * @return	array<string, mixed>
 	 */
 	public function paginate(int $perPage = 15, int $page = 1, string|array $columns = ['*']): array {
@@ -1300,17 +1309,27 @@ class Query {
 		$page = max(1, $page);
 
 		$dataQuery = clone $this;
-		$dataQuery->select($columns);
-		$dataQuery->forPage($page, $perPage);
 
-		$countQuery = clone $this;
-		$countQuery->orders = [];
-		$countQuery->bindings['order'] = [];
-		$countQuery->limit = null;
-		$countQuery->offset = null;
+		// Keep an existing projection and its parameters unless the caller replaces it.
+		if (func_num_args() >= 3) {
+			$dataQuery->select($columns);
+			$dataQuery->bindings['select'] = [];
+		}
 
-		$total = (int)$countQuery->count();
-		$items = $dataQuery->get();
+		if ($dataQuery->distinct or $dataQuery->groups or $dataQuery->havings) {
+			// Count the projected rows after grouping, filtering and deduplication.
+			$rows = clone $dataQuery;
+			$rows->orders = [];
+			$rows->bindings['order'] = [];
+			$rows->limit = null;
+			$rows->offset = null;
+			$rows->lock = null;
+			$total = (new self())->fromSub($rows, 'pair_page')->count();
+		} else {
+			$total = $dataQuery->count();
+		}
+
+		$items = $dataQuery->forPage($page, $perPage)->get();
 		$lastPage = $perPage > 0 ? (int)ceil($total / $perPage) : 0;
 
 		return [
@@ -1466,7 +1485,10 @@ class Query {
 	/**
 	 * Set the model class for hydrating results.
 	 *
-	 * @param	string	$modelClass	Fully qualified class name of an ActiveRecord subclass.
+	 * @template TModel of ActiveRecord
+	 * @param class-string<TModel> $modelClass Model used to hydrate rows.
+	 * @phpstan-self-out static<TModel>
+	 * @return $this
 	 */
 	public function setModel(string $modelClass): static {
 
@@ -1508,9 +1530,11 @@ class Query {
 	}
 
 	/**
-	 * Start a new query for the given table.
+	 * Start a fresh mutable query for the given table.
 	 *
 	 * @param	string	$table	Table name.
+	 * @phpstan-impure
+	 * @return static<\stdClass>
 	 */
 	public static function table(string $table): static {
 

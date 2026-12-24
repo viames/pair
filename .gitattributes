@@ -10,6 +10,11 @@
 /.github export-ignore
 /.github/** export-ignore
 /.gitignore export-ignore
+/.phpstan.cache export-ignore
+/.phpstan.cache/** export-ignore
+/phpstan.neon.dist export-ignore
+/tools/phpstan export-ignore
+/tools/phpstan/** export-ignore
 /.phpunit.cache export-ignore
 /.phpunit.cache/** export-ignore
 /.vscode export-ignore

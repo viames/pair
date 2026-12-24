@@ -1,0 +1,103 @@
+<?php
+
+namespace PhpOffice\PhpSpreadsheet;
+
+class Settings {
+
+	public static function setLocale(string $locale): bool {}
+
+}
+
+class Spreadsheet {
+
+	public function setActiveSheetIndex(int $worksheetIndex): Worksheet\Worksheet {}
+
+	public function getProperties(): Document\Properties {}
+
+}
+
+namespace PhpOffice\PhpSpreadsheet\Document;
+
+class Properties {
+
+	public function setCreator(string $creator): self {}
+
+	public function setLastModifiedBy(string $modifiedBy): self {}
+
+	public function setTitle(string $title): self {}
+
+	public function setSubject(string $subject): self {}
+
+}
+
+namespace PhpOffice\PhpSpreadsheet\Worksheet;
+
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Cell\CellAddress;
+
+class Worksheet {
+
+	/** @param string|array{int, int}|CellAddress $coordinate */
+	public function getCell(string|array|CellAddress $coordinate): Cell {}
+
+}
+
+namespace PhpOffice\PhpSpreadsheet\Cell;
+
+class CellAddress {}
+
+interface IValueBinder {}
+
+class DataType {
+
+	public const TYPE_NUMERIC = 'n';
+	public const TYPE_STRING = 's';
+
+}
+
+class Cell {
+
+	public function __construct(mixed $value, ?string $dataType, \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $worksheet) {}
+
+	public function setValue(mixed $value, ?IValueBinder $binder = null): self {}
+
+	public function setValueExplicit(mixed $value, string $dataType = DataType::TYPE_STRING): self {}
+
+	public function getStyle(): \PhpOffice\PhpSpreadsheet\Style\Style {}
+
+}
+
+namespace PhpOffice\PhpSpreadsheet\Style;
+
+class Style {
+
+	public function getFont(): Font {}
+
+	public function getNumberFormat(): NumberFormat {}
+
+}
+
+class Font {
+
+	public function setBold(bool $bold): static {}
+
+}
+
+class NumberFormat {
+
+	public const FORMAT_CURRENCY_EUR = '#,##0.00_-[$€]';
+
+	public function setFormatCode(string $formatCode): static {}
+
+}
+
+namespace PhpOffice\PhpSpreadsheet\Writer;
+
+class Xlsx {
+
+	public function __construct(\PhpOffice\PhpSpreadsheet\Spreadsheet $spreadsheet) {}
+
+	/** @param string|resource $filename */
+	public function save($filename, int $flags = 0): void {}
+
+}

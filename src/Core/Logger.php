@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace Pair\Core;
 
+use Pair\Contracts\MailTransportInterface;
+use Pair\Contracts\TextMessengerInterface;
 use Pair\Core\Env;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Helpers\LogBar;
 use Pair\Helpers\Mailer;
 use Pair\Helpers\Utilities;
 use Pair\Orm\Database;
-use Pair\Services\AmazonSes;
-use Pair\Services\Sendmail;
-use Pair\Services\SmtpMailer;
-use Pair\Services\TelegramBotClient;
+use Pair\Services\LogTransports;
 
 use Psr\Log\LoggerInterface;
 
@@ -48,6 +47,15 @@ class Logger implements LoggerInterface {
 	 * Mailer object.
 	 */
 	protected ?Mailer $mailer = null;
+
+	/** An external mail transport can implement the contract without extending Mailer. */
+	private ?MailTransportInterface $customMailer = null;
+
+	/** Explicit override for the configured Telegram chat destinations. */
+	private ?TextMessengerInterface $telegramSender = null;
+
+	/** Avoid recursive delivery when a transport logs its own error. */
+	private bool $notifying = false;
 
 	/**
 	 * If a log has a level equal or lower than this number, a Telegram notification is sent.
@@ -235,25 +243,12 @@ class Logger implements LoggerInterface {
 	}
 
 	/**
-	 * Verify mailer configuration and throw on misconfiguration.
-	 */
-	private function ensureMailer(): void {
-
-		if (!$this->mailer) {
-			$this->error('Mailer not configured.', ['errorCode' => ErrorCodes::INVALID_LOGGER_CONFIGURATION]);
-		}
-
-		$this->mailer->checkConfig();
-
-	}
-
-	/**
 	 * Custom PHP error handler. Returns true to suppress the default PHP handler; false to allow it.
 	 *
-	 * @param	int		Error number.
-	 * @param	string	Error text message.
-	 * @param	string	Error full file path.
-	 * @param	int		Error line.
+	 * @param	int	$errno	Error number.
+	 * @param	string	$errstr	Error text message.
+	 * @param	string|null	$errfile	Error full file path.
+	 * @param	int|null	$errline	Error line.
 	 */
 	public static function errorHandler(int $errno, string $errstr, ?string $errfile = null, ?int $errline = null): bool {
 
@@ -448,7 +443,7 @@ class Logger implements LoggerInterface {
 		$errorCode = $this->normalizeErrorCode($context['errorCode'] ?? null);
 
 		if ($level <= self::WARNING) {
-			Observability::recordLogEvent(self::LEVEL_NAMES[$level] ?? 'unknown', $rendered, $context);
+			Observability::recordLogEvent(self::LEVEL_NAMES[$level], $rendered, $context);
 		}
 
 		// log the message in LogBar
@@ -481,10 +476,10 @@ class Logger implements LoggerInterface {
 	/**
 	 * Persist the log record and send notifications according to thresholds.
 	 *
-	 * @param string	Description message of the error.
-	 * @param int		PSR-3 log level number equivalent.
-	 * @param array		Context array.
-	 * @param int|string|null	Optional raw error code to avoid logging certain errors.
+	 * @param	int	$level	Numeric PSR-3 log level.
+	 * @param	string	$description	Log message.
+	 * @param	array	$context	Context array.
+	 * @param	int|string|null	$errorCode	Optional raw error code to avoid logging certain errors.
 	 */
 	private function process(int $level, string $description, array $context = [], int|string|null $errorCode = null): void {
 
@@ -499,16 +494,34 @@ class Logger implements LoggerInterface {
 			ErrorCodes::MISSING_DB,
 		];
 
-		if ((!$errorCode or ($errorCode and !in_array($errorCode, $dbErrorCodes, true))) and Database::getInstance()->isConnected()) {
+		if (!in_array($errorCode, $dbErrorCodes, true) and Database::getInstance()->isConnected()) {
 			$this->snapshot($description, $level, $context);
 		}
 
+		// Nested transport diagnostics still reach the normal log and database above.
+		if ($this->notifying) {
+			return;
+		}
+
+		$this->notifying = true;
+		try {
+			$this->notify($level, $description, $errorCode);
+		} finally {
+			$this->notifying = false;
+		}
+
+	}
+
+	/** Deliver only through explicitly configured channels, preserving their failure policies. */
+	private function notify(int $level, string $description, ?int $errorCode): void {
+
+		$mailer = $this->customMailer ?? $this->mailer;
 		$levelDescription = self::LEVEL_NAMES[$level] ?? 'Unknown';
 
 		// send e-mail, if level is below threshold and recipients are set
-		if ($this->mailer and count($this->emailRecipients) and $level <= $this->emailThreshold) {
+		if ($mailer and count($this->emailRecipients) and $level <= $this->emailThreshold) {
 
-			$this->ensureMailer();
+			$mailer->checkConfig();
 
 			$app = Application::getInstance();
 
@@ -521,15 +534,15 @@ class Logger implements LoggerInterface {
 			$text .= "\nReferer: " . ($_SERVER['HTTP_REFERER']   ?? 'n/a');
 			$text .= "\nYou can personalize the error notification threshold in the configuration file.";
 
-			$this->mailer->send($this->emailRecipients, $subject, $title, $text);
+			$mailer->send($this->emailRecipients, $subject, $title, $text);
 
 		}
 
 		// send Telegram notification, if level is below threshold and recipients are set
-		if ($errorCode !== ErrorCodes::TELEGRAM_FAILURE and $this->telegramThreshold >= $level and $this->telegramBotToken and count($this->telegramChatIds)) {
+		if ($errorCode !== ErrorCodes::TELEGRAM_FAILURE and $this->telegramThreshold >= $level and ($this->telegramSender or $this->telegramBotToken) and count($this->telegramChatIds)) {
 
 			try {
-				$sender = new TelegramBotClient($this->telegramBotToken);
+				$sender = $this->telegramSender ?? LogTransports::telegram($this->telegramBotToken);
 
 				$message = $levelDescription . ' level in ' . Env::get('APP_NAME') . ' ' . Env::get('APP_VERSION') . ' ' . Application::getEnvironment() . ' at ' . date('Y-m-d H:i:s');
 				$message .= "\n\n" . $description;
@@ -537,7 +550,7 @@ class Logger implements LoggerInterface {
 				foreach ($this->telegramChatIds as $chatId) {
 					// Telegram groups and channels can use negative chat IDs, so only zero is invalid.
 					if (0 !== $chatId) {
-						$sender->sendMessage($chatId, $message);
+						$sender->sendText((string)$chatId, $message);
 					}
 				}
 			} catch (\Throwable $e) {
@@ -560,15 +573,6 @@ class Logger implements LoggerInterface {
 	}
 
 	/**
-	 * Configure Amazon SES transport for error emails.
-	 */
-	private function setSesConfig(array $config): void {
-
-		$this->mailer = new AmazonSes($config);
-
-	}
-
-	/**
 	 * Set the e-mail recipients for error notifications.
 	 */
 	public function setEmailRecipients(array $recipients): void {
@@ -587,24 +591,6 @@ class Logger implements LoggerInterface {
 		}
 
 		$this->emailThreshold = $level;
-
-	}
-
-	/**
-	 * Configure sendmail transport for error emails.
-	 */
-	private function setSendmailConfig(array $config): void {
-
-		$this->mailer = new Sendmail($config);
-
-	}
-
-	/**
-	 * Set SmtpMailer configuration for sending error notification e-mails.
-	 */
-	private function setSmtpMailerConfig(array $config): void {
-
-		$this->mailer = new SmtpMailer($config);
 
 	}
 
@@ -656,7 +642,7 @@ class Logger implements LoggerInterface {
 			'type'		=> $error['type'],
 			'file'		=> $error['file'],
 			'line'		=> $error['line'],
-			'message'	=> $error['message'] ?? 'Unknown error'
+			'message'	=> $error['message']
 		];
 		$fullMsg = 'Fatal error [{type}]: {message} in {file} line {line}';
 		$self = Logger::getInstance();
@@ -667,9 +653,9 @@ class Logger implements LoggerInterface {
 	/**
 	 * Persist a snapshot of request/app state to LogEvent. Level defaults to DEBUG (1-8 bounds).
 	 *
-	 * @param	string	Description of the snapshot moment.
-	 * @param	int		Optional PSR-3 log level number equivalent, default is 8 (DEBUG).
-	 * @param	array	Optional PSR-3 context data.
+	 * @param	string	$description	Description of the snapshot moment.
+	 * @param	int|null	$level	Optional PSR-3 log level number equivalent, default is 8 (DEBUG).
+	 * @param	array	$context	Optional PSR-3 context data.
 	 */
 	private function snapshot(string $description, ?int $level = null, array $context = []): void {
 
@@ -690,24 +676,25 @@ class Logger implements LoggerInterface {
 
 	}
 
-	/**
-	 * Configure the transport to use for sending error notification e-mails.
-	 */
+	/** Use a custom sender for Telegram alerts, or pass null to restore the bot token path. */
+	public function setTelegramSender(?TextMessengerInterface $sender): void {
+
+		$this->telegramSender = $sender;
+
+	}
+
+	/** Select a mailer explicitly. Keep the protected Mailer property available to subclasses. */
+	public function useMailer(MailTransportInterface $mailer): void {
+
+		$this->mailer = $mailer instanceof Mailer ? $mailer : null;
+		$this->customMailer = $mailer instanceof Mailer ? null : $mailer;
+
+	}
+
+	/** Configure the built-in transport to use for error notification emails. */
 	public function useTransport(string $type, array $config): void {
 
-		switch ($type) {
-			case 'smtp':
-				$this->setSmtpMailerConfig($config);
-				break;
-			case 'ses':
-				$this->setSesConfig($config);
-				break;
-			case 'sendmail':
-				$this->setSendmailConfig($config);
-				break;
-			default:
-				throw new InvalidArgumentException('Unknown transport type: ' . $type);
-		}
+		$this->useMailer(LogTransports::mailer($type, $config));
 
 	}
 

@@ -276,6 +276,30 @@ class Markdown {
 
 	}
 
+	/** Render the buffered paragraph, including the literal string "0". */
+	private static function flushParagraph(string &$paragraph, array &$html): void {
+
+		if ('' !== $paragraph) {
+			$html[] = '<p>' . self::inline($paragraph) . '</p>';
+			$paragraph = '';
+		}
+
+	}
+
+	/**
+	 * Close the active list before starting a different block.
+	 *
+	 * @param-out null $listType
+	 */
+	private static function closeList(?string &$listType, array &$html): void {
+
+		if (null !== $listType) {
+			$html[] = '</' . $listType . '>';
+			$listType = null;
+		}
+
+	}
+
 	/**
 	 * Convert a Markdown string to HTML.
 	 * 
@@ -299,23 +323,6 @@ class Markdown {
 		$inCodeBlock = false;
 		$codeLines = [];
 
-		$flushParagraph = function() use (&$paragraph, &$html): void {
-			// render the buffered paragraph as a single block
-			if ('' === $paragraph) {
-				return;
-			}
-			$html[] = '<p>' . self::inline($paragraph) . '</p>';
-			$paragraph = '';
-		};
-
-		$closeList = function() use (&$listType, &$html): void {
-			// close the current list when leaving list context
-			if ($listType) {
-				$html[] = '</' . $listType . '>';
-				$listType = null;
-			}
-		};
-
 		for ($lineIndex = 0; $lineIndex < count($lines); $lineIndex++) {
 
 			$line = $lines[$lineIndex];
@@ -328,8 +335,8 @@ class Markdown {
 					$codeLines = [];
 					$inCodeBlock = false;
 				} else {
-					$flushParagraph();
-					$closeList();
+					self::flushParagraph($paragraph, $html);
+					self::closeList($listType, $html);
 					$inCodeBlock = true;
 				}
 				continue;
@@ -343,15 +350,15 @@ class Markdown {
 
 			// blank lines separate paragraphs and close lists
 			if ('' === trim($line)) {
-				$flushParagraph();
-				$closeList();
+				self::flushParagraph($paragraph, $html);
+				self::closeList($listType, $html);
 				continue;
 			}
 
 			// tables (header row followed by a separator row, optional data rows)
 			if (isset($lines[$lineIndex + 1]) and self::isTableRow($line) and self::isTableSeparator($lines[$lineIndex + 1])) {
-				$flushParagraph();
-				$closeList();
+				self::flushParagraph($paragraph, $html);
+				self::closeList($listType, $html);
 
 				$tableLines = [$line, $lines[$lineIndex + 1]];
 				$lineIndex += 2;
@@ -367,8 +374,8 @@ class Markdown {
 
 			// headings (lines starting with 1-6 # characters)
 			if (preg_match('/^(#{1,6})\s+(.*)$/', $line, $match)) {
-				$flushParagraph();
-				$closeList();
+				self::flushParagraph($paragraph, $html);
+				self::closeList($listType, $html);
 				$level = strlen($match[1]);
 				$slug = self::slugify($match[2]);
 				$html[] = '<h' . $level . ' id="' . $slug . '">' . self::inline($match[2]) . '</h' . $level . '>';
@@ -377,9 +384,9 @@ class Markdown {
 
 			// unordered lists (lines starting with -, *, or +)
 			if (preg_match('/^\s*([-*+])\s+(.*)$/', $line, $match)) {
-				$flushParagraph();
+				self::flushParagraph($paragraph, $html);
 				if ('ul' !== $listType) {
-					$closeList();
+					self::closeList($listType, $html);
 					$html[] = '<ul>';
 					$listType = 'ul';
 				}
@@ -389,9 +396,9 @@ class Markdown {
 
 			// ordered lists (lines starting with a number followed by . or ))
 			if (preg_match('/^\s*\d+[.)]\s+(.*)$/', $line, $match)) {
-				$flushParagraph();
+				self::flushParagraph($paragraph, $html);
 				if ('ol' !== $listType) {
-					$closeList();
+					self::closeList($listType, $html);
 					$html[] = '<ol>';
 					$listType = 'ol';
 				}
@@ -401,21 +408,21 @@ class Markdown {
 
 			// horizontal rules (lines containing only 3 or more -, *, or _ characters)
 			if (preg_match('/^\s*([-*_])(?:\s*\\1){2,}\s*$/', $line)) {
-				$flushParagraph();
-				$closeList();
+				self::flushParagraph($paragraph, $html);
+				self::closeList($listType, $html);
 				$html[] = '<hr>';
 				continue;
 			}
 
 			// blockquotes (lines starting with >)
 			if (preg_match('/^>\s?(.*)$/', $line, $match)) {
-				$flushParagraph();
-				$closeList();
+				self::flushParagraph($paragraph, $html);
+				self::closeList($listType, $html);
 				$html[] = '<blockquote>' . self::inline($match[1]) . '</blockquote>';
 				continue;
 			}
 
-			$closeList();
+			self::closeList($listType, $html);
 
 			if ('' === $paragraph) {
 				$paragraph = $line;
@@ -430,8 +437,8 @@ class Markdown {
 			$html[] = '<pre><code>' . htmlspecialchars(implode("\n", $codeLines), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</code></pre>';
 		}
 
-		$flushParagraph();
-		$closeList();
+		self::flushParagraph($paragraph, $html);
+		self::closeList($listType, $html);
 
 		return implode("\n", $html);
 

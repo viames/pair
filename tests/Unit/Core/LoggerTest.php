@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 namespace Pair\Tests\Unit\Core;
 
-use Pair\Core\Logger;
+use Pair\Contracts\MailTransportInterface;
+use Pair\Contracts\TextMessengerInterface;
 use Pair\Core\Env;
+use Pair\Core\Logger;
+use Pair\Exceptions\ErrorCodes;
+use Pair\Services\AmazonSes;
+use Pair\Services\Sendmail;
+use Pair\Services\SmtpMailer;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Pair\Tests\Support\TestCase;
 
 /**
@@ -99,6 +107,94 @@ class LoggerTest extends TestCase {
 		Env::clearCache();
 
 		$this->assertSame('legacy-token', $this->telegramBotToken(Logger::getInstance()));
+
+	}
+
+	/** A mail transport can log a failure without recursively alerting its own recipients. */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testMailDelivery(): void {
+
+		$logger = Logger::getInstance();
+		$logger->setEmailRecipients(['ops@example.test', 'invalid', 'ops@example.test']);
+		$logger->setEmailThreshold(Logger::ERROR);
+		$transport = $this->createMock(MailTransportInterface::class);
+		$transport->expects($this->exactly(2))->method('checkConfig');
+		$messages = [];
+		$transport->expects($this->exactly(2))->method('send')->willReturnCallback(
+			static function (array $recipients, string $subject, string $title, string $text) use (&$messages, $logger): void {
+				$messages[] = [$recipients, $text];
+				if (1 === count($messages)) {
+					$logger->error('Transport diagnostic');
+					throw new \RuntimeException('Delivery failed');
+				}
+			}
+		);
+		$logger->useMailer($transport);
+		$logger->warning('Below threshold');
+
+		try {
+			$logger->error('First failure');
+			$this->fail('The mail error must reach its caller.');
+		} catch (\RuntimeException $error) {
+			$this->assertSame('Delivery failed', $error->getMessage());
+		}
+
+		$logger->error('Second failure');
+		$this->assertSame(['ops@example.test'], $messages[0][0]);
+		$this->assertStringContainsString('First failure', $messages[0][1]);
+		$this->assertStringContainsString('Second failure', $messages[1][1]);
+
+	}
+
+	/** Preserve Telegram filters and isolate delivery failures without a bot token. */
+	public function testTelegramDelivery(): void {
+
+		$logger = Logger::getInstance();
+		$logger->setTelegramThreshold(Logger::ERROR);
+		$logger->setTelegramChatIds([-7, 0, -7, 42]);
+		$sender = $this->createMock(TextMessengerInterface::class);
+		$sent = [];
+		$sender->expects($this->exactly(2))->method('sendText')->willReturnCallback(
+			static function (string $to, string $body) use (&$sent): array {
+				$sent[] = [$to, $body];
+				if ('42' === $to) {
+					throw new \RuntimeException('Delivery failed');
+				}
+				return [];
+			}
+		);
+		$logger->setTelegramSender($sender);
+		$logger->warning('Below threshold');
+		$logger->error('Telegram failure', ['errorCode' => ErrorCodes::TELEGRAM_FAILURE]);
+		$logger->error('Report {id}', ['id' => 12]);
+		$logger->setTelegramSender(null);
+		$logger->error('No sender');
+
+		$this->assertSame(['-7', '42'], array_column($sent, 0));
+		$this->assertStringContainsString('Report 12', $sent[0][1]);
+		$this->assertSame($sent[0][1], $sent[1][1]);
+
+	}
+
+	/** Built-in transports replace custom mailers without opening a delivery connection. */
+	public function testTransportSelection(): void {
+
+		$logger = Logger::getInstance();
+		$logger->useMailer($this->createStub(MailTransportInterface::class));
+		$property = new \ReflectionProperty($logger, 'mailer');
+		$config = ['fromAddress' => 'from@example.test', 'fromName' => 'Pair'];
+		$logger->useTransport('sendmail', $config);
+		$this->assertInstanceOf(Sendmail::class, $property->getValue($logger));
+		$this->assertNull((new \ReflectionProperty($logger, 'customMailer'))->getValue($logger));
+		$logger->useTransport('smtp', $config + ['smtpHost' => 'smtp.test', 'smtpPort' => 25, 'smtpAuth' => false]);
+		$this->assertInstanceOf(SmtpMailer::class, $property->getValue($logger));
+		$logger->useTransport('ses', $config + ['sesAccessKeyId' => 'id', 'sesSecretAccessKey' => 'key', 'sesRegion' => 'region']);
+		$this->assertInstanceOf(AmazonSes::class, $property->getValue($logger));
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Unknown transport type: unknown');
+		$logger->useTransport('unknown', []);
 
 	}
 

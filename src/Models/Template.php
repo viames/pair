@@ -9,6 +9,14 @@ use Pair\Helpers\Utilities;
 use Pair\Packages\InstallablePackage;
 use Pair\Packages\InstallablePackageRecord;
 
+/**
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read bool|null $isDefault
+ * @property-write bool|0|1|'0'|'1' $isDefault
+ * @property-read array $palette
+ * @property-write array|string|null $palette Null is converted to an empty array.
+ */
 class Template extends InstallablePackageRecord {
 
 	/**
@@ -217,7 +225,7 @@ class Template extends InstallablePackageRecord {
 		$colors = [];
 
 		for ($i = 0; $i < $length; $i++) {
-			$colors[] = static::pickPaletteColor($palette, $offset + $i);
+			$colors[] = self::pickPaletteColor($palette, $offset + $i);
 		}
 
 		return $colors;
@@ -243,7 +251,7 @@ class Template extends InstallablePackageRecord {
 		// if the color name is a valid HEX color, convert it directly to RGB and ignore modifiers
 		if (static::isValidPaletteColor($colorName)) {
 
-			$rgb = static::hexColorToRgb($colorName);
+			$rgb = self::hexColorToRgb($colorName);
 
 			if (is_array($rgb)) {
 				return $rgb;
@@ -253,20 +261,20 @@ class Template extends InstallablePackageRecord {
 
 		// resolve color name to base color and modifiers, for example "bright red" would resolve to base color "red"
 		// with modifiers "bright"
-		$descriptor = static::resolveEnglishColorDescriptor($colorName);
+		$descriptor = self::resolveEnglishColorDescriptor($colorName);
 
 		// apply modifiers to clarity and intensity, for example "bright red" would have higher clarity and intensity
 		// than "red", while "muted red" would have lower intensity. The resulting values are clamped to 1..10 range.
-		$clarity = static::clampScaleValue($clarity + $descriptor['clarityShift']);
-		$intensity = static::clampScaleValue($intensity + $descriptor['intensityShift']);
+		$clarity = self::clampScaleValue($clarity + $descriptor['clarityShift']);
+		$intensity = self::clampScaleValue($intensity + $descriptor['intensityShift']);
 
 		// scale clarity and intensity to lightness and saturation ranges of the base color, for example if the base
 		// color has lightness range 0.2..0.8, then clarity 1 would correspond to lightness 0.2, clarity 10 would
 		// correspond to lightness 0.8 and clarity 5 would correspond to lightness 0.5
-		$lightness = static::scaleToRange($clarity, $descriptor['lightnessMin'], $descriptor['lightnessMax']);
-		$saturation = static::scaleToRange($intensity, $descriptor['saturationMin'], $descriptor['saturationMax']);
+		$lightness = self::scaleToRange($clarity, $descriptor['lightnessMin'], $descriptor['lightnessMax']);
+		$saturation = self::scaleToRange($intensity, $descriptor['saturationMin'], $descriptor['saturationMax']);
 
-		return static::hslToRgb((float)$descriptor['hue'], $saturation, $lightness);
+		return self::hslToRgb((float)$descriptor['hue'], $saturation, $lightness);
 
 	}
 
@@ -303,7 +311,7 @@ class Template extends InstallablePackageRecord {
 		}
 
 		// use a hash of the identifier to get a deterministic index in the palette
-		$index = static::stringHashToIndex(md5($identifier), count($palette));
+		$index = self::stringHashToIndex(md5($identifier), count($palette));
 
 		return $palette[$index];
 
@@ -317,7 +325,7 @@ class Template extends InstallablePackageRecord {
 	 */
 	public static function defaultPaletteColor(int $index = 0): string {
 
-		return static::pickPaletteColor(static::DEFAULT_PALETTE, $index);
+		return self::pickPaletteColor(static::DEFAULT_PALETTE, $index);
 
 	}
 
@@ -330,7 +338,7 @@ class Template extends InstallablePackageRecord {
 	 */
 	public static function defaultPaletteColors(int $length = 0, int $offset = 0): array {
 
-		return static::buildPaletteSequence(static::DEFAULT_PALETTE, $length, $offset);
+		return self::buildPaletteSequence(static::DEFAULT_PALETTE, $length, $offset);
 
 	}
 
@@ -495,7 +503,7 @@ class Template extends InstallablePackageRecord {
 	public function getClosestPaletteColor(string $colorName, int $clarity = 5, int $intensity = 5): string {
 
 		$palette = $this->getPaletteColors();
-		$targetRgb = static::buildTargetColorRgb($colorName, $clarity, $intensity);
+		$targetRgb = self::buildTargetColorRgb($colorName, $clarity, $intensity);
 
 		// initialize with the first palette color as fallback in case all colors are invalid
 		$closestColor = $palette[0];
@@ -504,14 +512,14 @@ class Template extends InstallablePackageRecord {
 		// compare target color with each palette color and keep the closest one
 		foreach ($palette as $paletteColor) {
 
-			$paletteRgb = static::hexColorToRgb($paletteColor);
+			$paletteRgb = self::hexColorToRgb($paletteColor);
 
 			if (!is_array($paletteRgb)) {
 				continue;
 			}
 
 			// use weighted RGB distance to find the closest color, as it better reflects human perception than simple Euclidean distance
-			$distance = static::rgbDistance($targetRgb, $paletteRgb);
+			$distance = self::rgbDistance($targetRgb, $paletteRgb);
 
 			// if this palette color is closer to the target than the previously closest one, update the closest color and distance
 			if ($distance < $closestDistance) {
@@ -544,7 +552,7 @@ class Template extends InstallablePackageRecord {
 	 */
 	public function getPaletteColor(int $index = 0): string {
 
-		return static::pickPaletteColor($this->getPaletteColors(), $index);
+		return self::pickPaletteColor($this->getPaletteColors(), $index);
 
 	}
 
@@ -559,7 +567,7 @@ class Template extends InstallablePackageRecord {
 
 		$this->palette = $this->sanitizePalette($this->palette);
 
-		return static::buildPaletteSequence($this->palette, $length, $offset);
+		return self::buildPaletteSequence($this->palette, $length, $offset);
 
 	}
 
@@ -679,8 +687,8 @@ class Template extends InstallablePackageRecord {
 			$hue += 360.0;
 		}
 
-		$saturation = static::limitToUnit($saturation);
-		$lightness = static::limitToUnit($lightness);
+		$saturation = self::limitToUnit($saturation);
+		$lightness = self::limitToUnit($lightness);
 
 		if (0.0 == $saturation) {
 			$channel = (int)round($lightness * 255);
@@ -694,9 +702,9 @@ class Template extends InstallablePackageRecord {
 		$p = 2 * $lightness - $q;
 		$h = $hue / 360.0;
 
-		$r = static::hueToRgb($p, $q, $h + (1 / 3));
-		$g = static::hueToRgb($p, $q, $h);
-		$b = static::hueToRgb($p, $q, $h - (1 / 3));
+		$r = self::hueToRgb($p, $q, $h + (1 / 3));
+		$g = self::hueToRgb($p, $q, $h);
+		$b = self::hueToRgb($p, $q, $h - (1 / 3));
 
 		return [
 			'r' => (int)round($r * 255),
@@ -830,9 +838,9 @@ class Template extends InstallablePackageRecord {
 	 */
 	private static function resolveEnglishColorDescriptor(string $colorName): array {
 
-		$definitions = static::englishColorDefinitions();
-		$aliases = static::englishColorAliases();
-		$modifiers = static::englishColorModifiers();
+		$definitions = self::englishColorDefinitions();
+		$aliases = self::englishColorAliases();
+		$modifiers = self::englishColorModifiers();
 
 		$normalized = strtolower(trim(str_replace(['-', '_'], ' ', $colorName)));
 		$normalized = preg_replace('/\s+/', ' ', $normalized);
@@ -918,7 +926,7 @@ class Template extends InstallablePackageRecord {
 
 		foreach ($palette as $color) {
 
-			$normalizedColor = static::normalizePaletteColor((string)$color);
+			$normalizedColor = self::normalizePaletteColor((string)$color);
 
 			if (!is_null($normalizedColor)) {
 				$sanitized[] = $normalizedColor;
@@ -946,7 +954,7 @@ class Template extends InstallablePackageRecord {
 	 */
 	private static function scaleToRange(int $value, float $min, float $max): float {
 
-		$value = static::clampScaleValue($value);
+		$value = self::clampScaleValue($value);
 		$ratio = ($value - 1) / 9;
 
 		return $min + (($max - $min) * $ratio);

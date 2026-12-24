@@ -76,7 +76,7 @@ class FileCacheStore implements CacheStore {
 			return $default;
 		}
 
-		return $row['value'] ?? null;
+		return $row['value'];
 
 	}
 
@@ -133,7 +133,7 @@ class FileCacheStore implements CacheStore {
 	 */
 	private function isExpired(array $row): bool {
 
-		return isset($row['expiresAt']) and !is_null($row['expiresAt']) and time() >= (int)$row['expiresAt'];
+		return isset($row['expiresAt']) and time() >= (int)$row['expiresAt'];
 
 	}
 
@@ -187,7 +187,7 @@ class FileCacheStore implements CacheStore {
 
 		$row = @unserialize($payload, ['allowed_classes' => true]);
 
-		if (!is_array($row)) {
+		if (!is_array($row) or !array_key_exists('value', $row)) {
 			return null;
 		}
 

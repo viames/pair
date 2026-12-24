@@ -4,6 +4,13 @@ namespace Pair\Html\FormControls;
 
 use Pair\Html\FormControl;
 
+/**
+ * @property int|float|null $min
+ * @property int|float|null $max
+ * @property int|float|null $low
+ * @property int|float|null $high
+ * @property int|float|null $optimum
+ */
 class Meter extends FormControl {
 
 	/**

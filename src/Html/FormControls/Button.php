@@ -15,7 +15,7 @@ class Button extends FormControl {
 	 * Specifies where to send the form-data when a form is submitted. Only for type="submit".
 	 * Chainable method.
 	 * 
-	 * @param	string	URL.
+	 * @param	string	$url	URL.
 	 */
 	public function formaction(string $url): static {
 
@@ -29,7 +29,7 @@ class Button extends FormControl {
 	 * Possible values: application/x-www-form-urlencoded | multipart/form-data | text/plain.
 	 * Chainable method.
 	 *
-	 * @param	string	Encoding type, default is application/x-www-form-urlencoded.
+	 * @param	string	$type	Encoding type, default is application/x-www-form-urlencoded.
 	 */
 	public function formenctype(string $type): static {
 
@@ -77,7 +77,7 @@ class Button extends FormControl {
 	 * Specifies where to display the response after submitting the form. Only for type="submit".
 	 * Possible values: _blank | _self | _parent | _top | framename. Chainable method.
 	 *
-	 * @param	string	Target name.
+	 * @param	string	$target	Target name.
 	 */
 	public function formtarget(string $target): static {
 
@@ -93,7 +93,7 @@ class Button extends FormControl {
 	/**
 	 * Specifies a which popover element to invoke. Chainable method.
 	 *
-	 * @param	string	Element ID.
+	 * @param	string	$elementId	Element ID.
 	 */
 	public function popovertarget(string $elementId): static {
 
@@ -106,7 +106,7 @@ class Button extends FormControl {
 	 * Specifies what happens to the popover element when the button is clicked. Possible values:
 	 * hide | show | toggle. Chainable method.
 	 *
-	 * @param	string	Action, default is toggle.
+	 * @param	string	$action	Action, default is toggle.
 	 */
 	public function popovertargetaction(string $action): static {
 

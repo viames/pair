@@ -734,7 +734,7 @@ class SpecGenerator {
 	private function ensureTag(string $name, string $description = ''): void {
 
 		foreach ($this->tags as $tag) {
-			if (($tag['name'] ?? null) === $name) {
+			if ($tag['name'] === $name) {
 				return;
 			}
 		}

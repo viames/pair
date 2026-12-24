@@ -136,7 +136,7 @@ class Form {
 	/**
 	 * Sets the form action URL. Chainable method.
 	 *
-	 * @param	string	Action URL.
+	 * @param	string	$action	Action URL.
 	 */
 	public function action(string $action): Form {
 
@@ -149,8 +149,8 @@ class Form {
 	/**
 	 * Adds an Address input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function address(string $name, array $attributes = []): Address {
 
@@ -163,8 +163,8 @@ class Form {
 	/**
 	 * Adds a Google-enhanced address input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function googleAddress(string $name, array $attributes = []): GoogleAddress {
 
@@ -177,7 +177,7 @@ class Form {
 	/**
 	 * Sets or unsets browser autocomplete for this form. Chainable method.
 	 *
-	 * @param	bool	True to enable autocomplete, false to disable it.
+	 * @param	bool	$autocomplete	True to enable autocomplete, false to disable it.
 	 */
 	public function autocomplete(bool $autocomplete = true): Form {
 
@@ -190,8 +190,8 @@ class Form {
 	/**
 	 * Adds a single attribute to the form tag. Chainable method.
 	 *
-	 * @param	string	Attribute name.
-	 * @param	string|null	Attribute value. Null creates a boolean attribute.
+	 * @param	string	$name	Attribute name.
+	 * @param	string|null	$value	Attribute value. Null creates a boolean attribute.
 	 */
 	public function attribute(string $name, ?string $value = null): Form {
 
@@ -204,7 +204,7 @@ class Form {
 	/**
 	 * Adds multiple attributes to the form tag. Chainable method.
 	 *
-	 * @param	array<string, scalar|null>	List of attributes.
+	 * @param	array<string, scalar|null>	$attributes	List of attributes.
 	 */
 	public function attributes(array $attributes): Form {
 
@@ -241,10 +241,10 @@ class Form {
 	/**
 	 * Creates an HTML button form control prepending an optional icon.
 	 *
-	 * @param	string	Text for the button.
-	 * @param	string	Type (submit -default-, button, reset).
-	 * @param	string	HTML name for this control (optional).
-	 * @param	string	More parameters as associative array tag=>value (optional).
+	 * @param	string	$value	Text for the button.
+	 * @param	string	$type	Type (submit -default-, button, reset).
+	 * @param	string|null	$name	HTML name for this control (optional).
+	 * @param	array	$attributes	HTML attributes indexed by name.
 	 */
 	public static function buildButton(string $value, string $type = 'submit', ?string $name = null, $attributes = []): string {
 
@@ -258,8 +258,8 @@ class Form {
 	/**
 	 * Adds a BIC/SWIFT text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function bic(string $name, array $attributes = []): Text {
 
@@ -270,10 +270,10 @@ class Form {
 	/**
 	 * Creates an HTML input form control.
 	 *
-	 * @param	string	HTML name for this control.
-	 * @param	string	Default value (null default).
-	 * @param	string	Type (text -default-, password, email, url, etc.).
-	 * @param	array	More parameters as associative array tag=>value (optional).
+	 * @param	string	$name	HTML name for this control.
+	 * @param	string|null	$value	Default value (null default).
+	 * @param	string|null	$type	Type (text -default-, password, email, url, etc.).
+	 * @param	array	$attributes	More parameters as associative array tag=>value (optional).
 	 */
 	public static function buildInput(string $name, ?string $value = null, ?string $type = null, array $attributes = []): string {
 
@@ -294,13 +294,13 @@ class Form {
 	 * Create an HTML select control starting from an object array and setting a default
 	 * value (optional).
 	 *
-	 * @param	string	Select’s name.
-	 * @param	Collection|array	Array with object as options.
-	 * @param	string	Property name of the value for option object (default is “value”).
-	 * @param	string	Property name of the text for option object (default is “text”).
-	 * @param	string	Value selected in this select (default null).
-	 * @param	string	Extended parameters as associative array tag=>value.
-	 * @param	string	Prepend empty value (default null, no prepend).
+	 * @param	string	$name	Select’s name.
+	 * @param	Collection|array	$list	Array with object as options.
+	 * @param	string	$valName	Property name of the value for option object (default is “value”).
+	 * @param	string	$textName	Property name of the text for option object (default is “text”).
+	 * @param	string|int|float|\DateTime|array|null	$value	Value selected in this select (default null).
+	 * @param	array|null	$attributes	HTML attributes indexed by name.
+	 * @param	string|null	$prependEmpty	Prepend empty value (default null, no prepend).
 	 */
 	public static function buildSelect(string $name, Collection|array $list, string $valName = 'value', string $textName = 'text', $value = null, $attributes = null, $prependEmpty = null): string {
 
@@ -318,11 +318,11 @@ class Form {
 	/**
 	 * Creates a TextArea input field.
 	 *
-	 * @param	string	HTML name for this control.
-	 * @param   int		Rows value.
-	 * @param   int		Columns value.
-	 * @param	string	Default value (null default).
-	 * @param	string	More parameters as associative array tag=>value (optional).
+	 * @param	string	$name	HTML name for this control.
+	 * @param	int	$rows	Rows value.
+	 * @param	int	$cols	Columns value.
+	 * @param	string|int|float|\DateTime|null	$value	Default value (null default).
+	 * @param	array	$attributes	HTML attributes indexed by name.
 	 */
 	public static function buildTextarea(string $name, int $rows, int $cols, $value = null, $attributes = []): string {
 
@@ -336,8 +336,8 @@ class Form {
 	/**
 	 * Adds a Button object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function button(string $name, array $attributes = []): Button {
 
@@ -350,8 +350,8 @@ class Form {
 	/**
 	 * Adds a Checkbox input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function checkbox(string $name, array $attributes = []): Checkbox {
 
@@ -416,7 +416,7 @@ class Form {
 	/**
 	 * Adds a common CSS class to all controls of this form at render time. Chainable method.
 	 *
-	 * @param	string	CSS Class name.
+	 * @param	string	$class	CSS Class name.
 	 */
 	public function classForControls(string $class): Form {
 
@@ -429,7 +429,7 @@ class Form {
 	/**
 	 * Adds one or more CSS classes to the form tag. Chainable method.
 	 *
-	 * @param	string	CSS class list.
+	 * @param	string	$class	CSS class list.
 	 */
 	public function classForForm(string $class): Form {
 
@@ -448,7 +448,7 @@ class Form {
 	/**
 	 * Sets a common CSS class for all labels of this form.
 	 *
-	 * @param	string	CSS Class name.
+	 * @param	string	$class	CSS Class name.
 	 */
 	public function classForLabels(string $class): Form {
 
@@ -461,8 +461,8 @@ class Form {
 	/**
 	 * Adds a Color input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function color(string $name, array $attributes = []): Color {
 
@@ -511,8 +511,8 @@ class Form {
 	/**
 	 * Adds a Date input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function date(string $name, array $attributes = []): Date {
 
@@ -525,8 +525,8 @@ class Form {
 	/**
 	 * Adds a Datetime input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function datetime(string $name, array $attributes = []): Datetime {
 
@@ -539,7 +539,7 @@ class Form {
 	/**
 	 * Sets the form encoding type. Chainable method.
 	 *
-	 * @param	string	Encoding type.
+	 * @param	string	$type	Encoding type.
 	 */
 	public function enctype(string $type): Form {
 
@@ -556,8 +556,8 @@ class Form {
 	/**
 	 * Adds an Email input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function email(string $name, array $attributes = []): Email {
 
@@ -570,8 +570,8 @@ class Form {
 	/**
 	 * Adds an E.164 phone input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function e164Phone(string $name, array $attributes = []): Tel {
 
@@ -582,8 +582,8 @@ class Form {
 	/**
 	 * Adds an EAN-13 text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function ean13(string $name, array $attributes = []): Text {
 
@@ -594,8 +594,8 @@ class Form {
 	/**
 	 * Adds an email input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function emailAddress(string $name, array $attributes = []): Email {
 
@@ -607,7 +607,7 @@ class Form {
 	 * Assigns array or object values to controls with matching names.
 	 * This must be used after all controls have been defined.
 	 *
-	 * @param	array|object	Source values indexed by control name.
+	 * @param	array|object	$source	Source values indexed by control name.
 	 */
 	public function fill(array|object $source): Form {
 
@@ -637,8 +637,8 @@ class Form {
 	/**
 	 * Adds a File input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function file(string $name, array $attributes = []): File {
 
@@ -651,8 +651,8 @@ class Form {
 	/**
 	 * Adds an Italian fiscal-code text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function italianFiscalCode(string $name, array $attributes = []): Text {
 
@@ -680,8 +680,8 @@ class Form {
 	 * Adds a Hidden input object to this Form object. Default type is Text.
 	 * Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function hidden(string $name, array $attributes = []): Hidden {
 
@@ -694,8 +694,8 @@ class Form {
 	/**
 	 * Adds a provider-backed human challenge widget to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of widget options and attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of widget options and attributes.
 	 */
 	public function humanChallenge(string $name = 'human_challenge', array $attributes = []): HumanChallenge {
 
@@ -708,8 +708,8 @@ class Form {
 	/**
 	 * Adds an Image input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function image(string $name, array $attributes = []): Image {
 
@@ -722,8 +722,8 @@ class Form {
 	/**
 	 * Adds a hexadecimal color text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function hexColor(string $name, array $attributes = []): Text {
 
@@ -734,8 +734,8 @@ class Form {
 	/**
 	 * Adds an IBAN text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function iban(string $name, array $attributes = []): Text {
 
@@ -746,8 +746,8 @@ class Form {
 	/**
 	 * Adds an IP address text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function ipAddress(string $name, array $attributes = []): Text {
 
@@ -758,8 +758,8 @@ class Form {
 	/**
 	 * Adds an IPv4 address text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function ipv4Address(string $name, array $attributes = []): Text {
 
@@ -770,8 +770,8 @@ class Form {
 	/**
 	 * Adds an IPv6 address text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function ipv6Address(string $name, array $attributes = []): Text {
 
@@ -782,7 +782,7 @@ class Form {
 	/**
 	 * Sets the form ID. Chainable method.
 	 *
-	 * @param	string	Identifier used by controls and labels.
+	 * @param	string	$id	Identifier used by controls and labels.
 	 */
 	public function id(string $id): Form {
 
@@ -804,8 +804,8 @@ class Form {
 	/**
 	 * Adds a Meter input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function meter(string $name, array $attributes = []): Meter {
 
@@ -829,7 +829,7 @@ class Form {
 	/**
 	 * Sets the form HTTP method. Chainable method.
 	 *
-	 * @param	string	HTTP method.
+	 * @param	string	$method	HTTP method.
 	 */
 	public function method(string $method): Form {
 
@@ -848,8 +848,8 @@ class Form {
 	/**
 	 * Adds a Number input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function number(string $name, array $attributes = []): Number {
 
@@ -862,8 +862,8 @@ class Form {
 	/**
 	 * Adds a Password input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function password(string $name, array $attributes = []): Password {
 
@@ -876,8 +876,8 @@ class Form {
 	/**
 	 * Adds a MAC address text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function macAddress(string $name, array $attributes = []): Text {
 
@@ -888,8 +888,8 @@ class Form {
 	/**
 	 * Adds an Italian personal fiscal-code text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function italianPersonalFiscalCode(string $name, array $attributes = []): Text {
 
@@ -900,7 +900,7 @@ class Form {
 	/**
 	 * Enables or disables native browser validation. Chainable method.
 	 *
-	 * @param	bool	True to disable native validation, false to enable it.
+	 * @param	bool	$novalidate	True to disable native validation, false to enable it.
 	 */
 	public function novalidate(bool $novalidate = true): Form {
 
@@ -967,7 +967,7 @@ class Form {
 	/**
 	 * Print the HTML code of a form control by its name.
 	 *
-	 * @param	string	HTML name of the wanted control.
+	 * @param	string	$name	HTML name of the wanted control.
 	 */
 	public function printControl(string $name): void {
 
@@ -987,7 +987,7 @@ class Form {
 	/**
 	 * Print the HTML code of a control’s label.
 	 *
-	 * @param	string	HTML name of the wanted control.
+	 * @param	string	$controlName	HTML name of the wanted control.
 	 */
 	public function printLabel(string $controlName): void {
 
@@ -1033,8 +1033,8 @@ class Form {
 	/**
 	 * Adds a Progress input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function progress(string $name, array $attributes = []): Progress {
 
@@ -1074,7 +1074,7 @@ class Form {
 	/**
 	 * Creates an HTML form control getting its object by its name.
 	 *
-	 * @param	string	HTML name for this control.
+	 * @param	string	$name	HTML name for this control.
 	 */
 	private function renderControl(string $name): string {
 
@@ -1116,8 +1116,8 @@ class Form {
 	/**
 	 * Adds a Search input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function search(string $name, array $attributes = []): Search {
 
@@ -1131,8 +1131,8 @@ class Form {
 	/**
 	 * Adds a Select object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function select(string $name, array $attributes = []): Select {
 
@@ -1145,8 +1145,8 @@ class Form {
 	/**
 	 * Adds a slug text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function slug(string $name, array $attributes = []): Text {
 
@@ -1157,8 +1157,8 @@ class Form {
 	/**
 	 * Adds an Italian SdI recipient-code text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function italianSdiRecipientCode(string $name, array $attributes = []): Text {
 
@@ -1169,7 +1169,7 @@ class Form {
 	/**
 	 * Sets the form response target. Chainable method.
 	 *
-	 * @param	string	Target name.
+	 * @param	string	$target	Target name.
 	 */
 	public function target(string $target): Form {
 
@@ -1186,8 +1186,8 @@ class Form {
 	/**
 	 * Adds a Tel input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function tel(string $name, array $attributes = []): Tel {
 
@@ -1201,8 +1201,8 @@ class Form {
 	 * Adds a text Input object to this Form object. Default type is Text.
 	 * Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function text(string $name, array $attributes = []): Text {
 
@@ -1215,8 +1215,8 @@ class Form {
 	/**
 	 * Adds a Textarea object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function textarea(string $name, array $attributes = []): Textarea {
 
@@ -1229,8 +1229,8 @@ class Form {
 	/**
 	 * Adds a Time input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function time(string $name, array $attributes = []): Time {
 
@@ -1243,8 +1243,8 @@ class Form {
 	/**
 	 * Adds a Toggle input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function toggle(string $name, array $attributes = []): Toggle {
 
@@ -1257,8 +1257,8 @@ class Form {
 	/**
 	 * Adds an URL input object to this Form object. Chainable method.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function url(string $name, array $attributes = []): Url {
 
@@ -1271,8 +1271,8 @@ class Form {
 	/**
 	 * Adds a UUID text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function uuid(string $name, array $attributes = []): Text {
 
@@ -1283,8 +1283,8 @@ class Form {
 	/**
 	 * Adds an Italian VAT-number text input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function italianVatNumber(string $name, array $attributes = []): Text {
 
@@ -1295,8 +1295,8 @@ class Form {
 	/**
 	 * Adds a URL input with shared client-side and server-side validation.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	List of attributes.
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	List of attributes.
 	 */
 	public function webUrl(string $name, array $attributes = []): Url {
 
@@ -1344,7 +1344,7 @@ class Form {
 	 * This must be used after all controls have been defined.
 	 * Note: only properties with matching control names will be assigned.
 	 * 
-	 * @param	ActiveRecord	An object inherited by ActiveRecord.
+	 * @param	ActiveRecord	$object	An object inherited by ActiveRecord.
 	 */
 	public function values(ActiveRecord $object): void {
 

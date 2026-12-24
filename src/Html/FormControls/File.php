@@ -7,6 +7,8 @@ use Pair\Http\FileMediaType;
 
 /**
  * Renders file upload inputs and exposes shared MIME category helpers.
+ *
+ * @property string|null $accept
  */
 class File extends FormControl {
 
@@ -20,7 +22,7 @@ class File extends FormControl {
 	/**
 	 * Sets accepted file type by input field. Chainable method.
 	 *
-	 * @param	string|array	Single MIME type or file extension, or an array of them.
+	 * @param	string|array	$mimeType	Single MIME type or file extension, or an array of them.
 	 */
 	public function accept(string|array $mimeType): self {
 

@@ -83,6 +83,56 @@ class ApplicationResponseDispatchTest extends TestCase {
 
 	}
 
+	/** Resolve a namespaced controller from the legacy options section of a manifest. */
+	public function testManifestController(): void {
+
+		$path = APPLICATION_PATH . '/modules/catalog';
+		mkdir($path, 0777, true);
+		file_put_contents($path . '/manifest.xml',
+			'<pair><package><options><controllerClass>\Demo\Catalog</controllerClass></options></package></pair>');
+		file_put_contents($path . '/controller.php', <<<'PHP'
+<?php
+namespace Demo;
+
+final class Catalog extends \Pair\Web\Controller {
+
+	/** Identify the selected controller without using a layout. */
+	public function defaultAction(): \Pair\Http\TextResponse {
+		return new \Pair\Http\TextResponse('catalog selected');
+	}
+}
+PHP
+		);
+
+		$app = $this->bootApplicationForRoute('catalog', 'default');
+		ob_start();
+		ob_start();
+		$app->run();
+		$this->assertSame('catalog selected', ob_get_clean());
+
+	}
+
+	/** Preserve the caller's fallback and restore libxml error handling after a bad manifest. */
+	public function testManifestFallback(): void {
+
+		$app = $this->bootApplicationForRoute('raw', 'default');
+		$path = APPLICATION_PATH . '/modules/raw/manifest.xml';
+		$previous = libxml_use_internal_errors(false);
+		try {
+			foreach (['<broken>', '<pair/>', '<pair><package/></pair>', '<pair><package><controllerClass>bad-name</controllerClass></package></pair>'] as $xml) {
+				file_put_contents($path, $xml);
+				$this->assertSame('RawController', $this->invokeInaccessibleMethod($app, 'getModuleControllerClass', ['raw', 'RawController']));
+				$this->assertFalse(libxml_use_internal_errors());
+			}
+			file_put_contents($path, '<pair><package><controllerClass>Demo\Direct</controllerClass>'
+				. '<options><controllerClass>Demo\Other</controllerClass></options></package></pair>');
+			$this->assertSame('Demo\Direct', $this->invokeInaccessibleMethod($app, 'getModuleControllerClass', ['raw', 'RawController']));
+		} finally {
+			libxml_use_internal_errors($previous);
+		}
+
+	}
+
 	/**
 	 * Verify non-page responses can own the full body without being wrapped by the template.
 	 */

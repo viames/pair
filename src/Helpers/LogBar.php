@@ -222,15 +222,15 @@ class LogBar {
 	 *
 	 * @return	array<string, mixed>
 	 */
-	private function collectInspectorData(): array {
+	private function collectInspectorData(?LogBarInspector $inspector = null, ?int $limit = null): array {
 
-		$inspector = $this->inspector();
+		$inspector ??= $this->inspector();
 
 		return $inspector->collect(
 			$this->events,
 			$this->getMicrotime() - $this->timeStart,
 			memory_get_peak_usage(),
-			$this->getMemoryLimitBytes(),
+			$limit ?? $this->getMemoryLimitBytes(),
 		);
 
 	}
@@ -601,7 +601,7 @@ class LogBar {
 
 		$inspector = $this->inspector();
 		$renderer = $this->renderer($inspector);
-		$data = $inspector->collect($this->events, $this->getMicrotime() - $this->timeStart, memory_get_peak_usage(), $limit);
+		$data = $this->collectInspectorData($inspector, $limit);
 
 		return $renderer->render($data, $this->routeLabel(), Observability::correlationId(), $showQueries, $showEvents);
 
@@ -612,7 +612,6 @@ class LogBar {
 	 */
 	final public function renderForAjax(): string {
 
-		$app = Application::getInstance();
 		$router = Router::getInstance();
 
 		if (!$this->isEnabled() or !$this->canBeShown() or !$router->sendLog()) {
@@ -620,7 +619,7 @@ class LogBar {
 		}
 
 		// Keep the AJAX payload as event rows only for existing injection code.
-		if (Options::get('show_log') and isset($app->currentUser) and $app->currentUser->super) {
+		if (Options::get('show_log') and User::current()?->super) {
 			$inspector = $this->inspector();
 
 			return $this->renderer($inspector)->renderForAjax($this->events, $this->getShowQueriesForAjax());
@@ -803,8 +802,8 @@ class LogBar {
 	private function routeLabel(): string {
 
 		$router = Router::getInstance();
-		$module = isset($router->module) ? (string)$router->module : '';
-		$action = isset($router->action) ? (string)$router->action : '';
+		$module = (string)$router->module;
+		$action = $router->getAction();
 
 		return trim($module . ($action ? '/' . $action : ''), '/');
 
@@ -813,7 +812,7 @@ class LogBar {
 	/**
 	 * Sanitize structured attributes before they are kept for rendering.
 	 *
-	 * @param	array<string, mixed>	$attributes	Raw event attributes.
+	 * @param	array<array-key, mixed>	$attributes	Raw event attributes.
 	 * @return	array<string, mixed>
 	 */
 	private function sanitizeAttributes(array $attributes): array {

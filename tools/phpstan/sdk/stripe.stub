@@ -1,0 +1,17 @@
+<?php
+
+namespace Stripe;
+
+class StripeClient {
+
+	public function __construct(string|array $config = []) {}
+
+}
+
+class Event {}
+
+abstract class Webhook {
+
+	public static function constructEvent(string $payload, string $sigHeader, string $secret, int $tolerance = 300): Event {}
+
+}

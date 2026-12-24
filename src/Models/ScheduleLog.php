@@ -4,6 +4,17 @@ namespace Pair\Models;
 
 use Pair\Orm\ActiveRecord;
 
+/**
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read string|null $job
+ * @property-write string $job
+ * @property-read bool|null $result
+ * @property-write bool|0|1|'0'|'1' $result
+ * @property string|null $info
+ * @property-read \DateTime|null $createdAt
+ * @property-write \DateTime|string|int $createdAt
+ */
 class ScheduleLog extends ActiveRecord {
 
 	/**

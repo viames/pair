@@ -101,6 +101,13 @@ try {
 		$package = $project . '/' . $vendorDirectory . '/viames/pair';
 		installationCheck(!is_dir($package . '/vendor'), 'The package must not ship its own vendor tree.');
 		installationCheck(!is_dir($package . '/tests'), 'Composer dist must exclude framework tests.');
+		foreach (['phpstan.neon.dist', 'tools/phpstan', '.phpstan.cache'] as $entry) {
+			installationCheck(!file_exists($package . '/' . $entry), 'Unexpected development file in archive: ' . $entry);
+		}
+		$timings = installationRun([PHP_BINARY, $package . '/scripts/benchmark-v4.php', '--quick', '--json'], $project, $environment);
+		$report = json_decode($timings, true, flags: JSON_THROW_ON_ERROR);
+		installationCheck(isset($report['scenarios']['orm_hydrate_row']), 'Installed benchmark helper is incomplete.');
+		installationRun([PHP_BINARY, __DIR__ . '/services.php', $project . '/' . $vendorDirectory], $project, $environment);
 		installationRun([PHP_BINARY, $project . '/tools/pair', 'make:module', 'orders'], $project, $environment);
 		installationRun([PHP_BINARY, $project . '/tools/pair', 'make:api', 'catalogapi'], $project, $environment);
 		installationRun([PHP_BINARY, $project . '/tools/pair', 'make:crud', 'order', '--table=orders', '--fields=id,customer_id,total_amount'], $project, $environment);
@@ -109,7 +116,7 @@ try {
 			installationCheck(is_file($project . '/' . $file), 'Missing generated file: ' . $file);
 			installationRun([PHP_BINARY, '-l', $project . '/' . $file], $project, $environment);
 		}
-		echo 'PASS: Composer archive, ' . $vendorDirectory . '/, custom bin-dir, direct executable and all generators.' . PHP_EOL;
+		echo 'PASS: Composer archive, ' . $vendorDirectory . '/, optional services, custom bin-dir, direct executable and all generators.' . PHP_EOL;
 	}
 
 	if ($starterRoot !== null) {

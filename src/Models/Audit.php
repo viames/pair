@@ -9,6 +9,17 @@ use Pair\Models\Session;
 use Pair\Models\User;
 use Pair\Orm\ActiveRecord;
 
+/**
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read int|null $userId
+ * @property-write int|numeric-string|null $userId
+ * @property string|null $event
+ * @property-read \DateTime|null $createdAt
+ * @property-write \DateTime|string|int $createdAt
+ * @property-read \stdClass|null $details
+ * @property-write \stdClass|string|null $details
+ */
 class Audit extends ActiveRecord {
 
 	/**
@@ -307,7 +318,7 @@ class Audit extends ActiveRecord {
 	/**
 	 * Add or update an audit record for changed permissions.
 	 *
-	 * @param	stdClass	$detail	Detail object with groupId, ruleId and action properties.
+	 * @param	\stdClass	$detail	Detail object with groupId, ruleId and action properties.
 	 */
 	private static function permissionsChanged(\stdClass $detail): void {
 
@@ -372,8 +383,8 @@ class Audit extends ActiveRecord {
 	/**
 	 * Keep track of changed property in user edit.
 	 *
-	 * @param	User	The old user object.
-	 * @param	User	The new user object.
+	 * @param	User	$oldUser	The old user object.
+	 * @param	User	$newUser	The new user object.
 	 */
 	public static function userChanged(User $oldUser, User $newUser): void {
 

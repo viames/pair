@@ -15,7 +15,7 @@ final readonly class ApiErrorResponse implements ResponseInterface {
 	/**
 	 * Create a standardized API error response.
 	 *
-	 * @param	array<string, mixed>	$extra	Additional payload fields merged into the error body.
+	 * @param	array<array-key, mixed>	$extra	Only named fields are merged into the error body.
 	 */
 	public function __construct(
 		private string $errorCode,

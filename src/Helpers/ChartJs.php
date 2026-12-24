@@ -49,8 +49,8 @@ class ChartJs {
 	/**
 	 * Constructor. Set the HTML element ID and the type of the chart.
 	 *
-	 * @param	string	The type of the chart (line, bar, radar, doughnut, pie, polarArea, bubble, scatter).
-	 * @param	string	Optional HTML element ID where the chart will be rendered. If not provided, a unique ID will be generated.
+	 * @param	string	$type	The type of the chart (line, bar, radar, doughnut, pie, polarArea, bubble, scatter).
+	 * @param	string|null	$elementId	Optional HTML element ID where the chart will be rendered. If not provided, a unique ID will be generated.
 	 */
 	public function __construct(string $type, ?string $elementId = null) {
 
@@ -86,15 +86,15 @@ class ChartJs {
 	/**
 	 * Set the animations options.
 	 *
-	 * @param   int     The number of milliseconds that the animation will take to complete.
-	 * @param   string  The easing function to use for the animation. Possible values for easing are:
+	 * @param	int	$duration	The number of milliseconds that the animation will take to complete.
+	 * @param	string	$easing	The easing function to use for the animation. Possible values for easing are:
 	 * 					linear, easeInQuad, easeOutQuad, easeInOutQuad, easeInCubic, easeOutCubic, easeInOutCubic,
 	 * 					easeInQuart, easeOutQuart, easeInOutQuart, easeInQuint, easeOutQuint, easeInOutQuint,
 	 * 					easeInSine, easeOutSine, easeInOutSine, easeInExpo, easeOutExpo, easeInOutExpo, easeInCirc,
 	 * 					easeOutCirc, easeInOutCirc, easeInElastic, easeOutElastic, easeInOutElastic, easeInBack,
 	 * 					easeOutBack, easeInOutBack, easeInBounce, easeOutBounce, easeInOutBounce.
-	 * @param	string	onProgress optional JS callback is called when animations start.
-	 * @param	string	onComplete optional JS callback is called when animations complete.
+	 * @param	string|null	$onProgress	onProgress optional JS callback is called when animations start.
+	 * @param	string|null	$onComplete	onComplete optional JS callback is called when animations complete.
 	 */
 	public function animation(int $duration, string $easing = 'linear', ?string $onProgress = null, ?string $onComplete = null): self {
 
@@ -120,7 +120,7 @@ class ChartJs {
 	/**
 	 * Set the aspect ratio of the chart. The aspect ratio is used to calculate the size of the chart.
 	 *
-	 * @param	float	The aspect ratio of the chart, e.g. 3/2 for a 3:2 aspect ratio.
+	 * @param	float	$ratio	The aspect ratio of the chart, e.g. 3/2 for a 3:2 aspect ratio.
 	 * @throws	AppException	If the aspect ratio is not valid (less than or equal to 0).
 	 */
 	public function aspectRatio(float $ratio): self {
@@ -138,7 +138,7 @@ class ChartJs {
 	/**
 	 * Proxy method to setup the ChartDataLabels plugin
 	 *
-	 * @param	array	The options of the ChartDataLabels plugin.
+	 * @param	array	$pluginOptions	The options of the ChartDataLabels plugin.
 	 */
 	public function datalabels(array $pluginOptions): self {
 
@@ -153,7 +153,7 @@ class ChartJs {
 	 */
 	public static function color(int $index = 0): string {
 
-		$template = static::resolveTemplate();
+		$template = self::resolveTemplate();
 
 		if ($template) {
 			return $template->getPaletteColor($index);
@@ -179,7 +179,7 @@ class ChartJs {
 			return [];
 		}
 
-		$template = static::resolveTemplate();
+		$template = self::resolveTemplate();
 
 		if ($template) {
 			return $template->getPaletteColors($total, $offset);
@@ -211,11 +211,11 @@ class ChartJs {
      *  5. The dataset object must be mutable. The plugin stores the original data as dataset._data and then defines a new data property on the dataset.
      *  6. There must be more points on the chart than the threshold value. Take a look at the Configuration Options for more information.
 	 *
-	 * @param	string	The decimation algorithm to use. Possible values are: min-max, lttb.
+	 * @param	string	$algorithm	The decimation algorithm to use. Possible values are: min-max, lttb.
 	 *					Min/max preserve peaks in your data but could require up to 4 points for each pixel. Work well for a very noisy signal where you need to see data peaks.
 	 *					LTTB reduces the number of data points significantly. This is most useful for showing trends in data using only a few data points.
-	 * @param	int		The number of samples in the output dataset.
-	 * @param	int		If the number of samples in the current axis range is above this value, the decimation will be triggered. The number of point after decimation can be higher
+	 * @param	int	$samples	The number of samples in the output dataset.
+	 * @param	int	$threshold	If the number of samples in the current axis range is above this value, the decimation will be triggered. The number of point after decimation can be higher
 	 * 					than the threshold value.
 	 */
 	public function decimation(string $algorithm, int $samples, int $threshold): self {
@@ -250,9 +250,9 @@ class ChartJs {
 	/**
 	 * Set the elements arc options.
 	 *
-	 * @param   string  The arc background color.
-	 * @param   string  The arc border color.
-	 * @param   int     The width of the arc border in pixels.
+	 * @param	string	$backgroundColor	The arc background color.
+	 * @param	string	$borderColor	The arc border color.
+	 * @param	int	$borderWidth	The width of the arc border in pixels.
 	 */
 	public function elementsArc(string $backgroundColor, string $borderColor, int $borderWidth): self {
 
@@ -269,10 +269,10 @@ class ChartJs {
 	/**
 	 * Set the elements point radius options.
 	 *
-	 * @param   int     The radius of the point shape. If set to 0, the point is not rendered.
-	 * @param   string  The point background color.
-	 * @param   string  The point border color.
-	 * @param   int     The width of the point border in pixels.
+	 * @param	int	$radius	The radius of the point shape. If set to 0, the point is not rendered.
+	 * @param	string	$backgroundColor	The point background color.
+	 * @param	string	$borderColor	The point border color.
+	 * @param	int	$borderWidth	The width of the point border in pixels.
 	 */
 	public function elementsPoint(int $radius, string $backgroundColor, string $borderColor, int $borderWidth): self {
 
@@ -290,9 +290,9 @@ class ChartJs {
 	/**
 	 * Set the elements rectangle options.
 	 *
-	 * @param   string  The rectangle background color.
-	 * @param   string  The rectangle border color.
-	 * @param   int     The width of the rectangle border in pixels.
+	 * @param	string	$backgroundColor	The rectangle background color.
+	 * @param	string	$borderColor	The rectangle border color.
+	 * @param	int	$borderWidth	The width of the rectangle border in pixels.
 	 */
 	public function elementsRectangle(string $backgroundColor, string $borderColor, int $borderWidth): self {
 
@@ -329,9 +329,9 @@ class ChartJs {
 	/**
 	 * Set the hover options.
 	 *
-	 * @param   string  The interaction mode. Possible values are: point, nearest, index, dataset, x, y.
-	 * @param   bool    If true, the hover mode only applies when the mouse position intersects an item on the chart.
-	 * @param   int     The number of milliseconds that the hover animation will take to complete.
+	 * @param	string	$mode	The interaction mode. Possible values are: point, nearest, index, dataset, x, y.
+	 * @param	bool	$intersect	If true, the hover mode only applies when the mouse position intersects an item on the chart.
+	 * @param	int	$animationDuration	The number of milliseconds that the hover animation will take to complete.
 	 */
 	public function hover(string $mode, bool $intersect, int $animationDuration): self {
 
@@ -348,9 +348,9 @@ class ChartJs {
 	/**
 	 * Set the interaction options.
 	 *
-	 * @param	string	The interaction mode. Possible values are: point, nearest, index, dataset, x, y.
-	 * @param	bool	If true, the hover mode only applies when the mouse position intersects an item on the chart.
-	 * @param	string	The axis to detect the interaction on. Possible values are: x, y, xy.
+	 * @param	string	$mode	The interaction mode. Possible values are: point, nearest, index, dataset, x, y.
+	 * @param	bool	$intersect	If true, the hover mode only applies when the mouse position intersects an item on the chart.
+	 * @param	string	$axis	The axis to detect the interaction on. Possible values are: x, y, xy.
 	 */
 	public function interaction(string $mode, bool $intersect, string $axis): self {
 
@@ -383,9 +383,9 @@ class ChartJs {
 	 * Configure the legend of the chart. When using the chartArea position value, the legend position is at the moment
 	 * not configurable, it will always be on the left side of the chart in the middle.
 	 *
-	 * @param	string	Position of the legend: top, bottom, left, right, chartArea. Default is top.
-	 * @param	string	Alignment of the legend: start, center, end. Default is center.
-	 * @param	array	Additional configuration options: boxWidth, boxHeight, color, font, padding, generateLabels,
+	 * @param	string	$position	Position of the legend: top, bottom, left, right, chartArea. Default is top.
+	 * @param	string	$align	Alignment of the legend: start, center, end. Default is center.
+	 * @param	array	$config	Additional configuration options: boxWidth, boxHeight, color, font, padding, generateLabels,
 	 * 					filter, sort, pointStyle, textAlign, usePointStyle, pointStyleWidth, useBorderRadius, borderRadius.
 	 */
 	public function legend(string $position, string $align, array $config = []): self {
@@ -476,7 +476,7 @@ class ChartJs {
 	/**
 	 * Set the aspect ratio of the chart.
 	 *
-	 * @param	bool	If true, the aspect ratio is maintained.
+	 * @param	bool	$maintainAspectRatio	If true, the aspect ratio is maintained.
 	 */
 	public function maintainAspectRatio(bool $maintainAspectRatio): self {
 
@@ -489,10 +489,10 @@ class ChartJs {
 	/**
 	 * Set the margins options.
 	 *
-	 * @param	int		The top margin of the chart.
-	 * @param	int		The right margin of the chart.
-	 * @param	int		The bottom margin of the chart.
-	 * @param	int		The left margin of the chart.
+	 * @param	int	$top	The top margin of the chart.
+	 * @param	int	$right	The right margin of the chart.
+	 * @param	int	$bottom	The bottom margin of the chart.
+	 * @param	int	$left	The left margin of the chart.
 	 */
 	public function margins(int $top, int $right, int $bottom, int $left): self {
 
@@ -523,8 +523,8 @@ class ChartJs {
 	/**
 	 * Set an option for the chart.
 	 *
-	 * @param	string	The name of the option.
-	 * @param	array|string|bool	The value of the option.
+	 * @param	string	$name	The name of the option.
+	 * @param	array|string|bool	$value	The value of the option.
 	 */
 	public function option(string $name, array|string|bool $value): self {
 
@@ -538,28 +538,28 @@ class ChartJs {
 	 * Set the layout padding options. The padding can be set to a number or an object with the
 	 * keys left, right, top, and bottom.
 	 *
-	 * @param	array|int	The padding value or an array with the keys left, right, top, and bottom.
+	 * @param	array|int	$padding	The padding value or an array with the keys left, right, top, and bottom.
 	 */
 	public function padding(array|int $padding): self {
 
-		if (is_array($padding)) {
-
-			foreach ($padding as $key=>$value) {
-
-				if (!in_array($key, ['left', 'right', 'top', 'bottom'])) {
+		if (is_int($padding)) {
+			$this->options['layout']['padding'] = $padding;
+		} else if ($padding) {
+			$sides = ['left', 'right', 'top', 'bottom'];
+			foreach ($padding as $key => $value) {
+				if (!in_array($key, $sides, true)) {
 					throw new AppException('Invalid padding key: ' . $key);
 				} else if (!is_int($value)) {
 					throw new AppException('Invalid padding value: ' . $value);
-				} else {
-					$this->options['layout']['padding'][$key] = $value;
 				}
-
 			}
 
-		} else if (is_int($padding)) {
-
-			$this->options['layout']['padding'] = $padding;
-
+			// Retain the uniform value on sides the caller did not override.
+			$current = $this->options['layout']['padding'] ?? [];
+			if (is_int($current)) {
+				$current = array_fill_keys($sides, $current);
+			}
+			$this->options['layout']['padding'] = array_replace($current, $padding);
 		}
 
 		return $this;
@@ -582,8 +582,8 @@ class ChartJs {
 	/**
 	 * Add an array structured to configure a Chart.js plugin, such as ChartDataLabels.
 	 *
-	 * @param	string	The name of the plugin options.
-	 * @param	array	The options of the plugin.
+	 * @param	string	$pluginName	The name of the plugin options.
+	 * @param	array	$pluginOptions	The options of the plugin.
 	 */
 	public function plugin(string $pluginName, array $pluginOptions): self {
 
@@ -606,7 +606,8 @@ class ChartJs {
 	 */
 	public function rangeLabels(\DateTimeInterface $start, \DateTimeInterface $end, string $interval, ?string $pattern = null): self {
 
-		if (!User::current() or !Session::current()) {
+		$user = User::current();
+		if (!$user or !($session = Session::current())) {
 			throw new AppException('User or session not available');
 		}
 
@@ -635,12 +636,11 @@ class ChartJs {
 
 			default:
 				throw new AppException('Label interval (day|week|month|year) is not valid: ' . $interval);
-				break;
 
 		}
 
-		$localeRepr = User::current()->getLocale()->getRepresentation('_');
-		$timezoneName = Session::current()?->timezoneName ?? BASE_TIMEZONE;
+		$localeRepr = $user->getLocale()->getRepresentation('_');
+		$timezoneName = $session->timezoneName ?? BASE_TIMEZONE;
 
 		$formatter = new \IntlDateFormatter(
 			$localeRepr,
@@ -652,17 +652,16 @@ class ChartJs {
 		);
 
 		$interval = new \DateInterval($duration);
+		// DatePeriod advances from the earlier boundary and excludes the later one.
+		if ($start > $end) {
+			[$start, $end] = [$end, $start];
+		}
 		$period = new \DatePeriod($start, $interval, $end);
 
 		$labels = [];
 
 		foreach ($period as $date) {
 			$labels[] = $formatter->format($date);
-		}
-
-		// invert to have the labels in the correct order (older to newer)
-		if ($start > $end) {
-			$labels = array_reverse($labels);
 		}
 
 		$this->labels($labels);
@@ -764,7 +763,7 @@ class ChartJs {
 	/**
 	 * Set the responsive options.
 	 *
-	 * @param	bool	If true, the chart is responsive.
+	 * @param	bool	$responsive	If true, the chart is responsive.
 	 */
 	public function responsive(bool $responsive): self {
 
@@ -806,8 +805,8 @@ class ChartJs {
 	/**
 	 * Show the chart subtitle and configure its options.
 	 *
-	 * @param	string	Subtitle text.
-	 * @param	array	Subtitle configuration array: align, color, display, fullSize, position, font, padding.
+	 * @param	string	$text	Subtitle text.
+	 * @param	array	$config	Subtitle configuration array: align, color, display, fullSize, position, font, padding.
 	 */
 	public function subtitle(string $text, array $config = []): self {
 
@@ -835,8 +834,8 @@ class ChartJs {
 	/**
 	 * Show the chart title and configure its options.
 	 *
-	 * @param	string	Title text.
-	 * @param	array	Title configuration array: align, color, display, fullSize, position, font, padding.
+	 * @param	string	$text	Title text.
+	 * @param	array	$config	Title configuration array: align, color, display, fullSize, position, font, padding.
 	 */
 	public function title(string $text, array $config = []): self {
 

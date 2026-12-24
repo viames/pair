@@ -508,13 +508,13 @@ class SocialAuth {
 			'private_key' => Env::get($prefix . 'PRIVATE_KEY'),
 			'private_key_path' => Env::get($prefix . 'PRIVATE_KEY_PATH'),
 			'client_secret_ttl' => Env::get($prefix . 'CLIENT_SECRET_TTL'),
-			'label' => Env::get($prefix . 'LABEL') ?: ($defaults['label'] ?? ucfirst($providerKey)),
-			'icon' => Env::get($prefix . 'ICON') ?: ($defaults['icon'] ?? 'fal fa-user-circle'),
+			'label' => Env::get($prefix . 'LABEL') ?: $defaults['label'],
+			'icon' => Env::get($prefix . 'ICON') ?: $defaults['icon'],
 			'authorize_url' => Env::get($prefix . 'AUTHORIZE_URL') ?: ($defaults['authorize_url'] ?? ''),
 			'token_url' => Env::get($prefix . 'TOKEN_URL') ?: ($defaults['token_url'] ?? ''),
 			'profile_url' => Env::get($prefix . 'PROFILE_URL') ?: ($defaults['profile_url'] ?? ''),
-			'scopes' => $this->listValue(Env::get($prefix . 'SCOPES') ?: ($defaults['scopes'] ?? [])),
-			'profile_query' => $this->queryValue(Env::get($prefix . 'PROFILE_QUERY') ?: ($defaults['profile_query'] ?? [])),
+			'scopes' => $this->listValue(Env::get($prefix . 'SCOPES') ?: $defaults['scopes']),
+			'profile_query' => $this->queryValue(Env::get($prefix . 'PROFILE_QUERY') ?: $defaults['profile_query']),
 			'authorize_params' => $authorizeParams,
 		]);
 

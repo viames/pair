@@ -55,8 +55,14 @@ class HumanChallenge {
 	public function __construct(string|bool|null $provider = null, ?CloudflareTurnstile $turnstile = null, ?GoogleRecaptcha $recaptcha = null) {
 
 		$this->requestedProvider = $this->normalizeProvider($provider ?? Env::get('PAIR_HUMAN_CHALLENGE_PROVIDER') ?? self::PROVIDER_AUTO);
-		$this->turnstile = $turnstile ?? new CloudflareTurnstile();
-		$this->recaptcha = $recaptcha ?? new GoogleRecaptcha();
+		// In auto mode both clients snapshot their configuration at construction time.
+		if (in_array($this->requestedProvider, [self::PROVIDER_AUTO, self::PROVIDER_TURNSTILE], true)) {
+			$this->turnstile = $turnstile ?? new CloudflareTurnstile();
+		}
+
+		if (in_array($this->requestedProvider, [self::PROVIDER_AUTO, self::PROVIDER_RECAPTCHA], true)) {
+			$this->recaptcha = $recaptcha ?? new GoogleRecaptcha();
+		}
 
 	}
 

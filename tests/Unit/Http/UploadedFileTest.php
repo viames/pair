@@ -4,14 +4,45 @@ declare(strict_types=1);
 
 namespace Pair\Tests\Unit\Http;
 
+use Pair\Contracts\FileStorageInterface;
+use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
 use Pair\Http\UploadedFile;
+use Pair\Services\AmazonS3;
 use Pair\Tests\Support\TestCase;
 
 /**
  * Covers uploaded file metadata normalization and local storage behavior.
  */
 class UploadedFileTest extends TestCase {
+
+	/** Fileinfo must detect the actual content even without the legacy MIME helper. */
+	public function testFileinfoObject(): void {
+
+		if (!extension_loaded('fileinfo')) {
+			$this->markTestSkipped('Requires fileinfo.');
+		}
+
+		$source = $this->createTemporaryUploadSource($this->pngBytes());
+		try {
+			$command = [
+				PHP_BINARY, '-d', 'disable_functions=mime_content_type', '-r',
+				'require "vendor/autoload.php"; echo \Pair\Http\UploadedFile::fromLocalFile($argv[1], "photo.txt", "text/plain")->mediaType();',
+				$source
+			];
+			$process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+			$this->assertIsResource($process);
+			$type = stream_get_contents($pipes[1]);
+			$error = stream_get_contents($pipes[2]);
+			fclose($pipes[1]);
+			fclose($pipes[2]);
+			$this->assertSame(0, proc_close($process), $error);
+			$this->assertSame('image/png', $type);
+		} finally {
+			unlink($source);
+		}
+
+	}
 
 	/**
 	 * Verify trusted local files expose normalized metadata and can be moved to a safe filename.
@@ -60,6 +91,67 @@ class UploadedFileTest extends TestCase {
 		$this->assertSame($destinationDirectory . DIRECTORY_SEPARATOR . 'report-1.pdf', $destination);
 		$this->assertSame('existing', file_get_contents($destinationDirectory . DIRECTORY_SEPARATOR . 'report.pdf'));
 		$this->assertSame('new', file_get_contents($destination));
+
+	}
+
+	/** A storage adapter receives the original path and the trimmed object key. */
+	public function testStoreFile(): void {
+
+		$source = $this->createTemporaryUploadSource('local contents');
+		$upload = UploadedFile::fromLocalFile($source, 'report.txt');
+		$storage = $this->createMock(FileStorageInterface::class);
+		$storage->expects($this->once())->method('put')->with($source, 'reports/one');
+
+		try {
+			$upload->putToStorage(' reports/one ', $storage);
+			$this->assertSame('local contents', file_get_contents($source));
+		} finally {
+			unlink($source);
+		}
+
+	}
+
+	/** Reject bad keys and missing sources before touching a provider. */
+	public function testStorageValidation(): void {
+
+		$source = $this->createTemporaryUploadSource('test');
+		$upload = UploadedFile::fromLocalFile($source, 'file.txt');
+		$storage = $this->createMock(FileStorageInterface::class);
+		$storage->expects($this->never())->method('put');
+
+		try {
+			$upload->putToStorage('  ', $storage);
+			$this->fail('A blank key must be rejected.');
+		} catch (PairException $error) {
+			$this->assertSame(ErrorCodes::INVALID_REQUEST, $error->getCode());
+			$this->assertSame('Storage upload requires a non-empty object key', $error->getMessage());
+		} finally {
+			unlink($source);
+		}
+
+		$this->expectException(PairException::class);
+		$this->expectExceptionMessage('Temporary upload file is not readable');
+		$upload->putToStorage('file.txt', $storage);
+
+	}
+
+	/** Preserve the original S3 named arguments and error, even without the AWS SDK. */
+	public function testS3Compatibility(): void {
+
+		$source = $this->createTemporaryUploadSource('test');
+		$upload = UploadedFile::fromLocalFile($source, 'file.txt');
+		$s3 = $this->createMock(AmazonS3::class);
+		$s3->expects($this->once())->method('put')->with($source, 'file.txt');
+
+		try {
+			$upload->putToS3(objectKey: ' file.txt ', amazonS3: $s3);
+			$this->expectException(PairException::class);
+			$this->expectExceptionCode(ErrorCodes::INVALID_REQUEST);
+			$this->expectExceptionMessage('S3 upload requires a non-empty object key');
+			$upload->putToS3(' ', $s3);
+		} finally {
+			unlink($source);
+		}
 
 	}
 

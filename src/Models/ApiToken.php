@@ -11,6 +11,31 @@ use Pair\Orm\Database;
 
 /**
  * Stores mobile/API bearer sessions with short-lived access tokens and optional rotating refresh tokens.
+ *
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read int|null $userId
+ * @property-write int|numeric-string $userId
+ * @property-read string|null $accessTokenHash
+ * @property-write string $accessTokenHash
+ * @property string|null $refreshTokenHash
+ * @property-read \DateTime|null $accessExpiresAt
+ * @property-write \DateTime|string|int $accessExpiresAt
+ * @property-read \DateTime|null $refreshExpiresAt
+ * @property-write \DateTime|string|int|null $refreshExpiresAt
+ * @property string|null $deviceHash
+ * @property string|null $passwordVersionHash
+ * @property string|null $deviceName
+ * @property string|null $ipAddress
+ * @property string|null $userAgent
+ * @property-read \DateTime|null $lastUsedAt
+ * @property-write \DateTime|string|int|null $lastUsedAt
+ * @property-read \DateTime|null $revokedAt
+ * @property-write \DateTime|string|int|null $revokedAt
+ * @property-read \DateTime|null $createdAt
+ * @property-write \DateTime|string|int $createdAt
+ * @property-read \DateTime|null $updatedAt
+ * @property-write \DateTime|string|int $updatedAt
  */
 class ApiToken extends ActiveRecord {
 
@@ -417,7 +442,7 @@ class ApiToken extends ActiveRecord {
 		$this->revokedAt = new \DateTime();
 		$this->updatedAt = new \DateTime();
 
-		return $this->update('revokedAt', 'updatedAt');
+		return $this->update(['revokedAt', 'updatedAt']);
 
 	}
 

@@ -124,6 +124,8 @@ final class FormValidationPreset {
 
 	/**
 	 * Returns the canonical preset name from a canonical name or alias.
+	 *
+	 * @return value-of<self::ALIASES>
 	 */
 	public static function canonicalName(string $preset): string {
 

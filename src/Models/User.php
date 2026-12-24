@@ -20,6 +20,33 @@ use Pair\Models\UserRemember;
  * Base ActiveRecord model for application users. Handles authentication, access control (ACL),
  * sessions, time zone handling and "remember me" functionality. Can be extended to add custom
  * properties and behaviour.
+ *
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read int|null $groupId
+ * @property-write int|numeric-string $groupId
+ * @property-read int|null $localeId
+ * @property-write int|numeric-string $localeId
+ * @property-read string|null $username
+ * @property-write string $username
+ * @property-read string|null $hash
+ * @property-write string $hash
+ * @property-read string|null $name
+ * @property-write string $name
+ * @property-read string|null $surname
+ * @property-write string $surname
+ * @property string|null $email
+ * @property-read bool|null $super
+ * @property-write bool|0|1|'0'|'1' $super
+ * @property-read bool|null $enabled
+ * @property-write bool|0|1|'0'|'1' $enabled
+ * @property-read \DateTime|null $lastLogin
+ * @property-write \DateTime|string|int|null $lastLogin
+ * @property-read int $faults
+ * @property-write int|numeric-string $faults
+ * @property string|null $pwReset
+ * @property-read string $fullName Available when the user has an ID.
+ * @property-read string|null $groupName Group name when the identified user has a matching group.
  */
 class User extends ActiveRecord {
 
@@ -417,8 +444,8 @@ class User extends ActiveRecord {
 	/**
 	 * Checks if password matches hash for local auth.
 	 *
-	 * @param	string	Plain text password.
-	 * @param	string	Crypted hash.
+	 * @param	string	$password	Plain text password.
+	 * @param	string	$hash	Crypted hash.
 	 */
 	public static function checkPassword(string $password, string $hash): bool {
 
@@ -435,7 +462,7 @@ class User extends ActiveRecord {
 	/**
 	 * Create a remember-me object, store it into DB and set the browser’s cookie.
 	 *
-	 * @param	string	IANA time zone identifier.
+	 * @param	string	$timezone	IANA time zone identifier.
 	 */
 	public function createRememberMe(string $timezone): bool {
 
@@ -529,8 +556,8 @@ class User extends ActiveRecord {
 	 */
 	public static function current(): ?static {
 
-		$app = Application::getInstance();
-		return $app->currentUser;
+		$user = Application::getInstance()->currentUser;
+		return $user instanceof static ? $user : null;
 
 	}
 
@@ -887,7 +914,7 @@ class User extends ActiveRecord {
 	/**
 	 * Does the logout action and returns true if session is found and deleted.
 	 *
-	 * @param	string	Session ID to close.
+	 * @param	string	$sid	Session ID to close.
 	 */
 	public static function doLogout(string $sid): bool {
 
@@ -1049,39 +1076,20 @@ class User extends ActiveRecord {
 	/**
 	 * Creates and returns a password hash using the configured algorithm policy.
 	 *
-	 * @param	string	The user password.
+	 * @param	string	$password	The user password.
 	 * @return	string	Hashed password.
 	 */
 	public static function getHashedPasswordWithSalt(string $password): string {
 
-		if (PASSWORD_BCRYPT !== self::passwordHashAlgorithm()) {
-			$hash = password_hash($password, PASSWORD_ARGON2ID, self::passwordHashOptions(PASSWORD_ARGON2ID));
-
-			if (is_string($hash) and '' !== $hash) {
-				return $hash;
-			}
-		}
-
-		$hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
-
-		if ($hash === false) {
-			try {
-				$salt = substr(str_replace('+', '.', base64_encode(random_bytes(16))), 0, 22);
-			} catch (\Throwable $e) {
-				$salt = substr(str_replace('+', '.', base64_encode(sha1(microtime(true), true))), 0, 22);
-			}
-
-			$hash = crypt($password, '$2y$12$' . $salt);
-		}
-
-		return $hash;
+		$algorithm = self::passwordHashAlgorithm();
+		return password_hash($password, $algorithm, self::passwordHashOptions($algorithm));
 
 	}
 
 	/**
 	 * Resolves the configured algorithm while preserving the default strongest-local policy.
 	 */
-	private static function passwordHashAlgorithm(): string|int {
+	private static function passwordHashAlgorithm(): string {
 
 		$algorithm = strtolower(trim((string)Env::get('PAIR_PASSWORD_HASH_ALGORITHM')));
 

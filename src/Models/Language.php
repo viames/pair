@@ -4,6 +4,15 @@ namespace Pair\Models;
 
 use Pair\Orm\ActiveRecord;
 
+/**
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read string|null $code
+ * @property-write string $code
+ * @property string|null $nativeName
+ * @property-read string|null $englishName
+ * @property-write string $englishName
+ */
 class Language extends ActiveRecord {
 
 	/**

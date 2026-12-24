@@ -38,6 +38,11 @@ class OneSignalNotification {
 			return false;
 		}
 
+		if (!class_exists(Client::class)) {
+			Log::error('OneSignal requires guzzlehttp/guzzle.');
+			return false;
+		}
+
 		$client = new Client();
 
 		try {
@@ -73,6 +78,11 @@ class OneSignalNotification {
 			return null;
 		}
 
+		if (!class_exists(Client::class)) {
+			Log::error('OneSignal requires guzzlehttp/guzzle.');
+			return null;
+		}
+
 		$client = new Client();
 
 		try {
@@ -85,7 +95,13 @@ class OneSignalNotification {
 				'timeout' => 10
 			]);
 
-			return json_decode($response->getBody());
+			$result = json_decode((string)$response->getBody());
+			if (!$result instanceof stdClass) {
+				Log::error('OneSignal returned an invalid response.');
+				return null;
+			}
+
+			return $result;
 
 		} catch (GuzzleException $e) {
 			Log::error('OneSignal request error: ' . $e->getMessage());

@@ -1,0 +1,3 @@
+includes:
+	- tools/phpstan/rules.neon
+	- tools/phpstan/baseline.neon

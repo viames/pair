@@ -12,6 +12,17 @@ use Pair\Orm\Database;
  *
  * Represents a row in `oauth2_tokens`, parses Authorization headers and
  * validates bearer token freshness.
+ *
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read string|null $clientId
+ * @property-write string $clientId
+ * @property-read string|null $token
+ * @property-write string $token
+ * @property-read \DateTime|null $createdAt
+ * @property-write \DateTime|string|int $createdAt
+ * @property-read \DateTime|null $updatedAt
+ * @property-write \DateTime|string|int $updatedAt
  */
 class OAuth2Token extends ActiveRecord {
 

@@ -14,6 +14,29 @@ use Pair\Tests\Support\TestCase;
  */
 class RequestTest extends TestCase {
 
+	/** A falsey raw body still has to be distinguishable from an empty stream. */
+	public function testRawZero(): void {
+
+		$result = $this->runPhpSnippet(<<<'PHP'
+require 'tests/Fixtures/Core/RawZero.php';
+$request = new \Pair\Api\Request();
+echo json_encode([$request->rawBody(), $request->json(), $request->rawBody()]);
+PHP);
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame(['0', null, '0'], json_decode($result['stdout'], true));
+
+	}
+
+	/** A query key keeps its identity even when PHP stores it as an integer. */
+	public function testNumericKeys(): void {
+
+		$_GET = [7 => 'old', 4 => 'kept', 'label' => 'query'];
+		$request = $this->requestWithJsonBody([7 => 'new', 'label' => 'body']);
+		$this->assertSame([7 => 'new', 4 => 'kept', 'label' => 'body'], $request->all());
+		$this->assertSame('old', $request->query('7'));
+
+	}
+
 	/**
 	 * Verify standard and special-case header lookups along with content-type helpers.
 	 */

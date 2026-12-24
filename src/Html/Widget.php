@@ -8,6 +8,8 @@ use Pair\Exceptions\PairException;
 
 /**
  * Class for management of an HTML widget.
+ *
+ * @property-read string $name
  */
 class Widget {
 
@@ -69,8 +71,6 @@ class Widget {
 
 	/**
 	 * Renders the widget layout and returns it.
-	 * 
-	 * @param	string	Name of widget file without file’s extension (.php).
 	 */
 	public function render(): string {
 

@@ -6,6 +6,11 @@ use Pair\Core\Logger;
 use Pair\Helpers\Post;
 use Pair\Html\FormControl;
 
+/**
+ * @property int|float|null $step
+ * @property int|float|null $min
+ * @property int|float|null $max
+ */
 class Number extends FormControl {
 
 	/**
@@ -60,11 +65,8 @@ class Number extends FormControl {
 
 		$ret = '<input ' . $this->nameProperty();
 		
-		// adjust locale for number format
-		$curr = setlocale(LC_NUMERIC, 0);
-		setlocale(LC_NUMERIC, 'en_US');
-		$ret .= ' type="number" value="' . (string)$this->value . '"';
-		setlocale(LC_NUMERIC, $curr);
+		// PHP 8 converts floats independently of LC_NUMERIC.
+		$ret .= ' type="number" value="' . htmlspecialchars((string)$this->value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
 
 		if (!is_null($this->min)) {
 			$ret .= ' min="' . (string)$this->min . '"';
@@ -101,34 +103,38 @@ class Number extends FormControl {
 	 */
 	public function validate(): bool {
 
-		$value	= Post::get($this->name);
+		$value = Post::get($this->name, 'raw', '');
 		$valid	= true;
 
 		$logger = Logger::getInstance();
 
-		if ($this->required and !is_numeric($value)) {
-			$logger->notice('Control validation on field “' . $this->name . '” has failed (number required)');
-			$valid = false;
+		if ('' === $value and !$this->required) {
+			return true;
 		}
 
-		if ($this->min and $value < $this->min) {
+		if (!is_numeric($value)) {
+			$logger->notice('Control validation on field “' . $this->name . '” has failed (number required)');
+			return false;
+		}
+
+		if (null !== $this->min and $value < $this->min) {
 			$logger->notice('Control validation on field “' . $this->name . '” has failed (min=' . $this->min . ')');
 			$valid = false;
 		}
 
-		if ($this->max and $value > $this->max) {
+		if (null !== $this->max and $value > $this->max) {
 			$logger->notice('Control validation on field “' . $this->name . '” has failed (max=' . $this->max . ')');
 			$valid = false;
 		}
 
 		// check validity of minlength attribute
-		if ($this->minLength and ''!=$value and strlen($value) < $this->minLength) {
+		if ($this->minLength and strlen((string)$value) < $this->minLength) {
 			$logger->notice('Control validation on field “' . $this->name . '” has failed (minLength=' . $this->minLength . ')');
 			$valid = false;
 		}
 
 		// check validity of maxlength attribute
-		if ($this->maxLength and strlen($value) > $this->maxLength) {
+		if ($this->maxLength and strlen((string)$value) > $this->maxLength) {
 			$logger->notice('Control validation on field “' . $this->name . '” has failed (maxLength=' . $this->maxLength . ')');
 			$valid = false;
 		}

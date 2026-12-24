@@ -136,15 +136,6 @@ final class LogBarSql {
 	}
 
 	/**
-	 * Return the normalized string used as fingerprint input.
-	 */
-	private static function fingerprintSource(string $query): string {
-
-		return self::fingerprintSourceFromNormalized(self::normalize($query));
-
-	}
-
-	/**
 	 * Return the fingerprint input for a query that already has placeholders and collapsed values.
 	 */
 	private static function fingerprintSourceFromNormalized(string $query): string {

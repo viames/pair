@@ -2,6 +2,7 @@
 
 namespace Pair\Api;
 
+use Pair\Orm\ActiveRecord;
 use Pair\Orm\Database;
 use Pair\Orm\Query;
 
@@ -78,6 +79,14 @@ class QueryFilter {
 
 	}
 
+	/** Also accept legacy query sources that expose a public mapping without extending ActiveRecord. */
+	private function columnBindings(): array {
+
+		$class = $this->modelClass;
+		return is_subclass_of($class, ActiveRecord::class) ? $class::getColumnBindings() : $class::getBinds();
+
+	}
+
 	/**
 	 * Apply all query parameters to a Query builder and return paginated results.
 	 *
@@ -86,7 +95,7 @@ class QueryFilter {
 	public function apply(): array {
 
 		$class = $this->modelClass;
-		$binds = $class::getBinds();
+		$binds = $this->columnBindings();
 
 		$query = Query::table($class::TABLE_NAME)
 			->select($class::getQueryColumns());
@@ -306,7 +315,7 @@ class QueryFilter {
 	public function count(): int {
 
 		$class = $this->modelClass;
-		$binds = $class::getBinds();
+		$binds = $this->columnBindings();
 
 		$query = Query::table($class::TABLE_NAME)
 			->select('COUNT(1)');

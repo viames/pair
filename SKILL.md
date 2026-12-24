@@ -88,6 +88,7 @@ From the framework root, after installing development dependencies:
 
 ```sh
 composer install
+composer analyse
 composer test
 vendor/bin/phpunit -c phpunit.xml.dist tests/Unit/Web/ControllerTest.php
 ```
@@ -103,8 +104,9 @@ creation, CLI, installer and baseline checks. See the
 [installation test guide](tests/Integration/Composer/README.md) for optional
 disposable MySQL credentials and local artifact fixtures.
 
-Choose the relevant test path for a focused check. Use `composer run benchmark-v4`
-when assessing v4 migration/performance behavior; it is not required for every edit.
+Use `composer benchmark` to measure the common paths or `composer run benchmark-v4`
+for the original migration table. See the [quality guide](docs/QUALITY.md) for
+PHPStan baseline maintenance and performance comparisons.
 For documentation-only work, check links, source references and example syntax.
 Run `node --test tests/js/*.test.cjs` to check the JavaScript assets. For a focused
 run, pass the matching test file, such as `tests/js/pair-motion.test.cjs`.

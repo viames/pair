@@ -359,4 +359,9 @@ class ErrorCodes {
 	 */
 	const HUMAN_CHALLENGE_ERROR = 1072;
 
+	/**
+	 * Failed to write a persistent state cookie.
+	 */
+	const COOKIE_ERROR = 1073;
+
 }

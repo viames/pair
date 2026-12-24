@@ -7,6 +7,26 @@ use Pair\Orm\ActiveRecord;
 
 /**
  * Represents a push notification subscription.
+ *
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read int|null $userId
+ * @property-write int|numeric-string|null $userId
+ * @property-read string|null $endpoint
+ * @property-write string $endpoint
+ * @property-read string|null $p256dh
+ * @property-write string $p256dh
+ * @property-read string|null $auth
+ * @property-write string $auth
+ * @property string|null $userAgent
+ * @property-read \DateTime|null $revokedAt
+ * @property-write \DateTime|string|int|null $revokedAt
+ * @property-read \DateTime|null $lastSeenAt
+ * @property-write \DateTime|string|int|null $lastSeenAt
+ * @property-read \DateTime|null $createdAt
+ * @property-write \DateTime|string|int $createdAt
+ * @property-read \DateTime|null $updatedAt
+ * @property-write \DateTime|string|int $updatedAt
  */
 class PushSubscription extends ActiveRecord {
 

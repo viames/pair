@@ -206,8 +206,8 @@ class NativeUiRenderer implements UiRenderer, UiLogBarRenderer {
 			$min = 1;
 			$max = $pages < 10 ? $pages : 10;
 		} else {
-			$min = ($page - 5) > 0 ? $page - 5 : 1;
-			$max = ($page + 5 <= $pages) ? $page + 5 : $pages;
+			$min = $page - 5;
+			$max = $page + 5;
 		}
 
 		return [

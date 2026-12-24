@@ -17,6 +17,35 @@ use ReflectionProperty;
  */
 class AmazonS3Test extends TestCase {
 
+	/** A separate autoloader can supply the client outside Composer's package inventory. */
+	public function testExternalSdk(): void {
+
+		$result = $this->runPhpSnippet(<<<'PHP'
+define('URL_PATH', null);
+$_ENV['PAIR_LOGGER_DISABLED'] = true;
+class PairTestInventory {
+	/** Report only the local project's dependencies. */
+	public static function isInstalled(string $name): bool { return false; }
+}
+class PairTestS3Client {
+	/** Capture options without making any AWS calls. */
+	public function __construct(public array $options) {}
+}
+class_alias(PairTestInventory::class, 'Composer\InstalledVersions');
+class_alias(PairTestS3Client::class, 'Aws\S3\S3Client');
+try {
+	$store = new \Pair\Services\AmazonS3('example', 'example', 'eu-west-1', 'local');
+	echo $store->bucket() . '/' . $store->rawClient()->options['region'];
+} catch (\Pair\Exceptions\PairException $e) {
+	echo $e->getMessage();
+}
+PHP);
+
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame('local/eu-west-1', $result['stdout']);
+
+	}
+
 	/**
 	 * Verify local uploads delegate file-handle ownership to the AWS SDK.
 	 */

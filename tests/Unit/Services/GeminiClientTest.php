@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Pair\Tests\Unit\Services;
 
+use Pair\Exceptions\ErrorCodes;
+use Pair\Exceptions\PairException;
 use Pair\Services\GeminiClient;
 use Pair\Tests\Support\TestCase;
 
@@ -11,6 +13,25 @@ use Pair\Tests\Support\TestCase;
  * Covers GeminiClient request shaping without calling Gemini.
  */
 class GeminiClientTest extends TestCase {
+
+	/** Malformed message roles must fail before conversion or dispatch. */
+	public function testInvalidRole(): void {
+
+		if (!defined('URL_PATH')) {
+			define('URL_PATH', null);
+		}
+		$client = new FakeGeminiClient();
+		foreach ([['role' => new \stdClass()], ['role' => []], 'invalid'] as $message) {
+			try {
+				$client->chat([$message]);
+				$this->fail('Invalid message accepted.');
+			} catch (PairException $e) {
+				$this->assertSame(ErrorCodes::GEMINI_ERROR, $e->getCode());
+			}
+			$this->assertSame('', $client->lastRequest()['path']);
+		}
+
+	}
 
 	/**
 	 * Verify generateContent payloads use safe defaults and preserve requested options.
@@ -55,6 +76,18 @@ class GeminiClientTest extends TestCase {
 		$client = new FakeGeminiClient();
 
 		$this->assertSame('Pair response text.', $client->generateText('Say hello.'));
+
+	}
+
+	/** The shared text operation preserves the native prompt and generation options. */
+	public function testTextContract(): void {
+
+		$client = new FakeGeminiClient();
+		$options = ['generationConfig' => ['temperature' => 0.3]];
+		$expected = $client->generateText('Say hello.', $options);
+		$request = $client->lastRequest();
+		$this->assertSame($expected, $client->createTextResponse(input: 'Say hello.', options: $options));
+		$this->assertSame($request, $client->lastRequest());
 
 	}
 

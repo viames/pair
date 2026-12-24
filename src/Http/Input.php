@@ -17,14 +17,14 @@ final readonly class Input {
 	/**
 	 * Query-string parameters.
 	 *
-	 * @var	array<string, mixed>
+	 * @var	array<array-key, mixed>
 	 */
 	private array $query;
 
 	/**
 	 * Body parameters from form or JSON input.
 	 *
-	 * @var	array<string, mixed>
+	 * @var	array<array-key, mixed>
 	 */
 	private array $body;
 
@@ -38,8 +38,8 @@ final readonly class Input {
 	/**
 	 * Build an immutable input object.
 	 *
-	 * @param	array<string, mixed>	$query	Query-string parameters.
-	 * @param	array<string, mixed>	$body	Body parameters.
+	 * @param	array<array-key, mixed>	$query	Query-string parameters.
+	 * @param	array<array-key, mixed>	$body	Body parameters.
 	 * @param	array<string, string>	$headers	Normalized request headers.
 	 */
 	public function __construct(string $method = 'GET', array $query = [], array $body = [], array $headers = []) {
@@ -138,11 +138,12 @@ final readonly class Input {
 	/**
 	 * Return a merged view of query and body data with body values taking precedence.
 	 *
-	 * @return	array<string, mixed>
+	 * @return	array<array-key, mixed>
 	 */
 	public function all(): array {
 
-		return array_merge($this->query, $this->body);
+		// A numeric field name must retain its key when merging form or JSON data.
+		return array_replace($this->query, $this->body);
 
 	}
 
@@ -174,7 +175,7 @@ final readonly class Input {
 	 * Return only the requested merged keys.
 	 *
 	 * @param	string[]	$keys	List of keys to extract.
-	 * @return	array<string, mixed>
+	 * @return	array<array-key, mixed>
 	 */
 	public function only(array $keys): array {
 
@@ -288,16 +289,22 @@ final readonly class Input {
 	 */
 	private static function isJsonRequest(array $headers): bool {
 
-		$contentType = strtolower($headers['content-type'] ?? '');
+		if (!isset($headers['content-type'])) {
+			return false;
+		}
 
-		return str_contains($contentType, 'application/json');
+		try {
+			return 'application/json' === MediaType::parse($headers['content-type'])[0];
+		} catch (\InvalidArgumentException) {
+			return false;
+		}
 
 	}
 
 	/**
 	 * Extract HTTP headers from the PHP server array.
 	 *
-	 * @param	array<string, mixed>	$server	Raw PHP server array.
+	 * @param	array<array-key, mixed>	$server	Raw PHP server array.
 	 * @return	array<string, string>
 	 */
 	private static function extractHeaders(array $server): array {

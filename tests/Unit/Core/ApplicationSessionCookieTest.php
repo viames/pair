@@ -6,6 +6,7 @@ namespace Pair\Tests\Unit\Core;
 
 use Pair\Core\Application;
 use Pair\Core\Env;
+use Pair\Exceptions\ErrorCodes;
 use Pair\Tests\Support\TestCase;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -65,6 +66,36 @@ class ApplicationSessionCookieTest extends TestCase {
 		Env::load();
 
 		$this->assertSame('Pair2026PairSession', Application::getSessionCookieName());
+
+	}
+
+	/** A rejected cookie must raise the documented exception and preserve the last accepted state. */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testPersistentFailure(): void {
+
+		require dirname(__DIR__, 2) . '/Fixtures/Core/StateCookie.php';
+
+		$app = Application::getInstance();
+		$app->setPersistentState('view', 'grid');
+		$this->assertSame('grid', $app->getPersistentState('view'));
+
+		try {
+			$app->setPersistentState('view', 'list');
+			$this->fail('A failed cookie write must throw.');
+		} catch (\Exception $error) {
+			$this->assertSame(ErrorCodes::COOKIE_ERROR, $error->getCode());
+			$this->assertSame('Error setting persistent state cookie PairTestApplicationView', $error->getMessage());
+		}
+
+		$this->assertSame('grid', $app->getPersistentState('view'));
+		try {
+			$app->setPersistentState('draft', 'pending');
+			$this->fail('A rejected cookie must not create new state.');
+		} catch (\Exception $error) {
+			$this->assertSame(ErrorCodes::COOKIE_ERROR, $error->getCode());
+		}
+		$this->assertFalse($app->issetPersistentState('draft'));
 
 	}
 

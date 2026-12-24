@@ -24,6 +24,32 @@ Persistence objects and public read contracts serve different purposes. Map the
 required data explicitly rather than exposing an entire record as an API payload.
 A page state can be a plain typed object; it does not have to implement `ReadModel`.
 
+## Internal components
+
+Keep compatibility entry points on `Application` and `ActiveRecord`. The
+components below are internal implementation details loaded through PSR-4.
+
+| Owner | Delegated responsibility | Internal component |
+| --- | --- | --- |
+| `Application` | HTTPS detection and navigation versus data requests | [RequestHeaders](src/Http/RequestHeaders.php) |
+| `Application` | Accept-Encoding, origin mode and CDN hints | [OutputCompression](src/Http/OutputCompression.php) |
+| `Application` | Controller path and manifest class lookup for web and API modules | [ModuleControllerResolver](src/Core/ModuleControllerResolver.php) |
+| `Application` | Script descriptors and HTML for scripts, stylesheets and manifests | [PageAssets](src/Html/PageAssets.php) |
+| `ActiveRecord` | Conventional bindings and MySQL column descriptions | [RecordColumns](src/Orm/RecordColumns.php) |
+| `ActiveRecord` | Mapped list and count filters, ordering and diagnostic text | [RecordFilters](src/Orm/RecordFilters.php) |
+| `ActiveRecord` | Value conversion for hydration, assignment and writes | [RecordValues](src/Orm/RecordValues.php) |
+| `ActiveRecord` | Control selection from model casts and SQL types | [RecordForm](src/Html/RecordForm.php) |
+
+`Application` retains request state, session and authentication decisions,
+controller inclusion, output buffering and notification queues. Header and
+compression rules receive the current inputs on each call.
+
+`ActiveRecord` resolves bindings on the concrete model and owns its properties,
+caches and lifecycle hooks. Hydration bypasses change tracking while explicit
+assignments still check generated columns and track changes. The model runs
+`beforePrepareData()` and `afterPrepareData()` around write conversion, so
+subclasses can still replace the outgoing row by reference.
+
 ## Web request flow
 
 1. The application entry point loads Composer and calls `Application::getInstance()->run()`.
@@ -85,3 +111,14 @@ providers or custom records. Runtime extensions use explicit bootstrap
 registrations through [RuntimeExtensionInterface](src/Core/RuntimeExtensionInterface.php)
 and [AdapterRegistry](src/Core/AdapterRegistry.php). These are separate mechanisms;
 see the [integration reference](https://github.com/viames/pair/wiki/Integrations).
+
+[Service contracts](src/Contracts) define shared operations for mail, storage,
+text generation, embeddings, messages and hosted checkout. A runtime extension
+can use `AdapterRegistry::setFactory()` to defer optional SDK initialization
+until the first lookup. The registry caches successful instances. Checking a
+key or listing ready instances leaves pending factories untouched.
+
+`UploadedFile::putToStorage()` and the explicit logger transport setters accept
+these contracts directly. [LogTransports](src/Services/LogTransports.php) keeps
+built-in notification client construction outside the logger. Registration
+alone never redirects error reports or uploads to a different provider.

@@ -113,7 +113,9 @@ class Request {
 	public function rawBody(): string {
 
 		if (is_null($this->rawBody)) {
-			$this->rawBody = file_get_contents('php://input') ?: '';
+			// A literal zero is a non-empty JSON scalar.
+			$body = file_get_contents('php://input');
+			$this->rawBody = false === $body ? '' : $body;
 		}
 
 		return $this->rawBody;
@@ -149,7 +151,8 @@ class Request {
 		$query = $_GET ?? [];
 		$json = $this->json() ?? [];
 
-		return array_merge($query, $json);
+		// Preserve integer field names, including those from numeric JSON keys.
+		return array_replace($query, $json);
 
 	}
 
@@ -339,7 +342,7 @@ class Request {
 			}
 
 			// Missing optional fields are intentionally ignored by the lightweight validator.
-			if (is_null($value) and !$isRequired) {
+			if (is_null($value)) {
 				continue;
 			}
 

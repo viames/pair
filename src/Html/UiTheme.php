@@ -41,9 +41,9 @@ final class UiTheme {
 	private static ?string $currentTheme = null;
 
 	/**
-	 * Registered UI renderer classes keyed by renderer name.
+	 * Class names awaiting validation on first use, keyed by renderer name.
 	 *
-	 * @var	array<string, class-string<UiRenderer>>
+	 * @var	array<string, string>
 	 */
 	private static array $rendererClasses = self::BUILT_IN_RENDERERS;
 

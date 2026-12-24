@@ -40,8 +40,8 @@ class Options {
 	/**
 	 * Private utility for casting to proper type.
 	 *
-	 * @param	mixed	The variable value.
-	 * @param	string	the variable type (text, int, bool, custom, list).
+	 * @param	mixed	$value	The variable value.
+	 * @param	string	$type	the variable type (text, int, bool, custom, list).
 	 */
 	private function castTo(mixed $value, string $type): mixed {
 
@@ -92,7 +92,7 @@ class Options {
 	/**
 	 * Proxy method to return an option’s value.
 	 *
-	 * @param	string	The option’s name.
+	 * @param	string	$name	The option’s name.
 	 */
 	public static function get(string $name): mixed {
 
@@ -139,7 +139,7 @@ class Options {
 	/**
 	 * Check if an option’s exists.
 	 *
-	 * @param	string	The option’s name.
+	 * @param	string	$name	The option’s name.
 	 */
 	public static function exists(string $name): bool {
 
@@ -215,8 +215,8 @@ class Options {
 	/**
 	 * Proxy method to return an option’s value.
 	 *
-	 * @param	string	The option’s name.
-	 * @param	string	The option’s value.
+	 * @param	string	$name	The option’s name.
+	 * @param	mixed	$value	The option’s value.
 	 * @throws	PairException
 	 */
 	public static function set(string $name, mixed $value): bool {

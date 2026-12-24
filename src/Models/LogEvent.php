@@ -7,6 +7,39 @@ use Pair\Core\LogEventSanitizer;
 use Pair\Helpers\Utilities;
 use Pair\Orm\ActiveRecord;
 
+/**
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read int $level
+ * @property-write int|numeric-string $level
+ * @property string|null $eventName
+ * @property-read int|null $userId
+ * @property-write int|numeric-string|null $userId
+ * @property-read string|null $path
+ * @property-write string $path
+ * @property string|null $requestMethod
+ * @property array|string|null $requestData
+ * @property-read string|null $description
+ * @property-write string $description
+ * @property-read string|null $referer
+ * @property-write string $referer
+ * @property string|null $clientIp
+ * @property string|null $userAgent
+ * @property array|string|null $contextData
+ * @property array|string|null $serverData
+ * @property string|null $appVersion
+ * @property string|null $environment
+ * @property string|null $correlationId
+ * @property string|null $traceId
+ * @property string|null $fingerprint
+ * @property string|null $exceptionClass
+ * @property string|null $exceptionFile
+ * @property-read int|null $exceptionLine
+ * @property-write int|numeric-string|null $exceptionLine
+ * @property string|null $exceptionTrace
+ * @property-read \DateTime|null $createdAt
+ * @property-write \DateTime|string|int $createdAt
+ */
 class LogEvent extends ActiveRecord {
 
 	/**

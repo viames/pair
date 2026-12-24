@@ -6,8 +6,7 @@ use Aws\S3\S3Client;
 use Aws\S3\Exception\S3Exception;
 use Aws\Exception\AwsException;
 
-use Composer\InstalledVersions;
-
+use Pair\Contracts\FileStorageInterface;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
 
@@ -20,7 +19,7 @@ use Pair\Exceptions\PairException;
  * This class exposes common file operations (exists, read, put, delete, deleteDir),
  * plus a simple presigned URL generator and a URL validator designed for S3 SigV4.
  */
-class AmazonS3 {
+class AmazonS3 implements FileStorageInterface {
 
 	/**
 	 * Amazon S3 Client (for internal use).
@@ -33,13 +32,13 @@ class AmazonS3 {
 	protected string $bucket;
 
 	/**
-	 * Starts Amazon S3 driver with AWS SDK v3 and Flysystem v3.
+	 * Start the Amazon S3 driver with AWS SDK v3.
 	 *
-	 * @param	string	Access Key ID.
-	 * @param	string	Secret Access Key.
-	 * @param	string	Bucket Region.
-	 * @param	string	Bucket Name.
-	 * @param	array<string, mixed>	Client options for S3-compatible providers.
+	 * @param	string	$key	Access Key ID.
+	 * @param	string	$secret	Secret Access Key.
+	 * @param	string	$region	Bucket Region.
+	 * @param	string	$bucket	Bucket Name.
+	 * @param	array<string, mixed>	$options	Client options for S3-compatible providers.
 	 */
 	public function __construct(string $key, string $secret, string $region, string $bucket, array $options = []) {
 
@@ -100,32 +99,15 @@ class AmazonS3 {
 	}
 
 	/**
-	 * Verifies that required Composer package aws/aws-sdk-php ^3 is installed.
+	 * Check the class actually used by this adapter, including other registered autoloaders.
 	 *
-	 * @throws PairException If any dependency is missing.
+	 * @throws PairException If the optional client is unavailable.
 	 */
 	private function assertDependencies(): void {
 
-		$missing = [];
-
-		if (class_exists(InstalledVersions::class) and method_exists(InstalledVersions::class, 'isInstalled')) {
-
-			if (!InstalledVersions::isInstalled('aws/aws-sdk-php')) {
-				$missing[] = 'aws/aws-sdk-php:^3';
-			}
-
-		} else {
-
-			if (!class_exists(\Aws\S3\S3Client::class)) {
-				$missing[] = 'aws/aws-sdk-php:^3';
-			}
-
-		}
-
-		if ($missing) {
-			$cmd = 'composer require ' . implode(' ', $missing);
+		if (!class_exists(S3Client::class)) {
 			throw new PairException(
-				'Missing required packages for AmazonS3: ' . implode(', ', $missing) . '. Install with: ' . $cmd,
+				'Missing required packages for AmazonS3: aws/aws-sdk-php:^3. Install with: composer require aws/aws-sdk-php:^3',
 				ErrorCodes::AMAZON_S3_ERROR
 			);
 		}
@@ -388,7 +370,7 @@ class AmazonS3 {
 	/**
 	 * Reads the remote file and returns the content.
 	 *
-	 * @param string Path of the remote file.
+	 * @param	string	$remoteFile	Path of the remote file.
 	 * @return string Content of the remote file.
 	 * @throws \Exception In case of error during reading.
 	 */
@@ -447,8 +429,8 @@ class AmazonS3 {
 	/**
 	 * Verify if a given URL is still valid (not expired).
 	 *
-	 * @param	string	The URL to verify.
-	 * @param	int		Optional time skew in seconds to allow for clock differences (default 30s).
+	 * @param	string	$url	The URL to verify.
+	 * @param	int	$skew	Optional time skew in seconds to allow for clock differences (default 30s).
 	 * @return	bool	True if the URL is still valid, false otherwise.
 	 */
 	public function validUrl(string $url, int $skew = 30): bool {

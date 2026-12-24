@@ -1,0 +1,60 @@
+<?php
+
+namespace Aws;
+
+interface CommandInterface {}
+
+/** @implements \ArrayAccess<string, mixed> */
+class Result implements \ArrayAccess {
+
+	public function __construct(array $data = []) {}
+
+	public function offsetGet(mixed $offset): mixed {}
+
+	public function offsetSet(mixed $offset, mixed $value): void {}
+
+	public function offsetExists(mixed $offset): bool {}
+
+	public function offsetUnset(mixed $offset): void {}
+
+}
+
+namespace Aws\Exception;
+
+class AwsException extends \RuntimeException {
+
+	public function getStatusCode(): ?int {}
+
+	public function getAwsErrorMessage(): ?string {}
+
+}
+
+namespace Aws\S3\Exception;
+
+class S3Exception extends \Aws\Exception\AwsException {}
+
+namespace Aws\S3;
+
+use Aws\CommandInterface;
+use Aws\Result;
+use Psr\Http\Message\RequestInterface;
+
+/**
+ * The SDK dispatches S3 operations by name.
+ *
+ * @method Result deleteObject(array $args = [])
+ * @method Result deleteObjects(array $args = [])
+ * @method Result getObject(array $args = [])
+ * @method Result headObject(array $args = [])
+ * @method Result listObjectsV2(array $args = [])
+ * @method Result putObject(array $args = [])
+ */
+class S3Client {
+
+	public function __construct(array $args) {}
+
+	public function getCommand(string $name, array $args = []): CommandInterface {}
+
+	public function createPresignedRequest(CommandInterface $command, string|int|\DateTimeInterface $expires, array $options = []): RequestInterface {}
+
+}

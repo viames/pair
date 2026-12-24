@@ -2,11 +2,20 @@
 
 namespace Pair\Html\FormControls;
 
+use Pair\Core\Application;
 use Pair\Core\Env;
 use Pair\Helpers\Post;
 use Pair\Helpers\Translator;
 use Pair\Html\FormControl;
+use Pair\Models\User;
 
+/**
+ * @property string $dateFormat
+ * @property-read string|Datetime|null $min
+ * @property-write string|Datetime|\DateTime|null $min
+ * @property-read string|Datetime|null $max
+ * @property-write string|Datetime|\DateTime|null $max
+ */
 class Date extends FormControl {
 
 	/**
@@ -14,21 +23,23 @@ class Date extends FormControl {
 	 */
 	protected string $dateFormat = 'Y-m-d';
 
-	/**
-	 * Minimum allowed length for value.
-	 */
-	protected string|DateTime|null $min = null;
+	private const BOUND_FORMAT = 'Y-m-d';
 
 	/**
-	 * Maximum allowed length for value.
+	 * Minimum value accepted by the control.
 	 */
-	protected string|DateTime|null $max = null;
+	protected string|Datetime|null $min = null;
+
+	/**
+	 * Maximum value accepted by the control.
+	 */
+	protected string|Datetime|null $max = null;
 
 	/**
 	 * Extends parent constructor in order to sets default type to text.
 	 *
-	 * @param	string	Control name.
-	 * @param	array	Additional attributes (tag=>value).
+	 * @param	string	$name	Control name.
+	 * @param	array	$attributes	Additional attributes (tag=>value).
 	 */
 	public function __construct(string $name, array $attributes = []) {
 
@@ -43,7 +54,7 @@ class Date extends FormControl {
 	/**
 	 * Set date format. Chainable method.
 	 *
-	 * @param	string	Date format.
+	 * @param	string	$format	Date format.
 	 */
 	public function dateFormat(string $format): self {
 
@@ -55,13 +66,13 @@ class Date extends FormControl {
 	/**
 	 * Set the minimum value for this control. It’s a chainable method.
 	 *
-	 * @param string|\DateTime If string, valid format is 'Y-m-d'.
+	 * @param	string|\DateTime	$minValue	If string, valid format is 'Y-m-d'.
 	 */
 	public function min(string|\DateTime $minValue): self {
 
 		$this->min = is_a($minValue, 'DateTime')
-		? $minValue->format('Y-m-d')
-		: (string)$minValue;
+			? $minValue->format(self::BOUND_FORMAT)
+			: (string)$minValue;
 
 		return $this;
 
@@ -70,13 +81,13 @@ class Date extends FormControl {
 	/**
 	 * Set the maximum value for this control. It’s a chainable method.
 	 *
-	 * @param string|\DateTime If string, valid format is 'Y-m-d'.
+	 * @param	string|\DateTime	$maxValue	If string, valid format is 'Y-m-d'.
 	 */
 	public function max(string|\DateTime $maxValue): self {
 
 		$this->max = is_a($maxValue, 'DateTime')
-		? $maxValue->format('Y-m-d')
-		: (string)$maxValue;
+			? $maxValue->format(self::BOUND_FORMAT)
+			: (string)$maxValue;
 
 		return $this;
 
@@ -93,11 +104,11 @@ class Date extends FormControl {
 		$ret .= ' type="date" value="' . htmlspecialchars($value) . '"';
 
 		if (!is_null($this->min)) {
-			$ret .= ' min="' . $this->min . '"';
+			$ret .= ' min="' . htmlspecialchars((string)$this->min, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
 		}
 
 		if (!is_null($this->max)) {
-			$ret .= ' max="' . $this->max . '"';
+			$ret .= ' max="' . htmlspecialchars((string)$this->max, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
 		}
 
 		$ret .= $this->processProperties() . ' />';
@@ -109,16 +120,16 @@ class Date extends FormControl {
 	/**
 	 * Sets the value for this control. Chainable method.
 	 *
-	 * @param	string|int|float|\DateTime|null Value to set.
+	 * @param	string|int|float|\DateTime|null	$value	Value to set.
 	 */
 	public function value(string|int|float|\DateTime|null $value): static {
 
 		if (is_a($value, '\DateTime')) {
 
-			// if UTC date, set user timezone
+			// Format in the user's zone without changing the caller's DateTime.
 			if (Env::get('UTC_DATE')) {
-				$app = Application::getInstance();
-				$value->setTimezone($app->currentUser->getDateTimeZone());
+				$zone = User::current()?->getDateTimeZone() ?? Application::getTimeZone();
+				$value = (clone $value)->setTimezone($zone);
 			}
 
 			$this->value = $value->format($this->dateFormat);

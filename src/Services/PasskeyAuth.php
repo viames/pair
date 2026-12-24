@@ -421,7 +421,7 @@ class PasskeyAuth {
 		}
 
 		if ($port) {
-			$isDefaultPort = ('http' === $scheme and 80 === $port) or ('https' === $scheme and 443 === $port);
+			$isDefaultPort = (('http' === $scheme and 80 === $port) or ('https' === $scheme and 443 === $port));
 			return $scheme . '://' . $host . ($isDefaultPort ? '' : ':' . $port);
 		}
 
@@ -649,10 +649,6 @@ class PasskeyAuth {
 			throw new PairException('Invalid passkey public key', ErrorCodes::VALIDATION_FAILED);
 		}
 
-		if (is_resource($publicKey)) {
-			openssl_free_key($publicKey);
-		}
-
 		return $publicKeyPem;
 
 	}
@@ -803,10 +799,6 @@ class PasskeyAuth {
 		}
 
 		$verified = (1 === openssl_verify($signedData, $signature, $publicKey, OPENSSL_ALGO_SHA256));
-
-		if (is_resource($publicKey)) {
-			openssl_free_key($publicKey);
-		}
 
 		return $verified;
 

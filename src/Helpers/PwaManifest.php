@@ -27,26 +27,26 @@ class PwaManifest {
 
 		$appName = trim((string)($_ENV['APP_NAME'] ?? ''));
 
-		$name = static::normalizeText($options['name'] ?? ($appName ?: 'Pair App'));
-		$shortName = static::normalizeText($options['short_name'] ?? $name);
-		$description = static::normalizeText($options['description'] ?? 'Progressive Web App powered by Pair.');
+		$name = self::normalizeText($options['name'] ?? ($appName ?: 'Pair App'));
+		$shortName = self::normalizeText($options['short_name'] ?? $name);
+		$description = self::normalizeText($options['description'] ?? 'Progressive Web App powered by Pair.');
 
 		$manifest = [
-			'id' => static::normalizePath($options['id'] ?? '/'),
+			'id' => self::normalizePath($options['id'] ?? '/'),
 			'name' => $name,
 			'short_name' => $shortName,
 			'description' => $description,
-			'lang' => static::normalizeLang($options['lang'] ?? 'en'),
-			'orientation' => static::normalizeOrientation($options['orientation'] ?? 'any'),
-			'start_url' => static::normalizePath($options['start_url'] ?? '/'),
-			'scope' => static::normalizePath($options['scope'] ?? '/'),
-			'display' => static::normalizeDisplay($options['display'] ?? 'standalone'),
-			'background_color' => static::normalizeColor($options['background_color'] ?? '#ffffff'),
-			'theme_color' => static::normalizeColor($options['theme_color'] ?? '#1b6ec2'),
-			'icons' => static::normalizeIcons($options['icons'] ?? []),
+			'lang' => self::normalizeLang($options['lang'] ?? 'en'),
+			'orientation' => self::normalizeOrientation($options['orientation'] ?? 'any'),
+			'start_url' => self::normalizePath($options['start_url'] ?? '/'),
+			'scope' => self::normalizePath($options['scope'] ?? '/'),
+			'display' => self::normalizeDisplay($options['display'] ?? 'standalone'),
+			'background_color' => self::normalizeColor($options['background_color'] ?? '#ffffff'),
+			'theme_color' => self::normalizeColor($options['theme_color'] ?? '#1b6ec2'),
+			'icons' => self::normalizeIcons($options['icons'] ?? []),
 		];
 
-		$shortcuts = static::normalizeShortcuts($options['shortcuts'] ?? []);
+		$shortcuts = self::normalizeShortcuts($options['shortcuts'] ?? []);
 		if (count($shortcuts)) {
 			$manifest['shortcuts'] = $shortcuts;
 		}
@@ -123,7 +123,7 @@ class PwaManifest {
 			}
 
 			$ret[] = [
-				'src' => static::normalizePath($srcRaw),
+				'src' => self::normalizePath($srcRaw),
 				'sizes' => trim((string)($icon['sizes'] ?? '192x192')),
 				'type' => trim((string)($icon['type'] ?? 'image/png')),
 				'purpose' => trim((string)($icon['purpose'] ?? 'any')),
@@ -196,7 +196,7 @@ class PwaManifest {
 
 		foreach ($shortcuts as $shortcut) {
 
-			$name = static::normalizeText($shortcut['name'] ?? '');
+			$name = self::normalizeText($shortcut['name'] ?? '');
 			$urlRaw = trim((string)($shortcut['url'] ?? ''));
 
 			if (!$name or !$urlRaw) {
@@ -205,10 +205,10 @@ class PwaManifest {
 
 			$item = [
 				'name' => $name,
-				'url' => static::normalizePath($urlRaw),
+				'url' => self::normalizePath($urlRaw),
 			];
 
-			$description = static::normalizeText($shortcut['description'] ?? '');
+			$description = self::normalizeText($shortcut['description'] ?? '');
 			if ($description) {
 				$item['description'] = $description;
 			}

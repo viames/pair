@@ -133,7 +133,7 @@ class SchemaGenerator {
 
 		$db = Database::getInstance();
 		$columns = $db->describeTable($modelClass::TABLE_NAME);
-		$binds = $modelClass::getBinds();
+		$binds = $modelClass::getColumnBindings();
 		$tableKey = (array)$modelClass::TABLE_KEY;
 
 		$properties = [];
@@ -206,10 +206,9 @@ class SchemaGenerator {
 
 		// remove auto-increment primary key
 		if ($db and $db->isAutoIncrement($modelClass::TABLE_NAME)) {
-			$binds = $modelClass::getBinds();
 			foreach ($tableKey as $keyField) {
-				$property = array_search($keyField, $binds);
-				if ($property !== false) {
+				$property = $modelClass::getMappedProperty($keyField);
+				if (null !== $property) {
 					unset($schema['properties'][$property]);
 				}
 			}
@@ -305,33 +304,20 @@ class SchemaGenerator {
 	private function columnToSchema(\stdClass $col): array {
 
 		// parse the type string
-		preg_match('#^([\w]+)(\(([^\)]+)\))?\s*(unsigned)?#i', $col->Type, $matches);
+		preg_match('#^(\w+)(?:\((.*)\))?#s', $col->Type, $matches);
 
 		$mysqlType = strtolower($matches[1] ?? 'varchar');
-		$length = $matches[3] ?? null;
-		$unsigned = !empty($matches[4]);
+		$length = $matches[2] ?? null;
 		$nullable = $col->Null === 'YES';
 
 		// handle tinyint(1) as boolean
 		if ($mysqlType === 'tinyint' and $length === '1') {
 			$schema = ['type' => 'boolean'];
 		}
-		// handle enum
-		else if ($mysqlType === 'enum') {
-			$values = array_map(function ($v) {
-				return trim($v, "'");
-			}, explode(',', $length ?? ''));
-			$schema = ['type' => 'string', 'enum' => $values];
-		}
-		// handle set
-		else if ($mysqlType === 'set') {
-			$values = array_map(function ($v) {
-				return trim($v, "'");
-			}, explode(',', $length ?? ''));
-			$schema = [
-				'type'  => 'array',
-				'items' => ['type' => 'string', 'enum' => $values],
-			];
+		// MySQL quotes each choice, including embedded commas and doubled apostrophes.
+		else if ('enum' === $mysqlType or 'set' === $mysqlType) {
+			$choices = ['type' => 'string', 'enum' => str_getcsv($length ?? '', ',', "'", '')];
+			$schema = 'set' === $mysqlType ? ['type' => 'array', 'items' => $choices] : $choices;
 		}
 		// standard type mapping
 		else if (isset(self::TYPE_MAP[$mysqlType])) {
@@ -342,19 +328,27 @@ class SchemaGenerator {
 			$schema = ['type' => 'string'];
 		}
 
-		// add string max length
-		if (($schema['type'] ?? '') === 'string' and $length and is_numeric($length)) {
+		// Temporal precision and numeric scale do not constrain the serialized length.
+		if (in_array($mysqlType, ['char', 'varchar'], true) and is_numeric($length)) {
 			$schema['maxLength'] = (int)$length;
 		}
 
-		// handle nullable
-		if ($nullable and isset($schema['type'])) {
-			$schema['type'] = [$schema['type'], 'null'];
+		if (!is_null($col->Default) and ('set' === $mysqlType or '' !== $col->Default)) {
+			$default = (string)$col->Default;
+			// DESCRIBE can return a BIT default as a binary literal such as b'0'.
+			if ('bit' === $mysqlType and preg_match("/^b'([01]+)'$/iD", $default, $bits)) {
+				$default = $bits[1];
+			}
+
+			$schema['default'] = match ($schema['type']) {
+				'boolean' => '' !== trim($default, "0\0"),
+				'array' => '' === $default ? [] : explode(',', $default),
+				default => $this->castDefault($default, $mysqlType),
+			};
 		}
 
-		// add description from column default
-		if (!is_null($col->Default) and $col->Default !== '') {
-			$schema['default'] = $this->castDefault($col->Default, $mysqlType);
+		if ($nullable) {
+			$schema = $this->makeSchemaNullable($schema);
 		}
 
 		// mark read-only for auto-increment and virtual columns
@@ -554,6 +548,10 @@ class SchemaGenerator {
 
 		if (isset($schema['type']) and is_string($schema['type'])) {
 			$schema['type'] = [$schema['type'], 'null'];
+			// Both constraints must accept null for a nullable enumeration.
+			if (isset($schema['enum']) and !in_array(null, $schema['enum'], true)) {
+				$schema['enum'][] = null;
+			}
 			return $schema;
 		}
 
@@ -578,7 +576,7 @@ class SchemaGenerator {
 
 		if ($reflection->isBacked()) {
 
-			$backingType = $reflection->getBackingType()?->getName() ?? 'string';
+			$backingType = $reflection->getBackingType()->getName();
 			$values = array_map(static function(\BackedEnum $case): string|int {
 				return $case->value;
 			}, $cases);

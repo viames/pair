@@ -7,6 +7,19 @@ use Pair\Orm\ActiveRecord;
 
 /**
  * Base class for records created from installable packages.
+ *
+ * @property-read string|null $name
+ * @property-write string $name
+ * @property-read string|null $version
+ * @property-write string $version
+ * @property-read \DateTime|null $dateReleased
+ * @property-write \DateTime|string|int $dateReleased
+ * @property-read string|null $appVersion
+ * @property-write string $appVersion
+ * @property-read int|null $installedBy
+ * @property-write int|numeric-string $installedBy
+ * @property-read \DateTime|null $dateInstalled
+ * @property-write \DateTime|string|int $dateInstalled
  */
 abstract class InstallablePackageRecord extends ActiveRecord {
 
@@ -44,13 +57,13 @@ abstract class InstallablePackageRecord extends ActiveRecord {
 
 	/**
 	 * Checks if a package record is already installed.
-	 * @param	string	Name of package record to search.
+	 * @param	string	$name	Name of package record to search.
 	 */
 	abstract public static function packageRecordExists(string $name): bool;
 
 	/**
 	 * Store package-specific options loaded from the manifest.
-	 * @param	SimpleXMLElement	List of options.
+	 * @param	\SimpleXMLElement	$options	List of options.
 	 */
 	abstract public function storeFromPackageManifest(\SimpleXMLElement $options): bool;
 

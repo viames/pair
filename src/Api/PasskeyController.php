@@ -92,7 +92,8 @@ abstract class PasskeyController extends CrudController {
 
 		$body = $this->request->json();
 
-		if (is_null($body)) {
+		// Request::json() also returns null for malformed or scalar input.
+		if (is_null($body) and '' === $this->request->rawBody()) {
 			return [];
 		}
 

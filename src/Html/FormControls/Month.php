@@ -2,31 +2,41 @@
 
 namespace Pair\Html\FormControls;
 
+use Pair\Core\Application;
 use Pair\Core\Env;
 use Pair\Html\FormControl;
+use Pair\Models\User;
 
+/**
+ * @property-read string|Datetime|null $min
+ * @property-write string|Datetime|\DateTime|null $min
+ * @property-read string|Datetime|null $max
+ * @property-write string|Datetime|\DateTime|null $max
+ */
 class Month extends FormControl {
 
-	/**
-	 * Minimum allowed length for value.
-	 */
-	protected string|DateTime|null $min = null;
+	private const BOUND_FORMAT = 'Y-m';
 
 	/**
-	 * Maximum allowed length for value.
+	 * Minimum value accepted by the control.
 	 */
-	protected string|DateTime|null $max = null;
+	protected string|Datetime|null $min = null;
+
+	/**
+	 * Maximum value accepted by the control.
+	 */
+	protected string|Datetime|null $max = null;
 
 	/**
 	 * Set the minimum value for this control. It’s a chainable method.
 	 *
-	 * @param string|\DateTime If string, valid format is 'Y-m'.
+	 * @param	string|\DateTime	$minValue	If string, valid format is 'Y-m'.
 	 */
 	public function min(string|\DateTime $minValue): self {
 
 		$this->min = is_a($minValue, 'DateTime')
-		? $minValue->format('Y-m')
-		: (string)$minValue;
+			? $minValue->format(self::BOUND_FORMAT)
+			: (string)$minValue;
 
 		return $this;
 
@@ -35,13 +45,13 @@ class Month extends FormControl {
 	/**
 	 * Set the maximum value for this control. It’s a chainable method.
 	 *
-	 * @param string|\DateTime If string, valid format is 'Y-m'.
+	 * @param	string|\DateTime	$maxValue	If string, valid format is 'Y-m'.
 	 */
 	public function max(string|\DateTime $maxValue): self {
 
 		$this->max = is_a($maxValue, 'DateTime')
-		? $maxValue->format('Y-m')
-		: (string)$maxValue;
+			? $maxValue->format(self::BOUND_FORMAT)
+			: (string)$maxValue;
 
 		return $this;
 
@@ -57,11 +67,11 @@ class Month extends FormControl {
 		}
 
 		if (!is_null($this->min)) {
-			$ret .= ' min="' . (string)$this->min . '"';
+			$ret .= ' min="' . htmlspecialchars((string)$this->min, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
 		}
 
 		if (!is_null($this->max)) {
-			$ret .= ' max="' . (string)$this->max . '"';
+			$ret .= ' max="' . htmlspecialchars((string)$this->max, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
 		}
 
 		$ret .= $this->processProperties() . ' />';
@@ -73,16 +83,16 @@ class Month extends FormControl {
 	/**
 	 * Sets the value for this control. Chainable method.
 	 *
-	 * @param	string|int|float|\DateTime|null Value to set.
+	 * @param	string|int|float|\DateTime|null	$value	Value to set.
 	 */
 	public function value(string|int|float|\DateTime|null $value): static {
 
 		if (is_a($value, '\DateTime')) {
 
-			// if UTC date, set user timezone
+			// Format in the user's zone without changing the caller's DateTime.
 			if (Env::get('UTC_DATE')) {
-				$app = Application::getInstance();
-				$value->setTimezone($app->currentUser->getDateTimeZone());
+				$zone = User::current()?->getDateTimeZone() ?? Application::getTimeZone();
+				$value = (clone $value)->setTimezone($zone);
 			}
 
 			$this->value = $value->format('Y-m');

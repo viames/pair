@@ -26,7 +26,7 @@ class Select extends FormControl {
 	/**
 	 * If populated with text, add an empty option before the list of values.
 	 */
-	private ?string $emptyOption;
+	private ?string $emptyOption = null;
 
 	/**
 	 * Check whether this select control has options.
@@ -42,10 +42,10 @@ class Select extends FormControl {
 	 * for value and text. If property text includes a couple of round parenthesys, will
 	 * invoke a function without parameters. It’s a chainable method.
 	 * 
-	 * @param	array|Collection	Associative array [value=>label] or object list [{value,label,attributes}].
-	 * @param	string	Name of property’s value.
-	 * @param	string	Name of property’s text or an existent object function.
-	 * @param 	string	Optional attributes [name=>value].
+	 * @param	array|Collection	$list	Associative array [value=>label] or object list [{value,label,attributes}].
+	 * @param	string|null	$propertyValue	Name of property’s value.
+	 * @param	string|null	$propertyText	Name of property’s text or an existent object function.
+	 * @param	string[]|null	$propertyAttributes	Object property names to expose as option attributes.
 	 */
 	public function options(array|Collection $list, ?string $propertyValue = null, ?string $propertyText = null, ?array $propertyAttributes = null): self {
 
@@ -82,15 +82,11 @@ class Select extends FormControl {
 			$option->value = $opt->$propertyValue;
 			$option->attributes = [];
 
-			if (is_array($propertyAttributes)) {
-				foreach ($propertyAttributes as $pa) {
-					array_push($option->attributes, ['name' => $pa, 'value' => $opt->$pa]);
-				}
-			} else if (is_string($propertyAttributes)) {
-				array_push($option->attributes, ['name' => $propertyAttributes, 'value' => $opt->$propertyAttributes]);
+			foreach ($propertyAttributes ?? [] as $pa) {
+				$option->attributes[] = ['name' => $pa, 'value' => $opt->$pa];
 			}
 
-			// check wheter the propertyText is a function call
+			// check whether the propertyText is a function call
 			if (false !== strpos($propertyText,'()') and strpos($propertyText,'()')+2 == strlen($propertyText)) {
 				$functionName = substr($propertyText, 0, strrpos($propertyText,'()'));
 				$option->text = $opt->$functionName();
@@ -107,10 +103,10 @@ class Select extends FormControl {
 	}
 
 	/**
-	 * Populate this control through an array in which each element is the group title and
-	 * in turn contains a list of objects with the value and text properties. Chainable.
+	 * Populate the control with option groups. Each group contains option objects
+	 * with value and text properties.
 	 * 
-	 * @param	array:\stdClass[]	Two-dimensional list.
+	 * @param	object[]	$list	Option groups with a group label and a list of options.
 	 */
 	public function grouped(array $list): self {
 
@@ -123,7 +119,7 @@ class Select extends FormControl {
 	/**
 	 * Adds a null value as first item. Chainable method.
 	 * 
-	 * @param	string|null	Option text for first null value.
+	 * @param	string|null	$text	Option text for first null value.
 	 */
 	public function empty(?string $text = null): self {
 
@@ -151,7 +147,7 @@ class Select extends FormControl {
 		$options = $this->list;
 
 		// add an initial line to the options of this select
-		if (isset($this->emptyOption) and !is_null($this->emptyOption)) {
+		if (null !== $this->emptyOption) {
 			$option			= new \stdClass();
 			$option->value	= '';
 			$option->text	= ($this->disabled or $this->readonly) ? '' : $this->emptyOption;
@@ -203,29 +199,27 @@ class Select extends FormControl {
 	 */
 	private function renderOption(\stdClass $option): string {
 
-	   // check on required properties
-	   if (!isset($option->value) or !isset($option->text)) {
-		   return '';
-	   }
+		if (!isset($option->value, $option->text)) {
+			return '';
+		}
 
-	   // check if value is an array
-	   if (is_array($this->value)) {
-		   $selected = in_array($option->value, $this->value) ? ' selected="selected"' : '';
-	   } else {
-		   $selected = $this->value == $option->value ? ' selected="selected"' : '';
-	   }
+		// Compare the exact strings submitted by HTML, including leading zeroes.
+		$selected = '';
+		foreach ((array)$this->value as $value) {
+			if ((string)$value === (string)$option->value) {
+				$selected = ' selected="selected"';
+				break;
+			}
+		}
 
-	   $attributes = '';
+		$attributes = '';
+		foreach ($option->attributes ?? [] as $attribute) {
+			$attributes .= ' ' . $attribute['name'] . '="' .
+				htmlspecialchars((string)$attribute['value'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+		}
 
-	   if (isset($option->attributes) and count($option->attributes)) {
-		   foreach($option->attributes as $a) {
-			   $attributes .= ' ' . $a['name'] . '="' . $a['value'] . '"';
-		   }
-	   }
-
-	   // build the option
-	   return '<option value="' . htmlspecialchars((string)$option->value) . '"' . $selected . $attributes . '>' .
-			   htmlspecialchars((string)$option->text) . "</option>\n";
+		return '<option value="' . htmlspecialchars((string)$option->value) . '"' . $selected . $attributes . '>' .
+			htmlspecialchars((string)$option->text) . "</option>\n";
 
 	}
 
@@ -234,47 +228,47 @@ class Select extends FormControl {
 	 */
 	public function validate(): bool {
 
-		$value = Post::get($this->name);
+		$input = Post::get($this->name, 'raw');
 
-		// check if the value is required but empty
-		if ($this->required and (''==$value or is_null($value))) {
-
-			$logger = Logger::getInstance();
-			$logger->notice('Control validation on field “' . $this->name . '” has failed (required)');
+		if (is_array($input) and !$this->multiple) {
 			$valid = false;
-
-		// check if the value is in the allowed list
-		} else if (count($this->list)) {
-
-			// this Select contains an empty option as the first element
-			if (isset($this->emptyOption) and !is_null($this->emptyOption) and !$this->required and (''==$value or is_null($value))) {
-
-				$valid = true;
-
-			} else {
-
-				$valid = false;
-
-				// check if the value corresponds to one of the options
-				foreach ($this->list as $item) {
-					if ($item->value == $value) $valid = true;
-				}
-
-				if (!$valid) {
-					$logger = Logger::getInstance();
-					$logger->notice('Control validation on field “' . $this->name . '” has failed (value “' . $value . '” is not in list)');
-				}
-
-			}
-
-		// empty list and value not required
+		} else if (null === $input or [] === $input) {
+			$valid = (!$this->required and ($this->multiple or $this->acceptsValues([''])));
 		} else {
+			$valid = $this->acceptsValues((array)$input);
+		}
 
-			$valid = true;
-
+		if (!$valid) {
+			Logger::getInstance()->notice('Control validation on field “' . $this->name . '” has failed (invalid selection)');
 		}
 
 		return $valid;
+
+	}
+
+	/** Check every submitted value against the rendered options, including groups. */
+	private function acceptsValues(array $values): bool {
+
+		$allowed = null !== $this->emptyOption ? ['' => true] : [];
+		foreach ($this->list as $item) {
+			$options = isset($item->list) && is_array($item->list) ? $item->list : [$item];
+			foreach ($options as $option) {
+				if (isset($option->value, $option->text)) {
+					$allowed[(string)$option->value] = true;
+				}
+			}
+		}
+
+		foreach ($values as $value) {
+			if (!is_scalar($value) or ('' === (string)$value and $this->required)) {
+				return false;
+			}
+			if ($this->list and !isset($allowed[(string)$value])) {
+				return false;
+			}
+		}
+
+		return true;
 
 	}
 

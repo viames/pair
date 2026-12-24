@@ -34,7 +34,6 @@ class BootstrapUiRenderer extends NativeUiRenderer {
 			or is_a($control, 'Pair\Html\FormControls\Date')
 			or is_a($control, 'Pair\Html\FormControls\Datetime')
 			or is_a($control, 'Pair\Html\FormControls\Email')
-			or is_a($control, 'Pair\Html\FormControls\GoogleAddress')
 			or is_a($control, 'Pair\Html\FormControls\Month')
 			or is_a($control, 'Pair\Html\FormControls\Number')
 			or is_a($control, 'Pair\Html\FormControls\Password')

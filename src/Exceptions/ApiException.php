@@ -17,9 +17,12 @@ class ApiException extends PairException {
 	 *
 	 * @param string $message The error message.
 	 * @param int $code The error code.
-	 * @param Throwable|null $previous Optional previous exception for exception chaining.
+	 * @param \Throwable|null $previous Optional previous exception for exception chaining.
 	 */
 	public function __construct(string $message, int $code = 0, ?\Throwable $previous = null) {
+
+		// Keep JSON-specific logging without invoking PairException's HTML escalation.
+		\Exception::__construct($message, $code, $previous);
 
 		$trackedMessage = ($previous and $previous->getMessage()) ? $previous->getMessage() : $message;
 
@@ -39,7 +42,7 @@ class ApiException extends PairException {
 		}
 
 		// send the error message to the client
-		Utilities::jsonError($code, $message, $httpCode);
+		Utilities::jsonError((string)($code ?? 0), $message, $httpCode);
 
 	}
 

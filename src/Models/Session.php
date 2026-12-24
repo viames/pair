@@ -6,6 +6,19 @@ use Pair\Core\Application;
 use Pair\Orm\ActiveRecord;
 use Pair\Orm\Database;
 
+/**
+ * @property-read string|null $id
+ * @property-write string $id
+ * @property-read int|null $userId
+ * @property-write int|numeric-string|null $userId
+ * @property-read \DateTime|null $startTime
+ * @property-write \DateTime|string|int $startTime
+ * @property-read float|null $timezoneOffset
+ * @property-write float|numeric-string|null $timezoneOffset
+ * @property string|null $timezoneName
+ * @property-read int|null $formerUserId
+ * @property-write int|numeric-string|null $formerUserId
+ */
 class Session extends ActiveRecord {
 
 	/**
@@ -93,7 +106,7 @@ class Session extends ActiveRecord {
 	/**
 	 * Deletes expired sessions from database, based on sessionTime param and user’s time zone.
 	 *
-	 * @param	int		Session time in minutes.
+	 * @param	int	$sessionTime	Session time in minutes.
 	 */
 	public static function cleanOlderThan(int $sessionTime): void {
 
@@ -217,7 +230,7 @@ class Session extends ActiveRecord {
 	 */
 	public function getFormerUser(): ?User {
 
-		if (!isset($this->formerUserId) or is_null($this->formerUserId)) {
+		if (!isset($this->formerUserId)) {
 			return null;
 		}
 
@@ -236,7 +249,7 @@ class Session extends ActiveRecord {
 	 */
 	public function getUser(): ?User {
 
-		if (!isset($this->userId) or is_null($this->userId)) {
+		if (!isset($this->userId)) {
 			return null;
 		}
 
@@ -271,11 +284,11 @@ class Session extends ActiveRecord {
 	/**
 	 * Checks if a Session object is expired after sessionTime passed as parameter.
 	 *
-	 * @param	int		Session time in minutes.
+	 * @param	int	$sessionTime	Session time in minutes.
 	 */
 	public function isExpired(int $sessionTime): bool {
 
-		if (!isset($this->startTime) or is_null($this->startTime)) {
+		if (!isset($this->startTime)) {
 			return true;
 		}
 

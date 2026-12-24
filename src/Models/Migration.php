@@ -5,6 +5,24 @@ namespace Pair\Models;
 use Pair\Orm\ActiveRecord;
 use Pair\Orm\Database;
 
+/**
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read string|null $file
+ * @property-write string $file
+ * @property string|null $source
+ * @property-read int|null $queryIndex
+ * @property-write int|numeric-string|null $queryIndex
+ * @property string|null $description
+ * @property-read int|null $affectedRows
+ * @property-write int|numeric-string|null $affectedRows
+ * @property-read bool|null $result
+ * @property-write bool|0|1|'0'|'1'|null $result
+ * @property-read \DateTime|null $createdAt
+ * @property-write \DateTime|string|int $createdAt
+ * @property-read \DateTime|null $updatedAt
+ * @property-write \DateTime|string|int $updatedAt
+ */
 class Migration extends ActiveRecord {
 
 	/**

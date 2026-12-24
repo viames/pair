@@ -32,7 +32,13 @@ class ApcuCacheStore implements CacheStore {
 	 */
 	public static function isAvailable(): bool {
 
-		return function_exists('apcu_fetch') and function_exists('apcu_enabled') and apcu_enabled();
+		// Individual APCu functions can be disabled independently by the runtime.
+		return function_exists('apcu_enabled')
+			and function_exists('apcu_fetch')
+			and function_exists('apcu_exists')
+			and function_exists('apcu_store')
+			and function_exists('apcu_delete')
+			and apcu_enabled();
 
 	}
 

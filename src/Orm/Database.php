@@ -33,9 +33,9 @@ class Database {
 	private ?\PDO $handler = null;
 
 	/**
-	 * Temporary store for the SQL Query.
+	 * SQL explicitly staged by setQuery() for legacy reads.
 	 */
-	private ?string $query;
+	private ?string $query = null;
 
 	/**
 	 * List of temporary table structures (describe, foreignKeys, inverseForeignKeys).
@@ -116,6 +116,7 @@ class Database {
 
 	}
 
+	/** Normalize bound values for scalar, list and streaming reads. */
 	private function castParams(&$params): void {
 
 		foreach ($params as $key=>$value) {
@@ -123,7 +124,7 @@ class Database {
 				$params[$key] = $value ? 1 : 0;
 			} else if (is_null($value)) {
 				$params[$key] = null;
-			} else if (is_a($value, \DateTime::class)) {
+			} else if ($value instanceof \DateTimeInterface) {
 				$params[$key] = $value->format('Y-m-d H:i:s');
 			}
 		}
@@ -155,8 +156,8 @@ class Database {
 	/**
 	 * Return a column from the complete cached table description, or null for an unknown column.
 	 *
-	 * @param	string	Name of table to describe.
-	 * @param	string	Column name.
+	 * @param	string	$tableName	Name of table to describe.
+	 * @param	string	$column	Column name.
 	 */
 	public function describeColumn(string $tableName, string $column): ?\stdClass {
 
@@ -174,7 +175,7 @@ class Database {
 	/**
 	 * Return table metadata with request-local and optional versioned shared caching.
 	 *
-	 * @param	string	Name of table to describe.
+	 * @param	string	$tableName	Name of table to describe.
 	 * @return	\stdClass[]
 	 */
 	public function describeTable(string $tableName): array {
@@ -219,33 +220,33 @@ class Database {
 	}
 
 	/**
-	 * Executes a query and returns true if success.
+	 * Execute a query and return the number of affected rows.
 	 *
 	 * @param	string		$query	SQL query to run.
-	 * @param	array|null	$params	Parameters to bind on sql query in array or simple value.
+	 * @param	array	$params	Values to bind to the SQL query.
 	 * @return	int					Number of affected items.
 	 */
 	public function exec(string $query, array $params = []): int {
 
 		$this->openConnection();
 
-		$this->query = $query;
-		$span = self::startQuerySpan($this->query);
+		// A write must never become the statement for a later loadObjectList() or loadCount().
+		$span = self::startQuerySpan($query);
 
 		try {
-			$stat = $this->handler->prepare($this->query);
+			$stat = $this->handler->prepare($query);
 			$stat->execute($params);
 		} catch (\PDOException $e) {
 			self::finishQuerySpan($span, 0, 'error', $e);
-			$this->logFailedParamQuery($this->query, $params, $span, $e);
+			$this->logFailedParamQuery($query, $params, $span, $e);
 			self::throwQueryException($e);
 		}
 
 		$affected = $stat->rowCount();
 		$stat->closeCursor();
-		$this->logParamQuery($this->query, $affected, $params, $span);
+		$this->logParamQuery($query, $affected, $params, $span);
 		self::finishQuerySpan($span, $affected);
-		$this->clearSchemaMetadataCacheForQuery($this->query);
+		$this->clearSchemaMetadataCacheForQuery($query);
 
 		return $affected;
 
@@ -307,7 +308,7 @@ class Database {
 	 * Load and return the list of columns that are restricted by a passed DB-table, the inverse fk list.
 	 * Require grant on “references” permissions of connected db-user. Memory cached.
 	 *
-	 * @param	string	Name of external table to check.
+	 * @param	string	$tableName	Name of external table to check.
 	 * @return	\stdClass[]
 	 */
 	public function getInverseForeignKeys(string $tableName): array {
@@ -359,8 +360,7 @@ class Database {
 	public function getMysqlVersion(): false|string {
 
 		if (is_null($this->mysqlVersion)) {
-			$this->setQuery('SELECT VERSION()');
-			$this->mysqlVersion = $this->loadResult();
+			$this->mysqlVersion = $this->loadResult('SELECT VERSION()');
 		}
 
 		return $this->mysqlVersion;
@@ -370,9 +370,9 @@ class Database {
 	/**
 	 * Inserts a new row in param table with all properties value as columns value.
 	 *
-	 * @param	string	Table name.
-	 * @param	object	Object with property name as each column name.
-	 * @param	array	Optional list of encryptable columns.
+	 * @param	string	$table	Table name.
+	 * @param	\stdClass	$object	Object with property name as each column name.
+	 * @param	array|null	$encryptables	Optional list of encryptable columns.
 	 */
 	public function insertObject(string $table, \stdClass $object, ?array $encryptables = []): bool {
 
@@ -406,9 +406,9 @@ class Database {
 		}
 
 		$sql = 'INSERT INTO `' . $table . '` (%s) VALUES (%s)';
-		$this->query = sprintf($sql, implode(',', $columns), implode(',', $values));
+		$query = sprintf($sql, implode(',', $columns), implode(',', $values));
 
-		$res = $this->exec($this->query);
+		$res = $this->exec($query);
 
 		return (bool)$res;
 
@@ -417,7 +417,7 @@ class Database {
 	/**
 	 * Check if parameter table has auto-increment primary key by using cached method.
 	 *
-	 * @param	string	Name of table to check auto-increment flag.
+	 * @param	string	$tableName	Name of table to check auto-increment flag.
 	 */
 	public function isAutoIncrement(string $tableName): bool {
 
@@ -445,8 +445,8 @@ class Database {
 	/**
 	 * Checks if the indicated column is generated automatically and in this case returns true
 	 *
-	 * @param	string	Name of table to check.
-	 * @param	string	Name of the column in the table to check
+	 * @param	string	$tableName	Name of table to check.
+	 * @param	string	$columnName	Name of the column in the table to check
 	 */
 	public function isVirtualGenerated(string $tableName, string $columnName): bool {
 
@@ -535,9 +535,9 @@ class Database {
 	 * Return data in various formats by third string parameter. Default is self::OBJECT_LIST parameters
 	 * as array. Support PDO parameters bind.
 	 *
-	 * @param	string	SQL query.
-	 * @param	array	List of parameters to bind on the sql query.
-	 * @param	int		Returned type (see class constants). self::OBJECT_LIST is default.
+	 * @param	string	$query	SQL query.
+	 * @param	array	$params	List of parameters to bind on the sql query.
+	 * @param	int	$option	Returned type (see class constants). self::OBJECT_LIST is default.
 	 * @throws	PairException
 	 */
 	public static function load(string $query, array $params = [], int $option=self::OBJECT_LIST): array|Collection|\stdClass|string|int|float|null {
@@ -590,6 +590,10 @@ class Database {
 				$res = $stat->fetch(\PDO::FETCH_COLUMN);
 				// A scalar read touches one row at most; avoid a hidden FOUND_ROWS() round trip.
 				$count = false === $res ? 0 : 1;
+				// Normalize missing rows before the return type coerces PDO's false to zero.
+				if (false === $res) {
+					$res = null;
+				}
 				break;
 
 			// result count as integer
@@ -623,8 +627,8 @@ class Database {
 	/**
 	 * Iterate query rows as associative arrays without loading the full result in memory.
 	 *
-	 * @param	string	SQL query.
-	 * @param	array	List of parameters to bind on the sql query.
+	 * @param	string	$query	SQL query.
+	 * @param	array	$params	List of parameters to bind on the sql query.
 	 * @return	\Generator<int, array<string, mixed>>
 	 * @throws	PairException
 	 */
@@ -679,28 +683,30 @@ class Database {
 	/**
 	 * Return the query count as integer number.
 	 *
-	 * @param	array	Optional list of parameters to bind on sql query.
+	 * @param	array	$params	Optional list of parameters to bind on sql query.
 	 * @throws	PairException
+	 * @throws	\LogicException If no SQL has been staged with setQuery().
 	 */
 	public function loadCount(array $params = []): int {
 
+		$query = $this->stagedQuery();
 		$this->openConnection();
 
 		$res = 0;
-		$span = self::startQuerySpan($this->query, self::COUNT);
+		$span = self::startQuerySpan($query, self::COUNT);
 
 		try {
-			$stat = $this->handler->prepare($this->query);
+			$stat = $this->handler->prepare($query);
 			$stat->execute($params);
 		} catch (\PDOException $e) {
 			self::finishQuerySpan($span, 0, 'error', $e);
-			$this->logFailedParamQuery($this->query, $params, $span, $e);
+			$this->logFailedParamQuery($query, $params, $span, $e);
 			self::throwQueryException($e);
 		}
 
 		$res = (int)$stat->fetch(\PDO::FETCH_COLUMN);
 
-		$this->logParamQuery($this->query, $res, $params, $span);
+		$this->logParamQuery($query, $res, $params, $span);
 
 		$stat->closeCursor();
 		self::finishQuerySpan($span, $res);
@@ -713,30 +719,32 @@ class Database {
 	 * Returns a recordset executing the query previously set with setQuery() method and
 	 * optional parameters as array.
 	 *
-	 * @param	array		List of parameters to bind on sql query.
+	 * @param	array	$params	List of parameters to bind on sql query.
 	 * @throws	PairException
+	 * @throws	\LogicException If no SQL has been staged with setQuery().
 	 */
 	public function loadObjectList(array $params = []): array {
 
 		$ret = null;
 
+		$query = $this->stagedQuery();
 		$this->openConnection();
 
-		$span = self::startQuerySpan($this->query, self::OBJECT_LIST);
+		$span = self::startQuerySpan($query, self::OBJECT_LIST);
 
 		try {
-			$stat = $this->handler->prepare($this->query);
+			$stat = $this->handler->prepare($query);
 			$stat->execute($params);
 		} catch (\PDOException $e) {
 			self::finishQuerySpan($span, 0, 'error', $e);
-			$this->logFailedParamQuery($this->query, $params, $span, $e);
+			$this->logFailedParamQuery($query, $params, $span, $e);
 			self::throwQueryException($e);
 		}
 
 		$ret = $stat->fetchAll(\PDO::FETCH_OBJ);
 
 		// logBar
-		$this->logParamQuery($this->query, count($ret), $params, $span);
+		$this->logParamQuery($query, count($ret), $params, $span);
 
 		$stat->closeCursor();
 		self::finishQuerySpan($span, count($ret));
@@ -746,24 +754,25 @@ class Database {
 	}
 
 	/**
-	 * Returns first column value or null if row is not found.
+	 * Return a metadata scalar without changing the staged query.
 	 *
-	 * @param	array|null	List of parameters to bind on sql query.
+	 * @param	string	$query	Metadata SQL.
+	 * @param	array	$params	List of parameters to bind on sql query.
 	 * @throws	PairException
 	 */
-	private function loadResult(array $params = []): false|string {
+	private function loadResult(string $query, array $params = []): false|string {
 
 		$this->openConnection();
 
 		$res = null;
-		$span = self::startQuerySpan($this->query, self::RESULT);
+		$span = self::startQuerySpan($query, self::RESULT);
 
 		try {
-			$stat = $this->handler->prepare($this->query);
+			$stat = $this->handler->prepare($query);
 			$stat->execute((array)$params);
 		} catch (\PDOException $e) {
 			self::finishQuerySpan($span, 0, 'error', $e);
-			$this->logFailedParamQuery($this->query, $params, $span, $e);
+			$this->logFailedParamQuery($query, $params, $span, $e);
 			self::throwQueryException($e);
 		}
 
@@ -772,7 +781,7 @@ class Database {
 		// logBar
 		// A scalar read touches one row at most; avoid a hidden FOUND_ROWS() round trip.
 		$count = false === $res ? 0 : 1;
-		$this->logParamQuery($this->query, $count, $params, $span);
+		$this->logParamQuery($query, $count, $params, $span);
 
 		$stat->closeCursor();
 		self::finishQuerySpan($span, (int)$count);
@@ -799,11 +808,12 @@ class Database {
 	}
 
 	/**
-	 * Proxy for logQuery() that passes query parameters without rendering raw values by default.
+	 * Record a query with parameters and timing without rendering raw values by default.
 	 *
-	 * @param	string	SQL query.
-	 * @param	int		Number of items in result-set or affected rows.
-	 * @param	array	Optional parameters to bind.
+	 * @param	string	$query	SQL query.
+	 * @param	int	$result	Number of items in result-set or affected rows.
+	 * @param	array	$params	Optional parameters to bind.
+	 * @param	ObservabilitySpan|null	$span	Optional span with query timing data.
 	 */
 	private function logParamQuery(string $query, int $result, array $params = [], ?ObservabilitySpan $span = null): void {
 
@@ -829,22 +839,6 @@ class Database {
 		}
 
 		LogBar::query($query, 0, $params, $span->durationMs(), $span->startedAt(), 'error', $exception->getMessage());
-
-	}
-
-	/**
-	 * Adds an entry item on system log.
-	 *
-	 * @param	string	SQL query.
-	 * @param	int		Number of items in result-set or affected rows.
-	 */
-	private function logQuery(string $query, int $result): void {
-
-		if (!LogBar::isRuntimeAvailable()) {
-			return;
-		}
-
-		LogBar::query($query, $result);
 
 	}
 
@@ -885,7 +879,7 @@ class Database {
 	/**
 	 * Connects to DBMS with params only if PDO handler property is null, so not connected.
 	 *
-	 * @param	bool	Flag to open a persistent connection (true). Default is false.
+	 * @param	bool	$persistent	Flag to open a persistent connection (true). Default is false.
 	 * @throws	CriticalException
 	 */
 	private function openConnection(bool $persistent = false): void {
@@ -922,7 +916,7 @@ class Database {
 	/**
 	 * Quotes a string for use in a query.
 	 *
-	 * @param	string	String to quote.
+	 * @param	string	$text	String to quote.
 	 */
 	public function quote(string $text): string {
 
@@ -944,8 +938,8 @@ class Database {
 	/**
 	 * Run a query with parameters and return the number of affected rows. Support PDO parameters bind.
 	 *
-	 * @param	string	SQL query to run.
-	 * @param	array	List of parameters to bind on the sql query.
+	 * @param	string	$query	SQL query to run.
+	 * @param	array	$params	List of parameters to bind on the sql query.
 	 * @throws	PairException
 	 */
 	public static function run(string $query, array $params = []): int {
@@ -979,11 +973,18 @@ class Database {
 	/**
 	 * Set query for next result-set load.
 	 *
-	 * @param	string	SQL query.
+	 * @param	string	$query	SQL query.
 	 */
 	public function setQuery(string $query): void {
 
 		$this->query = $query;
+
+	}
+
+	/** Only explicitly staged SQL may be executed by the legacy read methods. */
+	private function stagedQuery(): string {
+
+		return $this->query ?? throw new \LogicException('Call setQuery() before loading a stored query.');
 
 	}
 
@@ -1011,8 +1012,8 @@ class Database {
 	/**
 	 * Set the table description in the object cache.
 	 *
-	 * @param	string	Name of table to describe.
-	 * @param	array	Table description.
+	 * @param	string	$tableName	Name of table to describe.
+	 * @param	array	$tableDesc	Table description.
 	 */
 	public function setTableDescription(string $tableName, $tableDesc): void {
 
@@ -1056,16 +1057,25 @@ class Database {
 			}
 			return $result;
 		} catch (\Throwable $error) {
-			// A deadlock may already have rolled back the entire transaction.
-			if ($self->handler->inTransaction()) {
-				if ($ownsTransaction) {
-					$self->handler->rollBack();
-				} else {
-					static::run('ROLLBACK TO SAVEPOINT ' . $savepoint);
-					static::run('RELEASE SAVEPOINT ' . $savepoint);
-				}
-			}
+			self::rollbackAfterFailure($self->handler, $ownsTransaction ? null : $savepoint);
 			throw $error;
+		}
+
+	}
+
+	/** Roll back only the scope owned by the failed callback. */
+	private static function rollbackAfterFailure(\PDO $handler, ?string $savepoint): void {
+
+		// The driver may already have rolled back the entire transaction.
+		if (!$handler->inTransaction()) {
+			return;
+		}
+
+		if (is_null($savepoint)) {
+			$handler->rollBack();
+		} else {
+			static::run('ROLLBACK TO SAVEPOINT ' . $savepoint);
+			static::run('RELEASE SAVEPOINT ' . $savepoint);
 		}
 
 	}
@@ -1082,24 +1092,21 @@ class Database {
 	/**
 	 * Returns the first column of the first row, or null if the query has no results.
 	 *
-	 * @param	string	SQL query.
-	 * @param	array	List of parameters to bind on the sql query.
+	 * @param	string	$query	SQL query.
+	 * @param	array	$params	List of parameters to bind on the sql query.
 	 * @return	string|int|float|null
 	 * @throws	PairException
 	 */
 	public static function value(string $query, array $params = []): string|int|float|null {
 
-		// normalize the false of PDO to null to expose a more predictable helper
-		$value = static::load($query, $params, self::RESULT);
-
-		return false === $value ? null : $value;
+		return static::load($query, $params, self::RESULT);
 
 	}
 
 	/**
 	 * Check wheter a table exists by its name.
 	 *
-	 * @param	string	Table name.
+	 * @param	string	$tableName	Table name.
 	 */
 	public function tableExists(string $tableName): bool {
 
@@ -1133,9 +1140,7 @@ class Database {
 	 */
 	private function loadSingleTableExists(string $tableName): bool {
 
-		$this->setQuery('SHOW TABLES LIKE ?');
-
-		return (bool)$this->loadResult([$tableName]);
+		return (bool)$this->loadResult('SHOW TABLES LIKE ?', [$tableName]);
 
 	}
 
@@ -1196,10 +1201,10 @@ class Database {
 	/**
 	 * Update record of given key on the param object. Properly manage null values.
 	 *
-	 * @param	string		Table name.
-	 * @param	\stdClass	Object with properties of new values to update.
-	 * @param	\stdClass	Object with keys and values for where clause.
-	 * @param	array		Optional list of encryptable columns.
+	 * @param	string	$table	Table name.
+	 * @param	\stdClass	$object	Object with properties of new values to update.
+	 * @param	\stdClass	$key	Object with keys and values for where clause.
+	 * @param	array|null	$encryptables	Optional list of encryptable columns.
 	 */
 	public function updateObject(string $table, \stdClass &$object, \stdClass $key, ?array $encryptables = []): int {
 

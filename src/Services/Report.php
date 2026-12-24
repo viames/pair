@@ -4,6 +4,8 @@ namespace Pair\Services;
 
 use Pair\Core\Application;
 use Pair\Core\Env;
+use Pair\Exceptions\ErrorCodes;
+use Pair\Exceptions\PairException;
 use Pair\Helpers\Translator;
 use Pair\Helpers\Utilities;
 use Pair\Models\Locale;
@@ -283,7 +285,8 @@ abstract class Report {
 			$cell->setValue($value);
 			return;
 
-		} else if (is_callable($format)) {
+		// The built-in Date format also resolves to PHP's case-insensitive date() function.
+		} else if ('Date' !== $format and is_callable($format)) {
 
 			$cell->setValue($format($value));
 			return;
@@ -347,12 +350,10 @@ abstract class Report {
 				break;
 
 			case 'Date':
-				return is_a($value,'DateTime') ? $value->format('d/m/Y') : null;
-				break;
+				return $value instanceof \DateTimeInterface ? $value->format('d/m/Y') : null;
 
 			case 'DateTime':
-				return is_a($value,'DateTime') ? $value->format('d/m/Y H:i:s') : null;
-				break;
+				return $value instanceof \DateTimeInterface ? $value->format('d/m/Y H:i:s') : null;
 
 		}
 
@@ -365,19 +366,22 @@ abstract class Report {
 	 */
 	public function getSpreadsheet(): Spreadsheet {
 
+		if (!class_exists(Spreadsheet::class)) {
+			throw new PairException('Spreadsheet reports require phpoffice/phpspreadsheet.', ErrorCodes::MISSING_CONFIGURATION);
+		}
+
 		$this->populateDataFromQuery();
 
 		// create the document and set up the sheet
 		$spreadsheet = new Spreadsheet();
 		$activeSheet = $spreadsheet->setActiveSheetIndex(0);
 
-		// set the locale
-		$app = Application::getInstance();
-		$cUser = $app->currentUser;
-		Settings::setLocale($cUser
-			? $cUser->getLocale()->getRepresentation('_')
-			: Locale::getDefault()->getRepresentation('_')
-		);
+		// Guest exports may run before a default locale has been configured.
+		$user = Application::getInstance()->currentUser;
+		$locale = $user ? $user->getLocale() : Locale::getDefault();
+		if ($locale) {
+			Settings::setLocale($locale->getRepresentation('_'));
+		}
 
 		// set column names (header)
 		foreach ($this->columns as $col => $def) {
@@ -439,6 +443,10 @@ abstract class Report {
 			$this->saveCsvAndConvert($filePath);
 
 		} else {
+
+			if (!class_exists(Xlsx::class)) {
+				throw new PairException('XLSX export requires phpoffice/phpspreadsheet.', ErrorCodes::MISSING_CONFIGURATION);
+			}
 
 			$writer = new Xlsx($this->getSpreadsheet());
 			$writer->save($filePath);

@@ -1,0 +1,36 @@
+<?php
+
+namespace PHPMailer\PHPMailer;
+
+class PHPMailer {
+
+	public string $CharSet;
+	public string $ErrorInfo;
+	public string $Host;
+	public string $Password;
+	public int $Port;
+	public bool $SMTPAuth;
+	public int $SMTPDebug;
+	public string $SMTPSecure;
+	public string $Subject;
+	public string $Username;
+
+	public function __construct(?bool $exceptions = null) {}
+
+	public function isSMTP(): void {}
+
+	public function setFrom(string $address, string $name = '', bool $auto = true): bool {}
+
+	public function addAddress(string $address, string $name = ''): bool {}
+
+	public function addCC(string $address, string $name = ''): bool {}
+
+	public function addAttachment(string $path, string $name = '', string $encoding = 'base64', string $type = '', string $disposition = 'attachment'): bool {}
+
+	public function msgHTML(string $message, string $basedir = '', bool|callable $advanced = false): string {}
+
+	public function preSend(): bool {}
+
+	public function postSend(): bool {}
+
+}

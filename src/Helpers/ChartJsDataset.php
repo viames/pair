@@ -68,7 +68,7 @@ class ChartJsDataset {
 	 * The object has to contain the data property, which is an array of numbers.
 	 * 
 	 * @param	array	$data	An array of data points for the dataset.
-	 * @param	string	$label	Optional label for the dataset.
+	 * @param	string|null	$label	Optional label for the dataset.
 	 * @throws	AppException	Throws an exception if the data array is empty.
 	 */
 	public function __construct(array $data, ?string $label = null) {

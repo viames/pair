@@ -2,15 +2,26 @@
 
 declare(strict_types=1);
 
+use Pair\Core\AdapterKeys;
+use Pair\Core\AdapterRegistry;
 use Pair\Data\ArraySerializableData;
 use Pair\Data\MapsFromRecord;
 use Pair\Data\ReadModel;
 use Pair\Http\Input;
 use Pair\Http\JsonResponse;
 use Pair\Orm\ActiveRecord;
+use Pair\Orm\Collection;
+use Pair\Orm\Query;
 use Pair\Web\PageResponse;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+if ('cli' !== PHP_SAPI or !isset($argv)) {
+	throw new RuntimeException('Run the Pair benchmarks from the CLI with argument processing enabled.');
+}
+
+// Support a framework checkout and an installed Composer package with any vendor directory.
+$autoload = dirname(__DIR__) . '/vendor/autoload.php';
+require is_file($autoload) ? $autoload : dirname(__DIR__, 3) . '/autoload.php';
+require __DIR__ . '/BenchmarkRunner.php';
 
 /**
  * Minimal ActiveRecord double used for v3/v4 benchmark comparisons.
@@ -58,22 +69,6 @@ final class BenchmarkRecord extends ActiveRecord {
 	}
 
 	/**
-	 * Seed the benchmark record with scalar values.
-	 *
-	 * @param	array<string, mixed>	$payload	Scalar benchmark payload.
-	 */
-	public function seed(array $payload): static {
-
-		$this->keyProperties = ['id'];
-		$this->id = $payload['id'] ?? null;
-		$this->name = $payload['name'] ?? null;
-		$this->email = $payload['email'] ?? null;
-
-		return $this;
-
-	}
-
-	/**
 	 * Export the benchmark record as a plain array.
 	 *
 	 * @return	array<string, mixed>
@@ -110,6 +105,10 @@ final readonly class BenchmarkReadModel implements ReadModel, MapsFromRecord {
 	 * Map the benchmark record into the explicit read model.
 	 */
 	public static function fromRecord(ActiveRecord $record): static {
+
+		if (!$record instanceof BenchmarkRecord) {
+			throw new InvalidArgumentException('Expected the benchmark fixture.');
+		}
 
 		return new self(
 			(int)$record->id,
@@ -148,112 +147,117 @@ final readonly class BenchmarkPageState {
 
 }
 
-$recordReflection = new ReflectionClass(BenchmarkRecord::class);
-$record = $recordReflection->newInstanceWithoutConstructor();
-$record->seed([
-	'id' => 7,
-	'name' => 'Alice',
-	'email' => 'alice@example.test',
-]);
-
-$templateFile = createBenchmarkTemplate();
-
-$scenarios = [
-	'bootstrap_minimal_v4_input' => [
-		'iterations' => 100000,
-		'run' => static function(): void {
-			new Input('POST', ['page' => '1'], ['name' => 'Alice'], ['content-type' => 'application/json']);
-		},
-	],
-	'record_payload_v3_to_array' => [
-		'iterations' => 200000,
-		'run' => static function() use ($record): void {
-			$record->toArray();
-		},
-	],
-	'record_payload_v4_read_model' => [
-		'iterations' => 200000,
-		'run' => static function() use ($record): void {
-			BenchmarkReadModel::fromRecord($record)->toArray();
-		},
-	],
-	'json_endpoint_v4_prepare' => [
-		'iterations' => 200000,
-		'run' => static function() use ($record): void {
-			$payload = BenchmarkReadModel::fromRecord($record);
-			new JsonResponse($payload, 200);
-			json_encode($payload->toArray());
-		},
-	],
-	'server_rendered_v4_page' => [
-		'iterations' => 20000,
-		'run' => static function() use ($templateFile): void {
-			$response = new PageResponse($templateFile, new BenchmarkPageState('Hello Pair v4'));
-			ob_start();
-			$response->send();
-			ob_end_clean();
-		},
-	],
-];
-
-print "Pair v4 benchmarks\n";
-print "==================\n";
-
-foreach ($scenarios as $name => $scenario) {
-
-	$result = benchmark((int)$scenario['iterations'], $scenario['run']);
-
-	printf(
-		"%-28s total=%8.3fms avg=%8.3fus iterations=%d\n",
-		$name,
-		$result['totalMs'],
-		$result['avgUs'],
-		$scenario['iterations']
-	);
-
-}
-
-if (file_exists($templateFile)) {
-	unlink($templateFile);
-}
-
 /**
- * Benchmark a closure for a fixed number of iterations.
+ * Use fixed local inputs. Neither row hydration nor query compilation executes SQL.
  *
- * @return	array{avgUs: float, totalMs: float}
+ * @return array<string, array{iterations: int, run: Closure}>
  */
-function benchmark(int $iterations, callable $callback): array {
+function benchmarkScenarios(string $templateFile, bool $extended): array {
 
-	$start = hrtime(true);
-
-	for ($i = 0; $i < $iterations; $i++) {
-		$callback();
-	}
-
-	$elapsedNanoseconds = hrtime(true) - $start;
-	$totalMilliseconds = $elapsedNanoseconds / 1_000_000;
-	$averageMicroseconds = $elapsedNanoseconds / $iterations / 1_000;
-
-	return [
-		'avgUs' => $averageMicroseconds,
-		'totalMs' => $totalMilliseconds,
+	$row = (object)['id' => 7, 'name' => 'Alice', 'email' => 'alice@example.test'];
+	$record = BenchmarkRecord::hydrateFromRow($row);
+	$scenarios = [
+		'bootstrap_minimal_v4_input' => [
+			'iterations' => 100000,
+			'run' => static fn() => new Input('POST', ['page' => '1'], ['name' => 'Alice'], ['content-type' => 'application/json'])
+		],
+		'record_payload_v3_to_array' => [
+			'iterations' => 200000,
+			'run' => static fn() => $record->toArray()
+		],
+		'record_payload_v4_read_model' => [
+			'iterations' => 200000,
+			'run' => static fn() => BenchmarkReadModel::fromRecord($record)->toArray()
+		],
+		'json_endpoint_v4_prepare' => [
+			'iterations' => 200000,
+			'run' => static function () use ($record): JsonResponse {
+				$payload = BenchmarkReadModel::fromRecord($record);
+				json_encode($payload->toArray(), JSON_THROW_ON_ERROR);
+				return new JsonResponse($payload, 200);
+			}
+		],
+		'server_rendered_v4_page' => [
+			'iterations' => 20000,
+			'run' => static function () use ($templateFile): void {
+				$response = new PageResponse($templateFile, new BenchmarkPageState('Hello Pair v4'));
+				ob_start();
+				try {
+					$response->send();
+				} finally {
+					ob_end_clean();
+				}
+			}
+		]
 	];
 
-}
-
-/**
- * Create the temporary PHP layout file used by the page-response benchmark.
- */
-function createBenchmarkTemplate(): string {
-
-	$templateFile = tempnam(sys_get_temp_dir(), 'pair-benchmark-layout-');
-
-	if (false === $templateFile) {
-		throw new RuntimeException('Unable to allocate a temporary layout for benchmark-v4.');
+	if (!$extended) {
+		return $scenarios;
 	}
 
-	file_put_contents($templateFile, '<?php print htmlspecialchars($state->message, ENT_QUOTES, "UTF-8"); ?>');
+	$orders = new Collection(array_map(static fn(int $id) => ['id' => $id, 'total' => $id * 2], range(1, 100)));
+	$registry = new AdapterRegistry();
+	$registry->setFactory(AdapterKeys::STORAGE, static fn() => new ArrayObject());
+	$storage = $registry->require(AdapterKeys::STORAGE);
 
-	return $templateFile;
+	$scenarios['orm_hydrate_row'] = [
+		'iterations' => 100000,
+		'run' => static fn() => BenchmarkRecord::hydrateFromRow($row)
+	];
+	$scenarios['orm_compile_select'] = [
+		'iterations' => 20000,
+		'run' => static function (): array {
+			$query = Query::table('orders')->select('id', 'total')->where('client_id', 7)
+				->whereIn('state', ['paid', 'open'])->orderBy('id', 'desc')->limit(20);
+			return [$query->toSql(), $query->getBindings()];
+		}
+	];
+	$scenarios['collection_filter_100'] = [
+		'iterations' => 20000,
+		'run' => static fn() => $orders->filter(static fn(array $order) => $order['total'] > 100)->pluck('id')->all()
+	];
+	$scenarios['adapter_lookup'] = [
+		'iterations' => 200000,
+		'run' => static fn() => $registry->require(AdapterKeys::STORAGE, ArrayObject::class)
+	];
 
+	// Check the workloads outside the timed loops. Returning less data must not look faster.
+	$hydrated = $scenarios['orm_hydrate_row']['run']();
+	[$sql, $bindings] = $scenarios['orm_compile_select']['run']();
+	if (!$hydrated->isLoaded() or $hydrated->toArray() !== (array)$row
+		or $sql !== 'SELECT `id`, `total` FROM `orders` WHERE `client_id` = ? AND `state` IN (?, ?) ORDER BY `id` DESC LIMIT 20'
+		or [7, 'paid', 'open'] !== $bindings
+		or range(51, 100) !== $scenarios['collection_filter_100']['run']()
+		or $storage !== $scenarios['adapter_lookup']['run']()) {
+		throw new RuntimeException('Unexpected benchmark fixture result.');
+	}
+
+	return $scenarios;
+
+}
+
+try {
+	$arguments = array_slice($argv, 1);
+	$templateFile = tempnam(sys_get_temp_dir(), 'pair-benchmark-layout-');
+	if (false === $templateFile) {
+		throw new RuntimeException('Unable to allocate a temporary layout.');
+	}
+
+	try {
+		$layout = '<?php print htmlspecialchars($state->message, ENT_QUOTES, "UTF-8");';
+		if (strlen($layout) !== file_put_contents($templateFile, $layout)) {
+			throw new RuntimeException('Unable to write the benchmark layout.');
+		}
+		$scenarios = benchmarkScenarios($templateFile, [] !== $arguments);
+		$status = BenchmarkRunner::run($scenarios, $arguments);
+	} finally {
+		unlink($templateFile);
+	}
+} catch (Throwable $error) {
+	fwrite(STDERR, $error->getMessage() . PHP_EOL);
+	exit(1);
+}
+
+if (0 !== $status) {
+	exit($status);
 }

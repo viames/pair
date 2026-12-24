@@ -114,6 +114,27 @@ class ResendMailerTest extends TestCase {
 
 	}
 
+	/** A misconfigured handler must never be acknowledged as a successful delivery. */
+	public function testInvalidWebhookHandler(): void {
+
+		$service = new FakeResendMailer();
+		$event = ['type' => 'email.bounced'];
+		$this->assertSame(
+			['received' => true, 'type' => 'email.bounced'],
+			$this->readJsonResponsePayload($service->webhookResponseFromEvent($event))
+		);
+
+		foreach ([['email.bounced' => ''], ['*' => []], ['*' => false], ['*' => 'invalid_handler']] as $handlers) {
+			try {
+				$service->webhookResponseFromEvent($event, $handlers);
+				$this->fail('Invalid handler was acknowledged');
+			} catch (\InvalidArgumentException $exception) {
+				$this->assertStringContainsString('must be callable', $exception->getMessage());
+			}
+		}
+
+	}
+
 	/**
 	 * Verify webhook handlers are selected by event type and return a JSON acknowledgement.
 	 */

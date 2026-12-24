@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Pair\Tests\Unit\Services;
 
+use Pair\Exceptions\ErrorCodes;
+use Pair\Exceptions\PairException;
 use Pair\Services\ClaudeClient;
 use Pair\Tests\Support\TestCase;
 
@@ -11,6 +13,25 @@ use Pair\Tests\Support\TestCase;
  * Covers ClaudeClient request shaping without calling Anthropic.
  */
 class ClaudeClientTest extends TestCase {
+
+	/** Malformed message roles must fail before conversion or dispatch. */
+	public function testInvalidRole(): void {
+
+		if (!defined('URL_PATH')) {
+			define('URL_PATH', null);
+		}
+		$client = new FakeClaudeClient();
+		foreach ([['role' => new \stdClass()], ['role' => []], 'invalid'] as $message) {
+			try {
+				$client->createMessage([$message]);
+				$this->fail('Invalid message accepted.');
+			} catch (PairException $e) {
+				$this->assertSame(ErrorCodes::CLAUDE_ERROR, $e->getCode());
+			}
+			$this->assertSame('', $client->lastRequest()['path']);
+		}
+
+	}
 
 	/**
 	 * Verify Messages API payloads use safe defaults and preserve requested options.

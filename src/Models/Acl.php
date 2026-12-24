@@ -10,6 +10,15 @@ use Pair\Orm\Database;
  * Access control list (ACL) model. Represents authorization rules linking user groups to allowed
  * modules/actions. Provides helpers to resolve rule-related metadata (e.g., module name) and to
  * evaluate permissions through database-backed checks.
+ *
+ * @property-read int|null $id
+ * @property-write int|numeric-string $id
+ * @property-read int|null $ruleId
+ * @property-write int|numeric-string $ruleId
+ * @property-read int|null $groupId
+ * @property-write int|numeric-string|null $groupId
+ * @property-read bool|null $default
+ * @property-write bool|0|1|'0'|'1' $default
  */
 class Acl extends ActiveRecord {
 
@@ -144,8 +153,8 @@ class Acl extends ActiveRecord {
 			INNER JOIN `modules` as m ON m.`id` = r.`module_id`
 			WHERE r.`id` = ?';
 
-		// return single scalar result
-		return Database::load($query, [$this->ruleId], Database::RESULT);
+		// Keep the string return type when the relation is missing.
+		return Database::value($query, [$this->ruleId]) ?? '';
 
 	}
 

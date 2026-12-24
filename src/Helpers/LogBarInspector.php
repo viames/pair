@@ -312,7 +312,7 @@ final readonly class LogBarInspector {
 		}
 
 		foreach ($groups as &$group) {
-			$group['avgMs'] = $group['count'] ? $group['totalMs'] / $group['count'] : 0.0;
+			$group['avgMs'] = $group['totalMs'] / $group['count'];
 			$group['searchText'] = implode(' ', [
 				$group['operation'],
 				$group['table'],
@@ -328,7 +328,7 @@ final readonly class LogBarInspector {
 			return $right['totalMs'] <=> $left['totalMs'];
 		});
 
-		return array_values($groups);
+		return $groups;
 
 	}
 

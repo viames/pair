@@ -393,6 +393,35 @@ PHP);
 
 	}
 
+	/** A non-empty invalid body must stop before authentication begins. */
+	public function testMalformedOptions(): void {
+
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_SERVER['CONTENT_TYPE'] = 'application/json';
+		$controller = $this->newPasskeyController();
+		$router = Router::getInstance();
+		$service = $this->newFakePasskeyAuth();
+		$this->setPrivateProperty($controller, \Pair\Web\Controller::class, 'router', $router);
+		$this->setPrivateProperty($router, Router::class, 'vars', ['login', 'options']);
+		$this->setPrivateProperty($controller, PasskeyController::class, 'passkeyAuth', $service);
+
+		foreach (['{', 'null', '0', 'false', '"text"'] as $body) {
+			$this->primeController($controller, $this->newRequestWithRawBody($body));
+			$result = $controller->passkeyAction();
+			$this->assertInstanceOf(ApiErrorResponse::class, $result, $body);
+			$this->assertSame(400, $this->readPrivateProperty($result, ApiErrorResponse::class, 'httpCode'));
+			$this->assertSame('INVALID_OBJECT', $this->readPrivateProperty($result, ApiErrorResponse::class, 'errorCode'));
+		}
+		$this->assertSame(0, $service->authenticationCalls);
+
+		foreach (['', '{}', '[]'] as $body) {
+			$this->primeController($controller, $this->newRequestWithRawBody($body));
+			$this->assertInstanceOf(JsonResponse::class, $controller->passkeyAction());
+		}
+		$this->assertSame(3, $service->authenticationCalls);
+
+	}
+
 	/**
 	 * Verify passkeyAction() returns an explicit JsonResponse for login/options when the passkey service succeeds.
 	 */
@@ -970,6 +999,9 @@ final class FakePasskeyAuth extends PasskeyAuth {
 	 */
 	public array $authenticationOptions = [];
 
+	/** Count calls that would issue a new challenge. */
+	public int $authenticationCalls = 0;
+
 	/**
 	 * Registration options returned to the controller.
 	 *
@@ -1041,6 +1073,7 @@ final class FakePasskeyAuth extends PasskeyAuth {
 	 */
 	public function beginAuthentication(?User $user = null, array $allowCredentialIds = [], array $options = []): array {
 
+		$this->authenticationCalls++;
 		$this->lastAuthenticationUser = $user;
 
 		return $this->authenticationOptions;

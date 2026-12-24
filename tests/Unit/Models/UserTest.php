@@ -13,6 +13,27 @@ use Pair\Tests\Support\TestCase;
  */
 class UserTest extends TestCase {
 
+	/** A subclass query must only return a compatible user and leave the session untouched. */
+	public function testCurrentUserType(): void {
+		$instance = new \ReflectionProperty(\Pair\Core\Application::class, 'instance');
+		$previous = $instance->isInitialized() ? $instance->getValue() : null;
+		$app = (new \ReflectionClass(\Pair\Core\Application::class))->newInstanceWithoutConstructor();
+		$instance->setValue(null, $app);
+		try {
+			$user = (new \ReflectionClass(User::class))->newInstanceWithoutConstructor();
+			$child = (new \ReflectionClass(CurrentUserFixture::class))->newInstanceWithoutConstructor();
+			$this->assertNull(User::current());
+			$this->setInaccessibleProperty($app, 'currentUser', $user);
+			$this->assertNull($child::current());
+			$this->assertSame($user, User::current());
+			$this->setInaccessibleProperty($app, 'currentUser', $child);
+			$this->assertSame($child, $child::current());
+			$this->assertSame($child, User::current());
+		} finally {
+			$instance->setValue(null, $previous);
+		}
+	}
+
 	/**
 	 * Verify new password hashes use the preferred local algorithm and remain verifiable.
 	 */
@@ -80,3 +101,6 @@ class UserTest extends TestCase {
 	}
 
 }
+
+/** Stand in for a user model configured by an application. */
+final class CurrentUserFixture extends User {}

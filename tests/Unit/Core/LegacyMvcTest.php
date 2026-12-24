@@ -57,6 +57,32 @@ class LegacyMvcTest extends TestCase {
 
 	}
 
+	/** The theme controls wrapping, while the active sort still links to the opposite order. */
+	public function testSortableHeader(): void {
+
+		$result = $this->runPhpSnippet(<<<'PHP'
+define('URL_PATH', null);
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_SERVER['REQUEST_URI'] = '/';
+
+// Only sortable() is under test, so the legacy model and layout bootstrap are unnecessary.
+class OrdersViewDefault extends \Pair\Core\View {
+	protected function render(): void {}
+}
+
+$router = \Pair\Core\Router::getInstance();
+$router->module = 'orders';
+$router->action = 'list';
+$router->order = 1;
+$view = (new ReflectionClass(OrdersViewDefault::class))->newInstanceWithoutConstructor();
+$view->sortable('Order date', 1, 2);
+PHP);
+
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame('<div><a href="orders/list/order-2">Order date</a> <i class="fa fa-arrow-up"></i></div>', $result['stdout']);
+
+	}
+
 	/**
 	 * Verify view notices stay silent in production.
 	 */

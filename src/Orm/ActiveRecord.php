@@ -11,9 +11,25 @@ use Pair\Helpers\Post;
 use Pair\Helpers\Translator;
 use Pair\Helpers\Utilities;
 use Pair\Html\Form;
+use Pair\Html\RecordForm;
 
 /**
- * Base class for active record pattern. Supports tables with a primary key, not suitable for compound key.
+ * Base record for tables with a simple or compound primary key.
+ *
+ * Concrete models expose their bound columns through __get() and __set().
+ * An uninitialized mapped field reads as null until it is assigned or loaded.
+ * Only models that declare audit columns expose those fields.
+ * Date bindings accept integer timestamps when UTC_DATE is enabled.
+ *
+ * @property-read Database $db
+ * @property-read list<string> $keyProperties
+ * @property-read bool $loadedFromDb
+ * @property-read array<string, string> $typeList
+ * @property-read array $cache
+ * @property-read list<string> $errors
+ * @property-read list<string> $updatedProperties
+ * @property-read bool $isPopulating
+ * @property-read array<string, mixed> $dynamicProperties
  */
 abstract class ActiveRecord implements \JsonSerializable {
 
@@ -148,10 +164,11 @@ abstract class ActiveRecord implements \JsonSerializable {
 
 		// primary or compound key, loads the whole object from db
 		} else if (is_int($initParam) or (is_string($initParam) and strlen($initParam)>0)
-				or (static::hasCompoundKey() and is_array($initParam) and count((array)$this->keyProperties) == count($initParam))) {
+				or (self::hasCompoundKey() and is_array($initParam) and count((array)$this->keyProperties) == count($initParam))) {
 
 			// try to load the object from db
-			if (!$this->loadFromDb($initParam)) {
+			$this->loadFromDb($initParam);
+			if (!$this->loadedFromDb) {
 
 				// force init params to array
 				$initParam = (array)$initParam;
@@ -342,8 +359,8 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Magic method to set an object property value. If DateTime property, will properly manage integer or string date.
 	 *
-	 * @param	string	Property’s name.
-	 * @param	mixed	Property’s value.
+	 * @param	string	$name	Property’s name.
+	 * @param	mixed	$value	Property’s value.
 	 */
 	public function __set(string $name, mixed $value): void {
 
@@ -369,7 +386,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 			return;
 		}
 
-		$this->$name = $this->castBindedProperty($name, $value);
+		$this->$name = RecordValues::cast($this, $name, $value);
 
 		// keep track of updated properties
 		if ($trackChange and !in_array($name, $this->updatedProperties, true) and $previousValue != $this->__get($name)) {
@@ -386,7 +403,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Add an error to object’s error list.
 	 *
-	 * @param	string	Error message’s text.
+	 * @param	string	$message	Error message’s text.
 	 */
 	public function addError(string $message) {
 
@@ -412,7 +429,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Hook called after prepareData() method execution.
 	 *
-	 * @param	\stdClass	PrepareData() returned variable (passed here by reference).
+	 * @param	\stdClass	$dbObj	PrepareData() returned variable (passed here by reference).
 	 */
 	protected function afterPrepareData(\stdClass &$dbObj) {}
 
@@ -478,7 +495,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Hook called before populate() method execution.
 	 *
-	 * @param	\stdClass	Object with which populate(), here passed by reference.
+	 * @param	\stdClass	$dbRow	Object with which populate(), here passed by reference.
 	 */
 	protected function beforePopulate(\stdClass &$dbRow) {}
 
@@ -508,10 +525,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	protected function beforeDelete(): void {}
 
 	/**
-	 * Set boolean variable names for convertion when populating the object and
-	 * writing into db.
-	 *
-	 * @param	string	List of variable names.
+	 * Apply boolean conversion to the property names passed as positional strings.
 	 */
 	final protected function bindAsBoolean(): void {
 
@@ -522,10 +536,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	}
 
 	/**
-	 * Set CSV type variable names for convertion when populating the object and
-	 * writing into db.
-	 *
-	 * @param	string	List of variable names.
+	 * Apply CSV conversion to the property names passed as positional strings.
 	 */
 	final protected function bindAsCsv(): void {
 
@@ -536,10 +547,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	}
 
 	/**
-	 * Set DateTime variable names for convertion when populating the object and
-	 * writing into db.
-	 *
-	 * @param	string	List of variable names.
+	 * Apply DateTime conversion to the property names passed as positional strings.
 	 */
 	final protected function bindAsDatetime(): void {
 
@@ -550,10 +558,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	}
 
 	/**
-	 * Set float variable names for convertion when populating the object and
-	 * writing into db.
-	 *
-	 * @param	string	List of variable names.
+	 * Apply float conversion to the property names passed as positional strings.
 	 */
 	final protected function bindAsFloat(): void {
 
@@ -564,10 +569,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	}
 
 	/**
-	 * Set integer variable names for convertion when populating the object and
-	 * writing into db.
-	 *
-	 * @param	string	List of variable names.
+	 * Apply integer conversion to the property names passed as positional strings.
 	 */
 	final protected function bindAsInteger(): void {
 
@@ -578,10 +580,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	}
 
 	/**
-	 * Set JSON type variable names for convertion when populating the object and
-	 * writing into db.
-	 *
-	 * @param	string	List of variable names.
+	 * Apply JSON conversion to the property names passed as positional strings.
 	 */
 	final protected function bindAsJson(): void {
 
@@ -592,76 +591,11 @@ abstract class ActiveRecord implements \JsonSerializable {
 	}
 
 	/**
-	 * Return the casted value of a property, based on its Pair’s property-type.
-	 */
-	private function castBindedProperty(string $name, mixed $value): mixed {
-
-		$type = $this->getPropertyType($name);
-
-		if (is_null($value)) {
-
-			// CSV null becomes empty array
-			$castedValue = $type == 'csv' ? [] : null;
-
-		} else if ('' === $value and $this->isNullable((string)static::getMappedField($name))) {
-
-			$castedValue = null;
-
-		} else {
-
-			switch ($type) {
-
-				case 'bool':
-					$castedValue = (bool)$value;
-					break;
-
-				case 'float':
-					$castedValue = (float)$value;
-					break;
-
-				case 'int':
-					$castedValue = (int)$value;
-					break;
-
-				case 'json':
-					$castedValue = (is_string($value) and json_validate($value))
-					? json_decode($value)
-					: $value;
-					break;
-
-				case 'DateTime':
-					$castedValue = $this->convertToDatetime($value);
-					break;
-
-				// split string parts by comma in array
-				case 'csv':
-					if (is_string($value)) {
-						$castedValue = ('' == $value ? [] : explode(',', $value));
-					} else {
-						$castedValue = (array)$value;
-					}
-					break;
-
-				// as default it will be uncast
-				default:
-				case 'string':
-					$castedValue = @$value;
-					break;
-
-			}
-
-		}
-
-		return $castedValue;
-
-	}
-
-	/**
 	 * Check if a record with column=value exists.
 	 *
-	 * @param	string	Table name.
-	 * @param	string	Column name.
-	 * @param	mixed	Value to search.
+	 * @param	string	$table	Table name.
+	 * @param	string	$column	Column name.
+	 * @param	mixed	$value	Value to search.
 	 */
 	private function checkRecordExists(string $table, string $column, $value): bool {
 
@@ -682,7 +616,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Convert this object with hidden properties, to a stdClass. Useful, for example, to print the object as JSON.
 	 *
-	 * @param	array	Optional list of the properties you want to return, as a subset of those available.
+	 * @param	array|null	$wantedProperties	Optional list of the properties you want to return, as a subset of those available.
 	 */
 	public function convertToStdClass(?array $wantedProperties = null): \stdClass {
 
@@ -706,7 +640,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Count all objects of the inherited class with where conditions and order clause.
 	 *
-	 * @param	array	Optional array of query filters, [property-name => value].
+	 * @param	mixed	$filters	Map of property names to values. Non-array arguments are ignored for compatibility.
 	 */
 	final public static function countAllObjects($filters = []): int {
 
@@ -717,41 +651,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 		$queryBuilder = Query::table($class::TABLE_NAME)
 			->select('COUNT(1)');
 
-		$conds		= [];
-		$whereLog	= '';
-
-		if (is_array($filters)) {
-
-			// iterate all filters
-			foreach ($filters as $property => $value) {
-
-				// check if filter is valid and binds really
-				if (is_string($property) and strlen($property) and array_key_exists($property, $binds)) {
-
-					// gets the table field name
-					$field = $binds[$property];
-
-					// creates where condition
-					if (is_null($value)) {
-						$queryBuilder->whereNull($field);
-						$conds[] = '`' . $field . '` IS NULL';
-					} else {
-						$queryBuilder->where($field, $value);
-						$conds[] = '`' . $field . '` = ' . $db->quote($value);
-					}
-
-				} else {
-
-					trigger_error('In method ' . $class . '::countAllObjects() unexistent property “' . $property . '” can’t be used as filter');
-
-				}
-
-			}
-
-			// log message
-			$whereLog .= count($conds) ? ' under condition ' . implode(' AND ', $conds) : '';
-
-		}
+		$whereLog = (new RecordFilters($db, $class, $binds))->apply($queryBuilder, $filters, count: true);
 
 		// runs query
 		$count = Database::load($queryBuilder->toSql(), $queryBuilder->getBindings(), Database::COUNT);
@@ -792,32 +692,32 @@ abstract class ActiveRecord implements \JsonSerializable {
 		$props = array_keys(static::getBinds());
 
 		// populate createdAt if it exists
-		if (property_exists($class, 'createdAt') and is_null($this->__get('createdAt'))) {
+		if (property_exists($this, 'createdAt') and is_null($this->__get('createdAt'))) {
 			$this->createdAt = new \DateTime('now', Application::getTimeZone());
 		}
 
 		// populate createdBy if it exists
-		if (isset($app->currentUser->id) and property_exists($class, 'createdBy') and is_null($this->__get('createdBy'))) {
+		if (isset($app->currentUser->id) and property_exists($this, 'createdBy') and is_null($this->__get('createdBy'))) {
 			$this->createdBy = $app->currentUser->id;
 		}
 
 		// populate updatedAt if it exists
-		if (property_exists($class, 'updatedAt') and is_null($this->__get('updatedAt'))) {
+		if (property_exists($this, 'updatedAt') and is_null($this->__get('updatedAt'))) {
 			$this->updatedAt = new \DateTime('now', Application::getTimeZone());
 		}
 
 		// populate updatedBy if it exists
-		if (isset($app->currentUser->id) and property_exists($class, 'updatedBy') and is_null($this->__get('updatedBy'))) {
+		if (isset($app->currentUser->id) and property_exists($this, 'updatedBy') and is_null($this->__get('updatedBy'))) {
 			$this->updatedBy = $app->currentUser->id;
 		}
 
 		// insert the object as db record
 		$dbObj = $this->prepareData($props);
 
-		$this->db->insertObject(static::TABLE_NAME, $dbObj, static::getEncryptableFields());
+		$this->db->insertObject(static::TABLE_NAME, $dbObj, self::getEncryptableFields());
 
 		// get last insert id if not compound key
-		if (!static::hasCompoundKey() and $autoIncrement) {
+		if (!self::hasCompoundKey() and $autoIncrement) {
 
 			$lastInsertId = $this->db->getLastInsertId();
 
@@ -884,18 +784,8 @@ abstract class ActiveRecord implements \JsonSerializable {
 		// hook a custom function after DB record’s deletion
 		$this->afterDelete();
 
-		// list properties to not remove
-		$activeRecordsProperties = ['keyProperties', 'db', 'loadedFromDb', 'typeList', 'errors', 'isPopulating'];
-
-		// unset all properties
-		foreach ($this as $key => $value) {
-			if (!in_array($key, $activeRecordsProperties)) {
-				unset($this->$key);
-			}
-		}
-
+		$this->clearRecord(false);
 		$this->loadedFromDb = false;
-		$this->errors = [];
 
 		return (bool)$res;
 
@@ -904,7 +794,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Return true if db record with passed primary or compound key exists. Faster method.
 	 *
-	 * @param	mixed	Primary or compound key for this object table.
+	 * @param	mixed	$keys	Primary or compound key for this object table.
 	 */
 	final public static function exists(mixed $keys): bool {
 
@@ -951,7 +841,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 		$self = new static();
 
 		// primary or compound key, loads the whole object from db
-		if (static::hasSimpleKey() or (static::hasCompoundKey() and is_array($primaryKey) and count($self->keyProperties) == count($primaryKey))) {
+		if (static::hasSimpleKey() or (self::hasCompoundKey() and is_array($primaryKey) and count($self->keyProperties) == count($primaryKey))) {
 
 			// try to load the object from db
 			$obj = new static();
@@ -972,11 +862,13 @@ abstract class ActiveRecord implements \JsonSerializable {
 		$query = Query::table(static::TABLE_NAME);
 		$binds  = static::getBinds();
 
-		foreach ($attributes as $property => $value) {
+		// Preserve custom iteration when a stdClass subclass supplies its own fields.
+		$fields = $attributes instanceof \Traversable ? $attributes : get_object_vars($attributes);
+		foreach ($fields as $property => $value) {
 
 			if (isset($binds[$property])) {
 
-				if ($value instanceof \DateTime) {
+				if ($value instanceof \DateTimeInterface) {
 					$value = $value->format('Y-m-d H:i:s');
 				} else if (is_bool($value)) {
 					$value = (int)$value;
@@ -1110,83 +1002,9 @@ abstract class ActiveRecord implements \JsonSerializable {
 		$queryBuilder = Query::table($class::TABLE_NAME)
 			->select(static::getQueryColumns());
 
-		$conds = [];
-		$whereLog = '';
-
-		$orderClause = [];
-		$orderBy = (array)$orderBy;
-
-		if (is_array($filters)) {
-
-			// iterate all filters
-			foreach ($filters as $property => $value) {
-
-				// check if filter is valid and binds really
-				if (is_string($property) and strlen($property) and array_key_exists($property, $binds)) {
-
-					// convert bool to int
-					if (is_bool($value)) {
-						$value = (int)$value;
-					}
-
-					// gets the table field name
-					$field = $binds[$property];
-
-					// creates where condition
-					if (is_null($value)) {
-						$queryBuilder->whereNull($field);
-						$conds[] = '`' . $field . '` IS NULL';
-					} else {
-						$queryBuilder->where($field, $value);
-						$conds[] = '`' . $field . '` = ' . (is_int($value) ? $value : $db->quote($value));
-					}
-
-				} else {
-
-					throw new PairException('In method ' . $class . '::getAllObjects() unexistent property “' . $property . '” can’t be used as filter');
-
-				}
-
-			}
-
-			// log message
-			$whereLog .= count($conds) ? ' under condition WHERE ' . implode(' AND ', $conds) : '';
-
-		}
-
-		if (count($orderBy)) {
-
-			foreach ($orderBy as $property => $direction) {
-
-				// simple key, so direction is intended as property name
-				if (is_int($property)) {
-					$property	= $direction;
-					$direction	= 'ASC';
-				}
-
-				// checks if it’s a valid order by field
-				if (is_string($property) and strlen($property) and array_key_exists($property, $binds)) {
-
-					// gets the table field name
-					$field = $binds[$property];
-
-					// validates direction
-					if (!$direction or !in_array(strtolower($direction), ['asc','desc'])) {
-						$direction = 'ASC';
-					}
-
-					$orderClause[] = '`' . $field . '` ' . strtoupper($direction);
-					$queryBuilder->orderBy($field, $direction);
-
-				} else {
-
-					trigger_error('In method ' . $class . '::getAllObjects() unexistent property “' . $property . '” can’t be used as filter');
-
-				}
-
-			}
-
-		}
+		$criteria = new RecordFilters($db, $class, $binds);
+		$whereLog = $criteria->apply($queryBuilder, $filters);
+		$criteria->orderBy($queryBuilder, (array)$orderBy);
 
 		// runs query
 		$list = Database::load($queryBuilder->toSql(), $queryBuilder->getBindings());
@@ -1241,34 +1059,19 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 */
 	protected static function getBinds(): array {
 
-		$db = Database::getInstance();
-		$columns = $db->describeTable(static::TABLE_NAME);
+		$columns = Database::getInstance()->describeTable(static::TABLE_NAME);
+		return RecordColumns::bindings(static::class, $columns);
 
-		$maps = [];
+	}
 
-		foreach ($columns as $col) {
+	/**
+	 * Expose the model's mapping without changing the visibility of the getBinds() hook.
+	 *
+	 * @return array<string, string> Database column names indexed by property.
+	 */
+	public static function getColumnBindings(): array {
 
-			// get a camelCase name, with first low case
-			$property = lcfirst(str_replace(' ', '', ucwords(str_replace(['_','\\'], ' ', $col->Field))));
-
-			// if property doesn’t exist in the class, it will be handled as dynamic property
-			if (!property_exists(static::class, $property)) {
-				throw new PairException(
-					Translator::do(
-						'ACTIVE_RECORD_MISSING_CLASS_PROPERTY',
-						[$property, static::class, $col->Field],
-						false,
-						'Missing property “%s” in class %s for DB column “%s”.'
-					),
-					ErrorCodes::PROPERTY_NOT_FOUND
-				);
-			} else {
-				$maps[$property] = $col->Field;
-			}
-
-		}
-
-		return $maps;
+		return static::getBinds();
 
 	}
 
@@ -1279,7 +1082,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 */
 	protected static function getExpectedColumnName(string $property): string {
 
-		return strtolower((string)preg_replace('/(?<!^)[A-Z]/', '_$0', $property));
+		return RecordColumns::columnName($property);
 
 	}
 
@@ -1290,7 +1093,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 */
 	final public function getCache($name): mixed {
 
-		return ((is_array($this->cache) and array_key_exists($name, $this->cache)) ? $this->cache[$name] : null);
+		return $this->cache[$name] ?? null;
 
 	}
 
@@ -1298,41 +1101,12 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 * Create an object for a table column configuration within an object or null if column
 	 * doesn’t exist.
 	 *
-	 * @param	string	Field name.
+	 * @param	string	$fieldName	Field name.
 	 */
 	private static function getColumnType(string $fieldName): ?\stdClass {
 
-		$db = Database::getInstance();
-		$column = $db->describeColumn(static::TABLE_NAME, $fieldName);
-
-		if (is_null($column)) {
-			return null;
-		}
-
-		// split the column Type to recognize field type and length
-		preg_match('#^([\w]+)(\([^\)]+\))? ?(unsigned)?#i', $column->Type, $matches);
-
-		$field = new \stdClass();
-
-		$field->name	= $fieldName;
-		$field->type	= $matches[1];
-		$field->unsigned= (isset($matches[3]));
-		$field->nullable= 'YES' == $column->Null ? true : false;
-		$field->key		= $column->Key;
-		$field->default	= $column->Default;
-		$field->extra	= $column->Extra;
-
-		if (isset($matches[2])) {
-			if (in_array($field->type, ['enum','set'])) {
-				$field->length = explode("','", substr($matches[2], 2, -2));
-			} else {
-				$field->length = explode(",", substr($matches[2], 1, -1));
-			}
-		} else {
-			$field->length = null;
-		}
-
-		return $field;
+		$column = Database::getInstance()->describeColumn(static::TABLE_NAME, $fieldName);
+		return RecordColumns::describe($fieldName, $column);
 
 	}
 
@@ -1360,11 +1134,11 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Return the SELECT query code for columns mapped to encrypted properties. Empty string in case of no encrypted properties.
 	 *
-	 * @param	string|null	Table alias.
+	 * @param	string|null	$tableAlias	Table alias.
 	 */
 	public static function getEncryptedColumnsQuery(?string $tableAlias = null): string {
 
-		$encryptables = static::getEncryptableFields();
+		$encryptables = self::getEncryptableFields();
 
 		if ($encryptables) {
 
@@ -1402,98 +1176,30 @@ abstract class ActiveRecord implements \JsonSerializable {
 
 		$form = new Form();
 
-		// build a select control
-		$getSelectControl = function ($property, $field, $values) use ($form) {
+		foreach ($this->getAllProperties() as $property => $value) {
 
-			$control = $form->select($property)->options($values);
+			$field = (string)static::getMappedField($property);
+			$optional = (static::isNullable($field) or static::isEmptiable($field));
 
-			if (static::isNullable($field) or static::isEmptiable($field)) {
-				$control->empty();
-			}
-
-			return $control;
-
-		};
-
-		$properties = $this->getAllProperties();
-
-		// these db column types will go into a textarea
-		$textAreaTypes = ['tinytext', 'text', 'mediumtext', 'longtext'];
-
-		foreach ($properties as $propName => $value) {
-
-			$field = (string)static::getMappedField($propName);
-
-			// primary key
-			if ($this->isKeyProperty($propName)) {
-
-				$control = $form->hidden($propName);
-
+			$type = $this->getPropertyType($property);
+			if ($this->isKeyProperty($property)) {
+				$control = $form->hidden($property);
 			} else {
-
-				$column = static::getColumnType($field);
-
-				switch ($this->getPropertyType($propName)) {
-
-					// checkbox
-					case 'bool':
-						$control = $form->checkbox($propName);
-						break;
-
-					// date or datetime
-					case 'DateTime':
-						$type = 'date' == $column->type ? 'date' : 'datetime';
-						$control = $form->$type($propName);
-						break;
-
-					// number with two decimals
-					case 'float':
-						$control = $form->number($propName)->step('0.01');
-						break;
-
-					// integer
-					case 'int':
-						$control = $form->number($propName);
-						break;
-
-					// multiple select
-					case 'csv':
-						$control = $getSelectControl($propName, $field, $column->length);
-						$control->multiple();
-						break;
-
-					// textarea for json
-					case 'json':
-						$control = $form->textarea($propName);
-						break;
-
-					// select, textarea or text
-					default:
-						if ('enum' == $column->type) {
-							$control = $getSelectControl($propName, $field, $column->length);
-						} else if ('set' == $column->type) {
-							$control = $getSelectControl($propName, $field, $column->length);
-							$control->multiple();
-						} else if (in_array($column->type, $textAreaTypes)) {
-							$control = $form->textarea($propName);
-						} else {
-							$control = $form->text($propName);
-							if (isset($column->length[0])) {
-								$control->maxLength($column->length[0]);
-							}
-						}
-						break;
-
+				$column = self::getColumnType($field);
+				$control = RecordForm::control($form, $property, $type, $column, $optional);
+				if ('set' === $column?->type and is_string($value)) {
+					$value = '' === $value ? [] : explode(',', $value);
 				}
-
 			}
 
-			// check if is required
-			if (!static::isNullable($field) and !static::isEmptiable($field)) {
+			if (!$optional) {
 				$control->required();
 			}
 
-			// set the object value
+			// A JSON textarea needs text even when the ORM has decoded a structured value.
+			if ('json' === $type and (is_array($value) or is_object($value))) {
+				$value = json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+			}
 			$control->value($value);
 
 		}
@@ -1554,7 +1260,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 			}
 		}
 
-		return (static::hasCompoundKey() ? $ids : ($ids[0] ?? null));
+		return (self::hasCompoundKey() ? $ids : ($ids[0] ?? null));
 
 	}
 
@@ -1647,7 +1353,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 		$class = get_called_class();
 
 		// check about single primary key
-		if ($class::hasCompoundKey()) {
+		if (self::hasCompoundKey()) {
 			return null;
 		}
 
@@ -1680,7 +1386,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Get the name of db field mapped by a class property. Null if not found.
 	 *
-	 * @param	string	Property name.
+	 * @param	string	$propertyName	Property name.
 	 */
 	final static public function getMappedField(string $propertyName): ?string {
 
@@ -1692,7 +1398,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Get the name of class property mapped by db field. null if not found.
 	 *
-	 * @param	string	Field name.
+	 * @param	string	$fieldName	Field name.
 	 */
 	final static public function getMappedProperty(string $fieldName): ?string {
 
@@ -1706,8 +1412,8 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 * then look for the required property in this list. It is very useful for repeated
 	 * searches on small tables of the DB, eg. less than 1000 records.
 	 *
-	 * @param	string	Property name.
-	 * @param	mixed	Property value. If not unique property, return the first table item.
+	 * @param	string	$property	Property name.
+	 * @param	mixed	$value	Property value. If not unique property, return the first table item.
 	 */
 	final public static function getObjectByCachedList(string $property, $value): ?self {
 
@@ -1732,8 +1438,8 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Get one object of inherited class as result of the query run.
 	 *
-	 * @param	string	Query to run.
-	 * @param	array	Optional bind parameters for query.
+	 * @param	string	$query	Query to run.
+	 * @param	array	$params	Optional bind parameters for query.
 	 */
 	final public static function getObjectByQuery(string $query, array $params = []): ?static {
 
@@ -1785,8 +1491,8 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Get all objects of inherited class as result of the query run.
 	 *
-	 * @param	string	Query to run.
-	 * @param	array	Optional bind parameters for query.
+	 * @param	string	$query	Query to run.
+	 * @param	array	$params	Optional bind parameters for query.
 	 */
 	final public static function getObjectsByQuery(string $query, array $params = []): Collection {
 
@@ -1898,8 +1604,8 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Return the Pair\Orm\ActiveRecord inherited object parented to this by a ForeignKey in DB-table. Cached method.
 	 *
-	 * @param	string	Parent property name.
-	 * @param	string	Parent object class.
+	 * @param	string	$parentProperty	Parent property name.
+	 * @param	string|null	$className	Parent object class.
 	 */
 	final public function getParent(string $parentProperty, ?string $className = null): ?self {
 
@@ -2034,8 +1740,8 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 * Extended method to return a property value of the Pair\Orm\ActiveRecord inherited object parent to
 	 * this by a ForeignKey in DB-table. Cached method.
 	 *
-	 * @param	string	Parent property name, belongs to this object.
-	 * @param	string	Wanted property name, belongs to parent object.
+	 * @param	string	$parentProperty	Parent property name, belongs to this object.
+	 * @param	string	$wantedProperty	Wanted property name, belongs to parent object.
 	 */
 	final public function getParentProperty(string $parentProperty, string $wantedProperty): mixed {
 
@@ -2097,13 +1803,15 @@ abstract class ActiveRecord implements \JsonSerializable {
 		$class = get_called_class();
 		$binds = $class::getBinds();
 
-		// create a new similar object that populates properly
-		$newObj = new $class($this->{$this->keyProperties});
+		// Reload using the same scalar or compound key accepted by the constructor.
+		$newObj = new $class($this->getId());
 
-		if (!$newObj) return true;
+		if (!$newObj->isLoaded()) {
+			return true;
+		}
 
 		foreach (array_keys($binds) as $property) {
-			if ($this->$property != $newObj->$property) {
+			if (($this->$property ?? null) != ($newObj->$property ?? null)) {
 				return true;
 			}
 		}
@@ -2126,7 +1834,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 * Checks whether the property with the name passed as a parameter has changed with
 	 * respect to the corresponding record in the DB.
 	 *
-	 * @param	string	Property name.
+	 * @param	string	$name	Property name.
 	 */
 	final protected function hasPropertyUpdated(string $name): bool {
 
@@ -2144,7 +1852,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 		if (is_array($class::TABLE_KEY) and count($class::TABLE_KEY) > 1) return false;
 
 		$key = (is_array($class::TABLE_KEY) and isset($class::TABLE_KEY[0]))
-		? $class::TABLE_KEY[0] ?? null
+		? $class::TABLE_KEY[0]
 		: $class::TABLE_KEY;
 
 		return ($key and (is_int($key) or is_string($key)));
@@ -2194,7 +1902,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 
 				case 'DateTime':
 					$field = static::getMappedField($name);
-					$column = static::getColumnType($field);
+					$column = self::getColumnType($field);
 					return ('date' == $column->type
 					? $this->formatDate($name)
 					: $this->formatDateTime($name));
@@ -2290,11 +1998,11 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Check whether the DB-table-column is capable to store empty strings.
 	 *
-	 * @param	string	DB-table-column name.
+	 * @param	string	$columnName	DB-table-column name.
 	 */
 	final public static function isEmptiable(string $columnName): ?bool {
 
-		$column = static::getColumnType($columnName);
+		$column = self::getColumnType($columnName);
 
 		if (is_null($column)) {
 			return null;
@@ -2349,7 +2057,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Check whether the DB-table-column is capable to store null values.
 	 *
-	 * @param	string	DB-table-column name.
+	 * @param	string	$columnName	DB-table-column name.
 	 */
 	final public static function isNullable(string $columnName): ?bool {
 
@@ -2415,7 +2123,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 */
 	final public function issetCache(string $name): bool {
 
-		return ((is_array($this->cache) and array_key_exists($name, $this->cache)) ? true : false);
+		return array_key_exists($name, $this->cache);
 
 	}
 
@@ -2455,7 +2163,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 * Load object from DB and bind with its properties. If DB record is not found,
 	 * unset any properties of inherited object, but required props by ActiveRecord.
 	 *
-	 * @param	int|string|array	Object primary or compound key ID to load.
+	 * @param	int|string|array	$key	Object primary or compound key ID to load.
 	 */
 	private function loadFromDb(int|string|array $key): void {
 
@@ -2556,17 +2264,15 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 */
 	private function assignHydratedProperty(string $name, mixed $value): void {
 
-		$this->$name = $this->castBindedProperty($name, $value);
+		$this->$name = RecordValues::cast($this, $name, $value);
 
 	}
 
 	/**
-	 * Populates the inherited object with input vars with same name as properties.
-	 * If a list of property names is passed as argument, only those properties will be
-	 * populated. Otherwise, all properties will be populated if input vars with same name
-	 * are sent. DateTime, Boolean and Integer will be properly managed.
-	 * 
-	 * @param string ...$properties Optional list of property names to populate. If not defined, all properties will be populated if input vars with same name are sent.
+	 * Populate bound properties from request fields with matching names.
+	 * Pass property names as positional strings to limit the assignment.
+	 * Omitting the arguments allows every bound property.
+	 *
 	 * @return bool True if the population process is completed, false otherwise.
 	 */
 	public function populateByRequest(): bool {
@@ -2587,8 +2293,20 @@ abstract class ActiveRecord implements \JsonSerializable {
 				// if input type was set or is bool type
 				if (Post::sent($property) or 'bool' == $type) {
 
-					// assign the value to this object property
-					$this->__set($property, Post::get($property));
+					// Preserve CSV arrays and convert uncast SQL SET columns back to text.
+					$value = Post::get($property, 'raw', '');
+					if (is_array($value)) {
+						if (!array_all($value, static fn($item) => is_scalar($item))) {
+							return false;
+						}
+						$value = array_values(array_filter($value, static fn($item) => '' !== (string)$item));
+						if ('string' === $type and 'set' === self::getColumnType($binds[$property])?->type) {
+							$value = implode(',', $value);
+						} else if ('csv' !== $type) {
+							return false;
+						}
+					}
+					$this->__set($property, 'csv' === $type ? $value : (string)$value);
 
 				}
 
@@ -2612,72 +2330,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 		// hook before preparing data
 		$this->beforePrepareData();
 
-		// properly cast a property of this object and return it
-		$cast = function($prop) {
-
-			$field = (string)static::getMappedField($prop);
-
-			if (is_null($this->__get($prop)) and static::isNullable($field)) {
-				return null;
-			}
-
-			switch ($this->getPropertyType($prop)) {
-
-				// integer or bool will cast to integer
-				case 'int':
-				case 'bool':
-					$ret = (int)$this->__get($prop);
-					break;
-
-				// should be DateTime, maybe null
-				case 'DateTime':
-					if (is_a($this->__get($prop), 'DateTime')) {
-						$dt = clone $this->__get($prop);
-						$dt->setTimezone(Application::getTimeZone());
-						$ret = $dt->format('Y-m-d H:i:s');
-					} else if (static::isNullable($field)) {
-						$ret = null;
-					} else {
-						$field = static::getColumnType($field);
-						$ret = 'date' == $field->type ? '0000-00-00' :'0000-00-00 00:00:00';
-					}
-					break;
-
-				// join array strings in CSV format
-				case 'csv':
-					$ret = implode(',', array_filter((array)$this->__get($prop)));
-					break;
-
-				case 'float':
-					if (is_null($this->__get($prop))) {
-						throw new PairException(
-							'Non-nullable float property “' . $prop . '” is null for class ' . static::class .
-							' (column “' . $field . '” in table “' . static::TABLE_NAME . '”). Initialize it before store().',
-							ErrorCodes::ERROR_INVALID_DATA
-						);
-					}
-
-					$curr = setlocale(LC_NUMERIC, 0);
-					setlocale(LC_NUMERIC, 'en_US');
-					$ret = (string)$this->__get($prop);
-					setlocale(LC_NUMERIC, $curr);
-					break;
-
-				case 'json':
-					$ret = json_encode($this->__get($prop));
-					break;
-
-				// assign with no convertion
-				default:
-					$ret = $this->__get($prop);
-					break;
-
-			}
-
-			return $ret;
-
-		};
-
+		$columnType = static fn(string $field) => self::getColumnType($field);
 		$class = get_called_class();
 		$binds = $class::getBinds();
 
@@ -2686,7 +2339,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 
 		foreach ($properties as $prop) {
 			if (array_key_exists($prop, $binds)) {
-				$dbObj->{$binds[$prop]} = $cast($prop);
+				$dbObj->{$binds[$prop]} = RecordValues::forDatabase($this, $prop, $columnType);
 			}
 		}
 
@@ -2709,15 +2362,40 @@ abstract class ActiveRecord implements \JsonSerializable {
 	}
 
 	/**
-	 * Get a new query builder instance for this model.
-	 * 
-	 * @return Query A new query builder instance for this model.
+	 * Create a fresh mutable query for the calling model.
+	 *
+	 * @phpstan-impure
+	 * @return Query<static>
 	 */
 	public static function query(): Query {
 
 		$class = get_called_class();
 
 		return Query::table($class::TABLE_NAME)->setModel($class);
+
+	}
+
+	/** Clear model fields without invoking an iterator or unsetting typed ORM state. */
+	private function clearRecord(bool $keepKey): void {
+
+		$keep = [
+			'keyProperties', 'db', 'loadedFromDb', 'typeList', 'cache',
+			'errors', 'updatedProperties', 'isPopulating', 'dynamicProperties'
+		];
+		if ($keepKey) {
+			$keep = array_merge($keep, $this->keyProperties);
+		}
+
+		foreach (array_keys(get_object_vars($this)) as $key) {
+			if (!in_array($key, $keep, true)) {
+				unset($this->$key);
+			}
+		}
+
+		$this->cache = [];
+		$this->errors = [];
+		$this->updatedProperties = [];
+		$this->dynamicProperties = [];
 
 	}
 
@@ -2728,35 +2406,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 
 		$class = get_called_class();
 
-		// properties to not reset
-		$propertiesToSave = [
-			'keyProperties',
-			'db',
-			'loadedFromDb',
-			'typeList',
-			'cache',
-			'errors',
-			'updatedProperties',
-			'isPopulating',
-			'dynamicProperties',
-		];
-
-		// save key from being unset
-		$propertiesToSave = array_merge($propertiesToSave, (array)$this->keyProperties);
-
-		// unset all the other properties
-		foreach ($this as $key => $value) {
-			if (!in_array($key, $propertiesToSave)) {
-				unset($this->$key);
-			}
-		}
-
-		// reset volatile internal state before hydration so typed properties remain initialized.
-		$this->cache = [];
-		$this->errors = [];
-		$this->updatedProperties = [];
-		$this->dynamicProperties = [];
-
+		$this->clearRecord(true);
 		$this->loadFromDb($this->getSqlKeyValues());
 
 		// log the reload
@@ -2783,61 +2433,12 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Adds to object’s cache a variable.
 	 *
-	 * @param	string	Name of the cached variable.
-	 * @param	mixed	Variable value to cache.
+	 * @param	string	$name	Name of the cached variable.
+	 * @param	mixed	$value	Variable value to cache.
 	 */
 	final public function setCache(string $name, $value): void {
 
 		$this->cache[$name] = $value;
-
-	}
-
-	/**
-	 * This method will convert a value to a Datetime property starting from a string or DateTime obj.
-	 * It will also sets time zone for all created datetimes with daylight saving value.
-	 * Integer timestamps are only managed as UTC.
-	 *
-	 * @param	mixed	Property’s value.
-	 */
-	private function convertToDatetime(mixed $value): ?\DateTime  {
-
-		$dtz = Application::getTimeZone();
-
-		// timestamp is acquired in UTC only, any DTZ doesn't affect its value
-		if (Env::get('UTC_DATE') and (is_int($value) or (is_string($value) and ctype_digit($value)))) {
-
-			$castedValue = new \DateTime('@' . (int)$value);
-			$castedValue->setTimezone($dtz);
-
-		// data generic string datetime or date
-		} else if (is_string($value)) {
-
-			if (in_array($value, ['0000-00-00 00:00:00','0000-00-00',''])) {
-
-				$castedValue = null;
-
-			}  else {
-
-				// acquired as current user timezone
-				$castedValue = new \DateTime($value, $dtz);
-
-			}
-
-		// already DateTime object
-		} else if (is_a($value, '\DateTime')) {
-
-			// sets the user current tz and assigns
-			$value->setTimeZone($dtz);
-			$castedValue = $value;
-
-		// no recognized type/format
-		} else {
-
-			$castedValue = null;
-
-		}
-
-		return $castedValue;
 
 	}
 
@@ -2896,13 +2497,11 @@ abstract class ActiveRecord implements \JsonSerializable {
 	/**
 	 * Reset a cache variable by its name.
 	 *
-	 * @param	string	Name of the cached variable.
+	 * @param	string	$name	Name of the cached variable.
 	 */
 	final public function unsetCache(string $name): void {
 
-		if (is_array($this->cache) and isset($this->cache[$name])) {
-			unset ($this->cache[$name]);
-		}
+		unset($this->cache[$name]);
 
 	}
 
@@ -2923,7 +2522,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 * Store into db the current object properties with option to write only a subset of
 	 * declared properties. Return true if success.
 	 *
-	 * @param	mixed	Optional array of subject properties or single property to update.
+	 * @param	mixed	$properties	Optional array of subject properties or single property to update.
 	 */
 	final public function update(mixed $properties = null): bool {
 
@@ -2944,20 +2543,18 @@ abstract class ActiveRecord implements \JsonSerializable {
 		$class	= get_called_class();
 		$binds	= static::getBinds();
 
-		// populate updatedAt if it exists
-		if (property_exists($class, 'updatedAt')) {
+		// Omitted audit columns must keep their persisted values in memory too.
+		$properties = (array)$properties;
+		if (!$properties) {
+			$properties = array_keys($binds);
+		}
+
+		if (in_array('updatedAt', $properties, true) and property_exists($this, 'updatedAt')) {
 			$this->updatedAt = new \DateTime('now', Application::getTimeZone());
 		}
 
-		// populate updatedBy if it exists
-		if (isset($app->currentUser->id) and property_exists($class, 'updatedBy')) {
+		if (isset($app->currentUser->id) and in_array('updatedBy', $properties, true) and property_exists($this, 'updatedBy')) {
 			$this->updatedBy = $app->currentUser->id;
-		}
-
-		// if the property list is empty, it will include everything
-		$properties	= (array)$properties;
-		if (!count($properties)) {
-			$properties = array_keys($class::getBinds());
 		}
 
 		$logParam = $this->getKeysForEventlog();
@@ -2978,7 +2575,7 @@ abstract class ActiveRecord implements \JsonSerializable {
 
 		}
 
-		$this->db->updateObject($class::TABLE_NAME, $dbObj, $dbKey, static::getEncryptableFields());
+		$this->db->updateObject($class::TABLE_NAME, $dbObj, $dbKey, self::getEncryptableFields());
 
 		// reset updated-properties tracker
 		$this->updatedProperties = [];

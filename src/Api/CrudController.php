@@ -82,7 +82,7 @@ abstract class CrudController extends ApiController {
 
 		// create the object
 		$object = new $class();
-		$binds = $class::getBinds();
+		$binds = $class::getColumnBindings();
 
 		foreach ($data as $property => $value) {
 
@@ -121,6 +121,23 @@ abstract class CrudController extends ApiController {
 
 	}
 
+	/** Only explicit public static methods can provide model configuration. */
+	private static function readConfig(string $class, string $method): ?CrudResourceConfig {
+
+		if (!method_exists($class, $method)) {
+			return null;
+		}
+
+		// Avoid dispatching an unrelated instance method or a magic static fallback.
+		$config = new \ReflectionMethod($class, $method);
+		if (!$config->isPublic() or !$config->isStatic() or $config->isAbstract() or $config->getNumberOfRequiredParameters()) {
+			return null;
+		}
+
+		return CrudResourceConfig::from($class::$method());
+
+	}
+
 	/**
 	 * Resolve explicit config overrides or model-level ApiExposable config into a typed value object.
 	 *
@@ -133,15 +150,9 @@ abstract class CrudController extends ApiController {
 			return CrudResourceConfig::from($config);
 		}
 
-		if (method_exists($modelClass, 'getCrudResourceConfig')) {
-			return CrudResourceConfig::from($modelClass::getCrudResourceConfig());
-		}
-
-		if (method_exists($modelClass, 'getApiConfig')) {
-			return CrudResourceConfig::from($modelClass::getApiConfig());
-		}
-
-		return CrudResourceConfig::from(null);
+		return self::readConfig($modelClass, 'getCrudResourceConfig')
+			?? self::readConfig($modelClass, 'getApiConfig')
+			?? CrudResourceConfig::from(null);
 
 	}
 
@@ -547,9 +558,11 @@ abstract class CrudController extends ApiController {
 			return (new $resourceClass($record))->toArray();
 		}
 
-		if (method_exists($record::class, 'getCrudResourceConfig')) {
-
-			$relatedConfig = CrudResourceConfig::from($record::getCrudResourceConfig());
+		foreach (['getCrudResourceConfig', 'getApiConfig'] as $method) {
+			$relatedConfig = self::readConfig($record::class, $method);
+			if (!$relatedConfig) {
+				continue;
+			}
 
 			if ($relatedConfig->readModel()) {
 				return RecordMapper::map($record, $relatedConfig->readModel())->toArray();
@@ -559,22 +572,6 @@ abstract class CrudController extends ApiController {
 				$resourceClass = $relatedConfig->resource();
 				return (new $resourceClass($record))->toArray();
 			}
-
-		}
-
-		if (method_exists($record::class, 'getApiConfig')) {
-
-			$relatedConfig = CrudResourceConfig::from($record::getApiConfig());
-
-			if ($relatedConfig->readModel()) {
-				return RecordMapper::map($record, $relatedConfig->readModel())->toArray();
-			}
-
-			if ($relatedConfig->resource() and class_exists($relatedConfig->resource())) {
-				$resourceClass = $relatedConfig->resource();
-				return (new $resourceClass($record))->toArray();
-			}
-
 		}
 
 		throw new \LogicException('Include "' . $include . '" requires an explicit readModel or resource mapping');
@@ -622,7 +619,7 @@ abstract class CrudController extends ApiController {
 		}
 
 		// update properties
-		$binds = $class::getBinds();
+		$binds = $class::getColumnBindings();
 
 		foreach ($data as $property => $value) {
 

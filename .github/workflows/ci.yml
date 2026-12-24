@@ -43,6 +43,22 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
 
+      - name: Check for new PHPStan findings
+        run: composer analyse
+
+      - name: Measure Pair performance
+        run: composer benchmark -- --json > "$RUNNER_TEMP/pair-benchmark.json"
+        env:
+          XDEBUG_MODE: 'off'
+
+      - name: Save benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pair-benchmark-php-${{ matrix.php-version }}
+          path: ${{ runner.temp }}/pair-benchmark.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Run JavaScript tests
         run: node --test tests/js/*.test.cjs
 

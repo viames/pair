@@ -60,11 +60,11 @@ class FakeCrudRecord extends ActiveRecord {
 	private static array $findResults = [];
 
 	/**
-	 * Return a stable property-to-column map when tests need a bind list.
+	 * Keep the protected visibility used by standard ActiveRecord models.
 	 *
 	 * @return	array<string, string>
 	 */
-	public static function getBinds(): array {
+	protected static function getBinds(): array {
 
 		return [
 			'id' => 'id',
