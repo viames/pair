@@ -10,9 +10,9 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 
-### Pair 4.5.0: ORM, adapter contracts and framework quality
+### Pair 4.5.1: ORM, adapter contracts and framework quality
 
-Pair 4.5.0 keeps the PHP and MySQL requirements of 4.4.11 and introduces no
+Pair 4.5.1 keeps the PHP and MySQL requirements of 4.4.11 and introduces no
 schema migrations. Existing controllers, records and form subclasses keep
 their public and protected contracts. Runtime extensions can register lazy
 adapter factories and implement the interfaces in `Pair\Contracts`.
@@ -37,16 +37,16 @@ Update Pair in a separate application checkout, then verify the affected queries
 forms, APIs and optional services before deploy.
 
 ```sh
-composer require "viames/pair:^4.5.0"
+composer require "viames/pair:^4.5.1"
 ```
 
 Keep the previous `composer.json`, `composer.lock` and deployable application
 build. To roll back, promote that build or restore both Composer files and run
 `composer install` in a separate release directory before activation.
 
-See the [release notes](https://github.com/viames/pair/releases/tag/4.5.0),
+See the [release notes](https://github.com/viames/pair/releases/tag/4.5.1),
 [adapter reference](https://github.com/viames/pair/wiki/AdapterRegistry) and
-[quality guide](https://github.com/viames/pair/blob/4.5.0/docs/QUALITY.md).
+[quality guide](https://github.com/viames/pair/blob/4.5.1/docs/QUALITY.md).
 
 ### Pair 4.4.11: Text wrapping in shared CSS
 

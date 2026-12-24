@@ -42,16 +42,16 @@ AI-assisted workflows.
 | Pair 4 `main` | Unreleased | Framework development and upcoming changes |
 | Pair 3 | Maintenance | Existing applications awaiting migration |
 
-The current stable release is [Pair 4.5.0](https://github.com/viames/pair/releases/tag/4.5.0).
+The current stable release is [Pair 4.5.1](https://github.com/viames/pair/releases/tag/4.5.1).
 
 Pair 4 is used in production across the maintainer's applications. The
 [release history](https://github.com/viames/pair/releases) lists published versions;
 see the [upgrade guide](https://github.com/viames/pair/blob/main/UPGRADE_V4.md)
 for migration from earlier lines.
 
-Pair 4.5.0 adds service contracts and lazy adapters, expands ORM regression
+Pair 4.5.1 adds service contracts and lazy adapters, expands ORM regression
 coverage, and adds PHPStan and repeatable benchmarks to framework CI.
-Review the [4.5.0 upgrade notes](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-450-orm-adapter-contracts-and-framework-quality)
+Review the [4.5.1 upgrade notes](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-451-orm-adapter-contracts-and-framework-quality)
 before updating an existing application.
 
 ## Quick start
@@ -83,7 +83,7 @@ application's own `composer.lock`; commit that lock with your application.
 For an existing application, install the framework directly:
 
 ```sh
-composer require "viames/pair:^4.5.0"
+composer require "viames/pair:^4.5.1"
 ```
 
 Then follow the [bootstrap guide](https://github.com/viames/pair/wiki/index)
