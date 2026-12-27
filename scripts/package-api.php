@@ -16,8 +16,8 @@ function compactSource(string $source, string $name): string {
 	$previous = null;
 	foreach ($tokens as $token) {
 		if ($previous && $previous->pos + strlen($previous->text) < $token->pos) {
-			// Keep block boundaries and wrap longer statement runs. Verify every token below.
-			if ($previous->is('}') or ($previous->is(';') and strlen($output) - $lineStart >= 180)) {
+			// Wrap at statement or block boundaries. Verify every executable token below.
+			if ($previous->is(['}', ';']) and strlen($output) - $lineStart >= 240) {
 				$output .= "\n";
 				$lineStart = strlen($output);
 			} else if ((preg_match('/[\w\x80-\xff]$/D', $previous->text) && preg_match('/^[\w\x80-\xff\\\\]/', $token->text))
@@ -75,6 +75,7 @@ $omit = [
 $excluded = array_map(static fn(string $name): string => 'src/Services/' . $name . '.php', $omit);
 // These standalone view helpers have no callers in the shared runtime.
 foreach (['Helpers/ChartJs', 'Helpers/ChartJsDataset', 'Helpers/GoogleMaps', 'Helpers/OpenStreetMap',
+	'Helpers/PwaConfig', 'Helpers/PwaManifest',
 	'Html/BootstrapMenu', 'Html/Breadcrumb', 'Html/Menu', 'Html/MenuEntry'] as $view) {
 	$excluded[] = 'src/' . $view . '.php';
 }

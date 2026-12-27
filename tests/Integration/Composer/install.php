@@ -119,11 +119,16 @@ try {
 		$package = $project . '/' . $vendorDirectory . '/viames/' . $edition;
 		// Keep standalone view helpers in the full edition and shared controls in both.
 		foreach (['Helpers/ChartJs', 'Helpers/ChartJsDataset', 'Helpers/GoogleMaps', 'Helpers/OpenStreetMap',
+			'Helpers/PwaConfig', 'Helpers/PwaManifest',
 			'Html/BootstrapMenu', 'Html/Breadcrumb', 'Html/Menu', 'Html/MenuEntry'] as $view) {
 			installationCheck(is_file($package . '/src/' . $view . '.php') === ('pair' === $edition), 'Wrong edition for ' . $view);
 		}
 		installationCheck(is_file($package . '/src/Html/Form.php') && is_file($package . '/src/Api/ApiController.php'),
 			'Missing shared runtime.');
+		foreach (['Push/PushDispatcher', 'Push/WebPushSender', 'Services/TelegramBotClient',
+			'Services/WhatsAppCloudClient', 'Services/Report'] as $shared) {
+			installationCheck(is_file($package . '/src/' . $shared . '.php'), 'Missing shared class ' . $shared);
+		}
 		installationCheck(!is_dir($package . '/vendor'), 'The package must not ship its own vendor tree.');
 		installationCheck(!is_dir($package . '/tests'), 'Composer dist must exclude framework tests.');
 		foreach (['.git', 'phpstan.neon.dist', 'tools/phpstan', '.phpstan.cache'] as $entry) {

@@ -44,6 +44,8 @@ Resend, social sign-in, Stripe and Supabase. It retains shared HTML helpers used
 by the runtime. Use the full edition for the standalone view helpers
 `ChartJs`, `ChartJsDataset`, `GoogleMaps`, `OpenStreetMap`, `BootstrapMenu`,
 `Breadcrumb`, `Menu` and `MenuEntry`, web pages or omitted integrations.
+Applications using `PwaConfig` or `PwaManifest` also need the full edition.
+Both editions include the server-side push classes.
 These preview artifacts are local and have no public update channel.
 
 ## Before leaving Pair 4
