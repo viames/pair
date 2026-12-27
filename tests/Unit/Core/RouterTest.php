@@ -12,6 +12,18 @@ use Pair\Tests\Support\TestCase;
  */
 class RouterTest extends TestCase {
 
+	/** Match literal path segments without partial names, URL decoding or route syntax. */
+	public function testPrefix(): void {
+		$this->assertTrue(Router::matchesPrefix('reports', 'reports'));
+		$this->assertTrue(Router::matchesPrefix('/reports/2026/may', '/reports'));
+		$this->assertTrue(Router::matchesPrefix('news.v2/', 'news.v2'));
+		$this->assertFalse(Router::matchesPrefix('/reports-old', '/reports'));
+		$this->assertFalse(Router::matchesPrefix('/reports%2Fmay', '/reports'));
+		$this->assertFalse(Router::matchesPrefix('News/May', 'news'));
+		$this->assertFalse(Router::matchesPrefix('/reports', ''));
+		$this->assertFalse(Router::matchesPrefix('newsXv2/1', 'news.v2'));
+	}
+
 	/**
 	 * Ensure the static parameter helpers are safe before the singleton is initialized.
 	 */

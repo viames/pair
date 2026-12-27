@@ -44,7 +44,7 @@ final class PageAssets {
 	/** Render configuration, external files, inline code and optional notifications in order. */
 	public static function scripts(array $toastConfig, array $files, array $content, ?string $notifications): string {
 
-		$pageScripts = '<script>window.PairToastConfig = ' . json_encode($toastConfig, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . ';</script>' . "\n";
+		$pageScripts = '<script>window.PairToastConfig = ' . Escape::json($toastConfig) . ';</script>' . "\n";
 
 		// collect script files
 		foreach ($files as $file) {
@@ -54,7 +54,7 @@ final class PageAssets {
 
 			// render each attribute based on its variable type (string or boolean)
 			foreach ($file as $tag => $value) {
-				$attribsRender .= ' ' . (is_bool($value) ? $tag : $tag . '="' . htmlspecialchars((string)$value) . '"');
+				$attribsRender .= ' ' . (is_bool($value) ? $tag : $tag . '="' . Escape::html($value) . '"');
 			}
 
 			// add each script

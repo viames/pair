@@ -3,6 +3,7 @@
 namespace Pair\Helpers;
 
 use Pair\Core\Router;
+use Pair\Html\Escape;
 
 /**
  * Lightweight Markdown converter optimized for speed. Handles a small Markdown
@@ -19,7 +20,7 @@ class Markdown {
 	private static function inline(string $text): string {
 
 		// escape HTML special characters to prevent injection, while allowing valid tags
-		$text = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$text = Escape::html($text);
 
 		$codeSpans = [];
 		// protect inline code from further formatting
@@ -331,7 +332,7 @@ class Markdown {
 			if (preg_match('/^```/', $line)) {
 				// toggle fenced code blocks
 				if ($inCodeBlock) {
-					$html[] = '<pre><code>' . htmlspecialchars(implode("\n", $codeLines), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</code></pre>';
+					$html[] = '<pre><code>' . Escape::html(implode("\n", $codeLines)) . '</code></pre>';
 					$codeLines = [];
 					$inCodeBlock = false;
 				} else {
@@ -434,7 +435,7 @@ class Markdown {
 
 		if ($inCodeBlock) {
 			// close unbalanced code fences
-			$html[] = '<pre><code>' . htmlspecialchars(implode("\n", $codeLines), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</code></pre>';
+			$html[] = '<pre><code>' . Escape::html(implode("\n", $codeLines)) . '</code></pre>';
 		}
 
 		self::flushParagraph($paragraph, $html);

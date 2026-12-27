@@ -45,10 +45,10 @@ Paths are relative to the framework repository, not a consuming application's
 | `src/Http` | Immutable input, uploads, response contracts, JSON/text responses and HTTP caching; `Input.php`, `ResponseInterface.php`. |
 | `src/Data` | Explicit read contracts and mapping; `ReadModel.php`, `RecordMapper.php`, `Payload.php`. |
 | `src/Api` | API controllers, request validation, CRUD, middleware, throttling, OpenAPI; `ApiController.php`, `Request.php`, `RequestData.php`. |
-| `src/Orm` | Persistence, queries, collections and database access; `ActiveRecord.php`, `Query.php`, `Collection.php`, `Database.php`. |
+| `src/Orm` | Persistence, queries and collections in `ActiveRecord.php`, `Query.php`, `Collection.php` and `Database.php`. `MigrationFile.php` reads MySQL scripts without executing them. |
 | `src/Models` | Built-in framework records, including users, sessions, ACL and API tokens. |
-| `src/Html` | Forms, controls, menus, UI rendering and templates; `Form.php`, `FormControl.php`. |
-| `src/Helpers`, `src/Traits` | Shared utilities and small reusable behaviors. |
+| `src/Html` | Forms, controls, menus and templates in `Form.php`, `FormControl.php` and related classes. Use `Escape.php` for text, quoted attributes and embedded JSON. |
+| `src/Helpers`, `src/Traits` | Shared utilities and small reusable behaviors, including `Uuid::v4()` and `Base64Url`. |
 | `src/Cache`, `src/Search` | Cache stores and search indexing contracts. |
 | `src/Services`, `src/Push` | External integrations, notification delivery and subscriptions. |
 | `src/Packages` | Installable ZIP/manifest packages, separate from runtime extensions. |

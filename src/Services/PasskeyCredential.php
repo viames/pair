@@ -4,6 +4,7 @@ namespace Pair\Services;
 
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
+use Pair\Helpers\Base64Url;
 
 /**
  * Normalizes native WebAuthn registration credentials for Pair.
@@ -53,8 +54,8 @@ class PasskeyCredential {
 			throw new PairException('Passkey credential ID does not match attestation', ErrorCodes::VALIDATION_FAILED);
 		}
 
-		$response['authenticatorData'] = self::encodeBase64Url($authenticatorData);
-		$response['publicKey'] = self::encodeBase64Url($attestedCredential['publicKey']);
+		$response['authenticatorData'] = Base64Url::encode($authenticatorData);
+		$response['publicKey'] = Base64Url::encode($attestedCredential['publicKey']);
 		$credential['response'] = $response;
 
 		return $credential;
@@ -218,15 +219,6 @@ class PasskeyCredential {
 		}
 
 		return chr(0x80 | strlen($encoded)) . $encoded;
-
-	}
-
-	/**
-	 * Encode bytes as unpadded WebAuthn base64url.
-	 */
-	private static function encodeBase64Url(string $value): string {
-
-		return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
 
 	}
 

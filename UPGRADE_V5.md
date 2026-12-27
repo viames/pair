@@ -47,6 +47,14 @@ by the runtime. Use the full edition for the standalone view helpers
 Both editions include the server-side push classes and OpenTelemetry exporter.
 These preview artifacts are local and have no public update channel.
 
+## Shared helpers
+
+Both editions include `Uuid`, `Base64Url`, `Escape`, `Router::matchesPrefix()`
+and `MigrationFile`. See the [examples](https://github.com/viames/pair/wiki/Pair-5-preview#shared-helpers).
+Toast configuration now uses `Escape::json()`. Invalid data such as malformed UTF-8
+throws `JsonException` during rendering. Pass valid UTF-8 to the template.
+Compare statement order and saved migration indexes before switching parsers.
+
 ## Before leaving Pair 4
 
 1. Replace `Pair\Core\Controller` and `Pair\Core\View` with `Pair\Web\Controller`,

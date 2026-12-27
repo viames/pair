@@ -5,6 +5,7 @@ namespace Pair\Services;
 use Pair\Core\Env;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
+use Pair\Helpers\Base64Url;
 use Pair\Helpers\Translator;
 use Pair\Models\Audit;
 use Pair\Models\Session;
@@ -152,7 +153,7 @@ class PasskeyAuth {
 				'name'	=> $this->rpName
 			],
 			'user' => [
-				'id'			=> self::encodeBase64Url((string)$user->id),
+				'id'			=> Base64Url::encode((string)$user->id),
 				'name'			=> $userName,
 				'displayName'	=> $userDisplayName ?? $user->fullName()
 			],
@@ -363,15 +364,6 @@ class PasskeyAuth {
 
 			session_start();
 		}
-
-	}
-
-	/**
-	 * Encodes bytes as base64url (without padding).
-	 */
-	private static function encodeBase64Url(string $value): string {
-
-		return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
 
 	}
 
@@ -706,7 +698,7 @@ class PasskeyAuth {
 
 		$this->ensureSessionStarted();
 
-		$challenge = self::encodeBase64Url(random_bytes(32));
+		$challenge = Base64Url::encode(random_bytes(32));
 		$store = (array)Session::get(self::SESSION_KEY);
 
 		$state = new \stdClass();

@@ -7,6 +7,7 @@ namespace Pair\Services;
 use Pair\Core\Env;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
+use Pair\Helpers\Base64Url;
 use Pair\Models\Session;
 
 /**
@@ -409,7 +410,7 @@ class SocialAuth {
 
 		$this->ensureSessionStarted();
 
-		$stateValue = $this->encodeBase64Url(random_bytes(32));
+		$stateValue = Base64Url::encode(random_bytes(32));
 		$store = (array)Session::get(self::SESSION_KEY);
 
 		$state = new \stdClass();
@@ -666,7 +667,7 @@ class SocialAuth {
 			throw new PairException('Unable to sign Sign in with Apple client secret.', ErrorCodes::SOCIAL_AUTH_ERROR);
 		}
 
-		return $unsignedToken . '.' . $this->encodeBase64Url($this->derSignatureToJose($derSignature));
+		return $unsignedToken . '.' . Base64Url::encode($this->derSignatureToJose($derSignature));
 
 	}
 
@@ -708,7 +709,7 @@ class SocialAuth {
 			throw new PairException('Unable to encode social authentication JWT.', ErrorCodes::SOCIAL_AUTH_ERROR);
 		}
 
-		return $this->encodeBase64Url($json);
+		return Base64Url::encode($json);
 
 	}
 
@@ -888,15 +889,6 @@ class SocialAuth {
 
 			session_start();
 		}
-
-	}
-
-	/**
-	 * Encode bytes as base64url without padding.
-	 */
-	private function encodeBase64Url(string $value): string {
-
-		return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
 
 	}
 

@@ -132,6 +132,7 @@ try {
 			installationCheck(!file_exists($package . '/src/' . $removed . '.php'), 'Unexpected Pair 4 class ' . $removed);
 		}
 		foreach (['Push/PushDispatcher', 'Push/WebPushSender', 'Services/TelegramBotClient', 'Services/OpenTelemetryHttpExporter',
+			'Helpers/Base64Url', 'Helpers/Uuid', 'Html/Escape', 'Orm/MigrationFile',
 			'Exceptions/ApiException', 'Html/UiRenderers/NativeUiRenderer', 'Html/UiRenderers/BootstrapUiRenderer',
 			'Services/WhatsAppCloudClient', 'Services/Report', 'Models/ErrorLog', 'Models/LogEvent'] as $shared) {
 			installationCheck(is_file($package . '/src/' . $shared . '.php'), 'Missing shared class ' . $shared);

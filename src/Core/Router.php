@@ -3,6 +3,7 @@
 namespace Pair\Core;
 
 use Pair\Exceptions\ErrorCodes;
+use Pair\Helpers\Base64Url;
 
 /**
  * Router class that parses the URL and determines the module, action and parameters for the request.
@@ -866,6 +867,13 @@ class Router {
 
 	}
 
+	/** Match an exact path or a descendant of a nonempty prefix at a slash boundary. */
+	public static function matchesPrefix(string $path, string $prefix): bool {
+
+		return ($path === $prefix or ('' !== $prefix and str_starts_with($path, $prefix . '/')));
+
+	}
+
 	/**
 	 * Consume one route mode prefix from the current URL and update the related flag.
 	 */
@@ -873,7 +881,7 @@ class Router {
 
 		$match = '/' . $prefix;
 
-		if ($this->url !== $match and !str_starts_with((string)$this->url, $match . '/')) {
+		if (!self::matchesPrefix((string)$this->url, $match)) {
 			return false;
 		}
 
@@ -1041,7 +1049,7 @@ class Router {
 	public function setParam(mixed $paramIdx, string|array $value, bool $encode = false): void {
 
 		if ($encode and is_string($value)) {
-			$value = rtrim(strtr(base64_encode(gzdeflate(json_encode($value), 9)), '+/', '-_'), '=');
+			$value = Base64Url::encode(gzdeflate(json_encode($value), 9));
 		}
 
 		$this->vars[$paramIdx] = $value;
@@ -1057,7 +1065,7 @@ class Router {
 
 			$match = '/' . $prefix;
 
-			if ($url === $match or str_starts_with($url, $match . '/')) {
+			if (self::matchesPrefix($url, $match)) {
 				$url = substr($url, strlen($match));
 				$url = '' === $url ? '/' : $url;
 				return $this->stripRouteModePrefixes($url);

@@ -6,6 +6,7 @@ use Pair\Core\Application;
 use Pair\Core\AuthAttemptLimiter;
 use Pair\Core\Env;
 use Pair\Core\Router;
+use Pair\Helpers\Base64Url;
 use Pair\Helpers\Translator;
 use Pair\Helpers\Utilities;
 use Pair\Orm\ActiveRecord;
@@ -1195,7 +1196,7 @@ class User extends ActiveRecord {
 		}
 
 		// use base64url to avoid reserved cookie chars
-		$encoded = rtrim(strtr(base64_encode($payload), '+/', '-_'), '=');
+		$encoded = Base64Url::encode($payload);
 
 		return 'v2.' . $encoded;
 
