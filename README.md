@@ -1,4 +1,4 @@
-![Pair — PHP framework. Codex companion.](https://raw.githubusercontent.com/viames/pair/main/.github/assets/cover-blue.jpg)
+![Pair, an open-source PHP framework](https://raw.githubusercontent.com/viames/pair/main/.github/assets/cover-framework.jpg)
 
 # Pair
 
@@ -8,7 +8,7 @@
 [Packagist](https://packagist.org/packages/viames/pair) ·
 [Documentation](https://github.com/viames/pair/wiki) ·
 [Starter project](https://github.com/viames/pair_boilerplate) ·
-[Coding agent plugins](https://github.com/viames/pair-plugin) ·
+[Pair plugin for coding agents](#pair-for-coding-agents) ·
 [Releases](https://github.com/viames/pair/releases) ·
 [Security](https://github.com/viames/pair/blob/main/SECURITY.md)
 
@@ -18,9 +18,10 @@
 [![License](https://poser.pugx.org/viames/pair/license)](https://packagist.org/packages/viames/pair)
 [![PHP requirement](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fviames%2Fpair%2Fmain%2Fcomposer.json&query=%24.require.php&label=PHP&color=777BB4)](https://github.com/viames/pair/blob/main/composer.json)
 
-> **Developing with Codex or another coding agent?** Install the [Pair companion plugin](https://github.com/viames/pair-plugin)
-> for six version-aware skills covering modules, APIs, forms, migrations and CRUD.
-> [Codex example](#pair-plugin-for-codex) · [Installation by agent](https://github.com/viames/pair-plugin#install)
+> The optional [Pair plugin](https://github.com/viames/pair-plugin) provides the
+> same six version-aware skills for Claude Code, Codex and other coding agents.
+> [Claude Code](#pair-plugin-for-claude-code) · [Codex](#pair-plugin-for-codex) ·
+> [Other agents](https://github.com/viames/pair-plugin#install)
 
 Pair is designed for small and medium PHP/MySQL applications where clear
 architecture, low operational overhead and long-term maintainability matter
@@ -98,10 +99,19 @@ skills identify the installed Pair version and guide module development, API
 validation and access checks, forms, migration reviews and generated CRUD reviews.
 On-demand references cover authentication, ORM, integrations and upgrades.
 
-The [installation guide](https://github.com/viames/pair-plugin#install) covers
-Claude Code, GitHub Copilot CLI, Gemini CLI, Grok Build, Cursor and Google
-Antigravity. OpenCode and compatible JetBrains agents can load the same skills
-from the project's `.agents/skills/` directory.
+See the [installation guide](https://github.com/viames/pair-plugin#install) for
+GitHub Copilot CLI, Gemini CLI, Grok Build, Cursor and Google Antigravity.
+OpenCode and compatible JetBrains agents can load the same skills from the
+project's `.agents/skills/` directory.
+
+### Pair plugin for Claude Code
+
+```sh
+claude plugin marketplace add viames/pair-plugin
+claude plugin install pair@viames-pair
+```
+
+Start a new Claude Code session in your Pair project and invoke `/pair:pair`.
 
 ### Pair plugin for Codex
 
@@ -112,10 +122,11 @@ codex plugin marketplace add viames/pair-plugin
 codex plugin add pair@viames-pair
 ```
 
-Start a **new chat in your Pair project**, invoke `@Pair` and describe the task.
-For example:
+Start a new Codex chat in your Pair project and invoke `@Pair`.
 
-> @Pair Review the orders API's validation and access checks using the installed
+### Example request
+
+> Review the orders API's validation and access checks using the installed
 > Pair version, and run the relevant tests.
 
 The plugin supplies instructions and references. It uses the agent's existing tools

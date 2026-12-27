@@ -1,6 +1,6 @@
 {
 	"name": "viames/pair",
-	"description": "Lightweight PHP framework for maintainable business applications, with explicit architecture and a companion Codex plugin.",
+	"description": "Lightweight PHP framework for maintainable business applications, with explicit architecture and companion skills for coding agents.",
 	"type": "library",
 	"license": "MIT",
 	"keywords": [
