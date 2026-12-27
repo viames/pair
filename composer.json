@@ -102,6 +102,7 @@
 	"archive": {
 		"exclude": [
 			"/.DS_Store",
+			"/.git",
 			"/.cursorrules",
 			"/.cursor",
 			"/.env.example",

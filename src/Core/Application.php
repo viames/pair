@@ -1044,7 +1044,7 @@ class Application {
 		// API controllers must skip legacy view bootstrapping from the moment they are instantiated.
 		$this->headless(true);
 
-		// Preserve the credential snapshot captured before the controller boot hook.
+		// Share the dispatch request during the controller boot hook.
 		$this->apiRequest = $request;
 		try {
 			$apiCtl = new $ctlName();
