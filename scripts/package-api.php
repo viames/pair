@@ -2,6 +2,44 @@
 
 declare(strict_types=1);
 
+/** Return the PHP tokens that affect execution, preserving strings, attributes and inline HTML. */
+function apiTokens(string $source): array {
+	return array_values(array_filter(PhpToken::tokenize($source, TOKEN_PARSE),
+		static fn(PhpToken $token): bool => !$token->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT])));
+}
+
+/** Compact the API distribution only and fail closed if any executable token changes. */
+function compactSource(string $source, string $name): string {
+	$tokens = apiTokens($source);
+	$output = '';
+	$previous = null;
+	foreach ($tokens as $token) {
+		if ($previous && $previous->pos + strlen($previous->text) < $token->pos) {
+			// Keep statement boundaries readable and separate identifiers and adjacent operators.
+			if ($previous->is([';', '}'])) {
+				$output .= "\n";
+			} else if ((preg_match('/[\w\x80-\xff]$/D', $previous->text) && preg_match('/^[\w\x80-\xff\\\\]/', $token->text))
+				or (str_contains('+-*/.=&|<>?!:%^', substr($previous->text, -1)) && str_contains('+-*/.=&|<>?!:%^', $token->text[0]))) {
+				$output .= ' ';
+			}
+		}
+		$output .= $token->text;
+		$previous = $token;
+	}
+
+	$packed = apiTokens($output);
+	if (count($packed) !== count($tokens)) {
+		throw new RuntimeException('Token count changed in ' . $name);
+	}
+	foreach ($tokens as $i => $token) {
+		if ($token->id !== $packed[$i]->id or $token->text !== $packed[$i]->text
+			or ($token->is(T_LINE) and $token->line !== $packed[$i]->line)) {
+			throw new RuntimeException('PHP semantics changed in ' . $name . ' at line ' . $token->line);
+		}
+	}
+	return $output;
+}
+
 /** Build the API edition from the same Composer dist as the full framework. */
 if (PHP_SAPI !== 'cli' or 4 !== $argc or !preg_match('/^5\.\d+\.\d+(?:-(?:dev|alpha\d+|beta\d+|RC\d+))?$/D', $argv[3])) {
 	fwrite(STDERR, "Usage: php scripts/package-api.php FULL.zip API.zip 5.0.0-dev\n");
@@ -55,6 +93,26 @@ for ($i = 0; $i < $full->numFiles; $i++) {
 		continue;
 	}
 	$content = $full->getFromIndex($i);
+	if ('README.md' === $name) {
+		// The full README describes browser assets and the stable web starter.
+		$content = <<<'MARKDOWN'
+# Pair 5 API preview
+
+Build fast PHP APIs with coding agents. This package includes the Pair CLI,
+middleware, authentication, ORM, migrations and translations. Run
+`vendor/bin/pair make:api catalogapi` to scaffold a controller.
+
+See [installation and migration](UPGRADE_V5.md) for requirements, optional
+clients, PSR-3 support and differences from the full edition. PHP sources
+in this distribution are compacted. Consult the matching framework checkout
+for comments, original line numbers and static analysis annotations.
+
+[Documentation](https://github.com/viames/pair/wiki) · [Security](SECURITY.md)
+MARKDOWN;
+	}
+	if (false !== $content and str_starts_with($name, 'src/') and str_ends_with($name, '.php')) {
+		$content = compactSource($content, $name);
+	}
 	if (false === $content or !$api->addFromString($name, $content)) {
 		throw new RuntimeException('Cannot copy ' . $name);
 	}

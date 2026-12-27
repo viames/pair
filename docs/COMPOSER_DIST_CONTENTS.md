@@ -24,6 +24,21 @@ The full package is the source of the API archive. The API edition retains
 the CLI, shared PHP runtime, translations and migrations. See the exact
 service exclusions in `scripts/package-api.php`. This build tool stays in Git.
 
+The API artifact has its own short README. The build compacts PHP under
+`src/` only in that artifact. It removes comments, including PHPDoc, and
+shortens whitespace. It reparses each file and compares token IDs and text,
+including literal strings and attributes, before adding it. A changed
+executable token or a shifted `__LINE__` causes a build failure. Use the
+matching source checkout for static analysis and comments. Stack trace line
+numbers refer to the installed compact files. Code reading PHPDoc through
+reflection needs the full edition.
+
+`composer test:install` installs the API edition in a clean consumer with
+optimized autoloading and checks that all regular files under `vendor/`,
+including Composer metadata and the CLI proxy, total less than 1,048,576 bytes.
+This measures logical file lengths. Allocated filesystem blocks, developer
+tools, PHP extensions and application dependencies are outside that budget.
+
 ## Keep Only In Git
 
 Repository-only material should stay in Git but not be copied into `vendor/viames/pair`:

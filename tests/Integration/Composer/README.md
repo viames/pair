@@ -11,7 +11,10 @@ development tools. It creates actual `composer archive` ZIP files, installs them
 into disposable consuming projects and runs the generated Composer proxy plus
 the direct package executable. It verifies normal/custom vendor directories,
 a separate bin directory, all three generators, PHP syntax and dist exclusions.
-It does not load an application's `.env`.
+An additional API consumer uses the standard `vendor/` and `vendor/bin/` directories,
+optimized autoloading and a strict size budget below 1 MiB. The size check
+runs before any code generation. See [the distribution guide](../../../docs/COMPOSER_DIST_CONTENTS.md#api-edition).
+The installation check leaves application environment files untouched.
 
 The test installs both the full and API packages without `psr/log` and checks the lock and logger. The optional PSR-3 package is available in the offline repository. Packagist is disabled and Composer uses a private home/cache, so
 package resolution is offline and does not use the maintainer's credentials.

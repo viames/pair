@@ -90,16 +90,32 @@ try {
 		}
 	}
 
-	foreach (['vendor' => 'pair', 'dependencies' => 'pair', 'api' => 'pair-api'] as $vendorDirectory => $edition) {
-		$project = $workspace . '/project-' . $vendorDirectory;
+	foreach (['vendor' => 'pair', 'dependencies' => 'pair', 'api' => 'pair-api', 'optimized' => 'pair-api'] as $fixture => $edition) {
+		$project = $workspace . '/project-' . $fixture;
+		$optimized = 'optimized' === $fixture;
+		$vendorDirectory = $optimized ? 'vendor' : $fixture;
+		$binDirectory = $optimized ? 'vendor/bin' : 'tools';
 		mkdir($project);
 		file_put_contents($project . '/composer.json', json_encode([
 			'name' => 'pair-test/consumer',
 			'require' => ['viames/' . $edition => '5.0.0'],
 			'repositories' => $repositories,
-			'config' => ['vendor-dir' => $vendorDirectory, 'bin-dir' => 'tools', 'allow-plugins' => false],
+			'config' => $optimized
+				? ['allow-plugins' => false, 'optimize-autoloader' => true]
+				: ['vendor-dir' => $vendorDirectory, 'bin-dir' => 'tools', 'allow-plugins' => false],
 		], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 		installationRun([$composer, '--no-plugins', 'install', '--no-progress', '--no-dev'], $project, $environment);
+		if ($optimized) {
+			// Count the entire standard production install, including Composer's maps and binary proxy.
+			$bytes = 0;
+			foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($project . '/vendor')) as $file) {
+				if ($file->isFile() and !$file->isLink()) {
+					$bytes += $file->getSize();
+				}
+			}
+			installationCheck($bytes < 1024 * 1024, 'API vendor tree must stay below 1 MiB, got ' . $bytes . ' bytes.');
+			echo 'API vendor bytes with optimized autoload ' . $bytes . PHP_EOL;
+		}
 		$package = $project . '/' . $vendorDirectory . '/viames/' . $edition;
 		installationCheck(!is_dir($package . '/vendor'), 'The package must not ship its own vendor tree.');
 		installationCheck(!is_dir($package . '/tests'), 'Composer dist must exclude framework tests.');
@@ -123,9 +139,9 @@ PHP, $vendorDirectory], $project, $environment);
 		if ('pair-api' === $edition) {
 			installationCheck(!is_dir($package . '/assets') && !is_dir($package . '/scripts'), 'Unexpected assets or tooling.');
 			installationCheck(!is_file($package . '/src/Services/StripeGateway.php'), 'Unexpected optional client.');
-			installationRun([PHP_BINARY, $project . '/tools/pair', 'make:api', 'catalogapi'], $project, $environment);
+			installationRun([PHP_BINARY, $project . '/' . $binDirectory . '/pair', 'make:api', 'catalogapi'], $project, $environment);
 			installationRun([PHP_BINARY, '-l', $project . '/modules/catalogapi/controller.php'], $project, $environment);
-			echo "PASS: API archive, no required packages, standalone logger and API generator.\n";
+			echo "PASS: API archive, {$vendorDirectory}/, no required packages, standalone logger and API generator.\n";
 			continue;
 		}
 		installationCheck(is_dir($package . '/assets'), 'Default edition must include frontend assets.');
