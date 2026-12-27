@@ -9,7 +9,7 @@ use Pair\Core\Env;
 /** Read-only MySQL index diagnostics for developers and automation. */
 final class IndexesCommand {
 
-	private const USAGE = 'pair db:indexes [--path=/app] [--table=name [--columns=a,b]] [--json|--sql] [--check]';
+	private const USAGE = 'pair db:indexes [--path=/app] [--table=name [--columns=a,b]] [--workload [--covering]] [--json|--sql] [--check]';
 
 	/** Parse strict options before attempting to open a connection. */
 	private function options(array $args): array {
@@ -17,7 +17,7 @@ final class IndexesCommand {
 		foreach ($args as $argument) {
 			[$key, $value] = array_pad(explode('=', $argument, 2), 2, null);
 			if (isset($options[$key]) or !match ($key) {
-				'--json', '--sql', '--check' => null === $value,
+				'--json', '--sql', '--check', '--workload', '--covering' => null === $value,
 				'--path' => '' !== (string)$value,
 				'--table' => preg_match('/^[a-zA-Z0-9_]+$/D', (string)$value),
 				'--columns' => preg_match('/^[a-zA-Z0-9_]+(?:,[a-zA-Z0-9_]+)*$/D', (string)$value),
@@ -27,7 +27,10 @@ final class IndexesCommand {
 			}
 			$options[$key] = $value ?? true;
 		}
-		if (isset($options['--json'], $options['--sql']) or (isset($options['--columns'])
+		if (isset($options['--json'], $options['--sql'])
+			or (isset($options['--workload']) and (isset($options['--sql']) or isset($options['--columns'])))
+			or (isset($options['--covering']) and !isset($options['--workload']))
+			or (isset($options['--columns'])
 			and (!isset($options['--table']) or isset($options['--sql'])))) {
 			throw new \InvalidArgumentException(self::USAGE);
 		}
@@ -84,6 +87,23 @@ final class IndexesCommand {
 		return compact('tables', 'findings', 'up', 'down');
 	}
 
+	/** Keep workload suggestions out of both migration directions. */
+	private function workload(\PDO $db, array $tables, bool $covering): array {
+		$workload = (new QueryWorkload())->read($db, $tables, $covering);
+		if (!$workload['observed']) {
+			throw new \InvalidArgumentException('No eligible digests in this database. Check collection and run application queries first.');
+		}
+		$findings = [];
+		foreach ($workload['suggestions'] as $item) {
+			$findings[] = [
+				'table' => $item['table'], 'action' => 'review', 'key' => $item['key'],
+				'reason' => sprintf('%s, %d executions, %d rows examined, %.3f ms total',
+					$item['kind'], $item['executions'], $item['examined'], $item['totalMs'])
+			];
+		}
+		return compact('findings', 'workload') + ['up' => [], 'down' => []];
+	}
+
 	/** Show key parts and their declared order, including hidden and partial indexes. */
 	private function inventory(array $tables): void {
 		foreach ($tables as $name => $table) {
@@ -103,6 +123,7 @@ final class IndexesCommand {
 	public function run(array $args, string $directory): int {
 		if (['--help'] === $args or ['-h'] === $args) {
 			echo self::USAGE, "\nRead-only metadata check. --sql prints a plan. --check exits 2 on findings.\n";
+			echo "--workload reviews Performance Schema digests without --sql or --columns.\n";
 			return 0;
 		}
 		try {
@@ -110,12 +131,14 @@ final class IndexesCommand {
 			$audit = new IndexAudit();
 			$db = $this->connection($options['--path'] ?? $directory);
 			$tables = $audit->inspect($db, $options['--table'] ?? null);
-			$db->rollBack();
 			if (!$tables) {
 				throw new \InvalidArgumentException('No matching tables visible.');
 			}
 			$fields = isset($options['--columns']) ? explode(',', $options['--columns']) : [];
-			$report = $this->report($tables, $fields, $audit);
+			$report = isset($options['--workload'])
+				? $this->workload($db, $tables, isset($options['--covering']))
+				: $this->report($tables, $fields, $audit);
+			$db->rollBack();
 			if (isset($options['--json'])) {
 				echo json_encode($report, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
 			} else if (isset($options['--sql'])) {
@@ -133,7 +156,12 @@ final class IndexesCommand {
 					echo '-- Undo ', $sql, PHP_EOL;
 				}
 			} else {
-				$this->inventory($tables);
+				if (isset($report['workload'])) {
+					$stats = $report['workload'];
+					echo "$stats[matched] matched out of $stats[observed] schema digests. Verify suggestions with EXPLAIN.\n";
+				} else {
+					$this->inventory($tables);
+				}
 				foreach ($report['findings'] as $finding) {
 					echo '  ', implode(' ', $finding), PHP_EOL;
 				}

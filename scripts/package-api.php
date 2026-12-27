@@ -12,12 +12,14 @@ function apiTokens(string $source): array {
 function compactSource(string $source, string $name): string {
 	$tokens = apiTokens($source);
 	$output = '';
+	$lineStart = 0;
 	$previous = null;
 	foreach ($tokens as $token) {
 		if ($previous && $previous->pos + strlen($previous->text) < $token->pos) {
-			// Keep statement boundaries readable and separate identifiers and adjacent operators.
-			if ($previous->is([';', '}'])) {
+			// Keep block boundaries and wrap longer statement runs. Verify every token below.
+			if ($previous->is('}') or ($previous->is(';') and strlen($output) - $lineStart >= 180)) {
 				$output .= "\n";
+				$lineStart = strlen($output);
 			} else if ((preg_match('/[\w\x80-\xff]$/D', $previous->text) && preg_match('/^[\w\x80-\xff\\\\]/', $token->text))
 				or (str_contains('+-*/.=&|<>?!:%^', substr($previous->text, -1)) && str_contains('+-*/.=&|<>?!:%^', $token->text[0]))) {
 				$output .= ' ';

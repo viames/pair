@@ -50,3 +50,20 @@ predicates and comparison results identical.
 * One extra warmup round is discarded in each phase. Repeated reads hit a
   warm database on a local socket. Repeat independent runs to assess noise.
   These numbers do not estimate the throughput of a deployed application.
+
+## Observed workload
+
+Run `python3 workload.py` from this directory after installing development
+dependencies, or pass `--binary /absolute/path/to/vendor/bin/pair` to test
+an installed package. The server must support Performance Schema. The
+script starts an isolated MySQL instance, generates orders and invoice
+traffic, and grants the CLI fixture access to nine digest columns only.
+It checks missing access and empty input, scope, redaction, aggregation,
+JSON, exit codes and the optional covering recommendation.
+
+The administrator adds only fixed fixture indexes. The script verifies
+the plan, all returned rows, lower examined row counts, and that the CLI
+stops suggesting the installed keys. It measures two sets of 100 queries
+after warmup using differences in MySQL statement counters. The normalized
+statistics include prior executions. Never reset shared server counters
+to run this test.
