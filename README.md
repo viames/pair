@@ -49,14 +49,14 @@ tooling, progressive enhancement, authentication helpers and conservative
 upgrade tooling in a codebase intended to remain inspectable by both people and
 AI-assisted workflows.
 
-[Quick start](#quick-start) · [Coding agents](#pair-for-coding-agents) · [Application development](#application-development) · [Requirements](#requirements) ·
+[Try Pair 5](UPGRADE_V5.md#installation) · [Stable Pair 4 quick start](#quick-start-for-stable-pair-4) · [Coding agents](#pair-for-coding-agents) · [Application development](#application-development) · [Requirements](#requirements) ·
 [Documentation](#documentation) · [Development](#development)
 
 ## Status
 
 | Line | Status | Use |
 | --- | --- | --- |
-| Pair 5 `v5` | Local preview | Test migrations and API-only installations |
+| Pair 5 `v5` | Development preview | Try the full or API edition and test upgrades |
 | Pair 4 releases | Stable | New and current applications |
 | Pair 4 `main` | Unreleased | Framework development and upcoming changes |
 | Pair 3 | Maintenance | Existing applications awaiting migration |
@@ -167,9 +167,10 @@ and installing the plugin does not upgrade Pair.
 - Native iOS/Android helpers and [optional integrations](https://github.com/viames/pair/wiki/Integrations)
 - Conservative upgrade tooling, logging, diagnostics and tests across supported PHP versions
 
-## A Pair 4 page
+## A Pair 5 page
 
-An explicit controller passes a named, immutable state object to its layout.
+In the full edition, an explicit controller passes a named, immutable state
+object to its layout.
 These files belong to an application's `modules/welcome/` directory.
 
 `classes/WelcomePageState.php`:
@@ -217,21 +218,23 @@ final class WelcomeController extends Controller {
 </main>
 ```
 
-Default routes use the form `/<module>/<action>/<params...>`. Legacy Pair
-controllers and views remain available as migration bridges, while new Pair 4
-modules should use explicit response contracts.
+Default routes use the form `/<module>/<action>/<params...>`. Web actions
+return an explicit response. A missing action returns HTTP 404. See the
+[Pair 5 migration checklist](UPGRADE_V5.md#before-leaving-pair-4) for modules
+that use the old controller or view base.
 
 For a complete controller/state/layout example, see the
-[implementation patterns](https://github.com/viames/pair/blob/main/PAIR_PATTERNS.md#controller-and-page-response).
+[implementation patterns](PAIR_PATTERNS.md#controller-and-page-response).
 
 ## Application development
 
-In the starter project, run generators through its local CLI wrapper:
+From a consuming project with Pair 5 installed, use the Composer binary.
+Use the full edition for a web module.
 
 ```sh
-composer run pair -- make:module orders
-composer run pair -- make:api catalogapi
-composer run pair -- make:crud order --table=orders --fields=id,customer_id,total_amount
+vendor/bin/pair make:module orders
+vendor/bin/pair make:api catalogapi
+vendor/bin/pair make:crud order --table=orders --fields=id,customer_id,total_amount
 ```
 
 In the Pair 5 preview, `vendor/bin/pair db:indexes --json` inspects MySQL
@@ -246,10 +249,10 @@ See the [index guide](UPGRADE_V5.md#mysql-indexes).
 
 Choose unused module names and review generated code using the
 [generator guide](https://github.com/viames/pair/wiki/Generator).
-For an existing application's major-version upgrade, follow
-[UPGRADE_V4.md](https://github.com/viames/pair/blob/main/UPGRADE_V4.md), start from
-a clean working tree or verified backup, and pass `--dry-run` explicitly before
-writing changes. Tool mode defaults differ between upgrade generations.
+For an existing application, follow the
+[Pair 5 migration checklist](UPGRADE_V5.md#before-leaving-pair-4) on a copy.
+Applications on Pair 3 or earlier should first follow the
+[Pair 4 upgrade guide](UPGRADE_V4.md).
 
 ## Requirements
 
@@ -273,8 +276,8 @@ respective SDKs; see [Integrations](https://github.com/viames/pair/wiki/Integrat
 ## Development
 
 For framework contributors, start with
-[AGENTS.md](https://github.com/viames/pair/blob/main/AGENTS.md) and the
-[source map](https://github.com/viames/pair/blob/main/SKILL.md).
+[AGENTS.md](AGENTS.md) and the
+[source map](SKILL.md).
 Run checks from the framework checkout:
 
 ```sh
@@ -285,28 +288,27 @@ node --test tests/js/*.test.cjs
 composer test:install
 ```
 
-The [installation check](https://github.com/viames/pair/tree/main/tests/Integration/Composer)
-tests real Composer archives and consuming projects offline. Add
-`-- ../pair_boilerplate` to verify stable starter creation as well; it needs
-the development-only PHP `zip` extension. Optional database checks use a guarded
-disposable schema and never read an application's credentials.
+The [installation check](tests/Integration/Composer/README.md) tests both
+Composer editions offline in clean consuming projects and requires PHP `zip`.
+Use the optional starter check only with a checkout whose Composer constraint
+accepts Pair 5. The stable Pair 4 starter still requires Pair 4.
 
 Database compatibility has a separate real-server suite: `composer test:mysql`.
 Provision a disposable schema and a restricted account using the
-[MySQL integration guide](https://github.com/viames/pair/tree/main/tests/Integration/MySql).
+[MySQL integration guide](tests/Integration/MySql/README.md).
 The configured CI matrix targets PHP 8.4/8.5 with MySQL 8.0, 8.4 and 26.10;
 the unit suite does not require a MySQL server.
 
 See the [reproducible HTTP comparison](docs/benchmarks/pair-5/README.md) for
 cross-framework results. Run `composer benchmark` for internal measurements or
 `composer run benchmark-v4` for the original migration table. The
-[quality guide](https://github.com/viames/pair/blob/main/docs/QUALITY.md)
+[quality guide](docs/QUALITY.md)
 covers the PHPStan baseline, JSON reports and optional regression thresholds.
 
-For internals, see the [architecture](https://github.com/viames/pair/blob/main/PAIR_ARCHITECTURE.md)
-and [database metadata cache](https://github.com/viames/pair/blob/main/docs/DATABASE_METADATA_CACHE.md).
-For publication, follow the [release workflow](https://github.com/viames/pair/blob/main/RELEASING.md)
-and [Composer package contents](https://github.com/viames/pair/blob/main/docs/COMPOSER_DIST_CONTENTS.md).
+For internals, see the [architecture](PAIR_ARCHITECTURE.md)
+and [database metadata cache](docs/DATABASE_METADATA_CACHE.md).
+For publication, follow the [release workflow](RELEASING.md)
+and [Composer package contents](docs/COMPOSER_DIST_CONTENTS.md).
 
 ## Documentation
 
@@ -314,19 +316,21 @@ Choose a guide by task:
 
 | Task | Guide |
 | --- | --- |
-| Start an application | [Starter project](https://github.com/viames/pair_boilerplate), [bootstrap](https://github.com/viames/pair/wiki/index), [configuration](https://github.com/viames/pair/wiki/Configuration-file) |
+| Try Pair 5 | [Install the full or API preview](UPGRADE_V5.md#installation) |
+| Start a stable Pair 4 application | [Starter project](https://github.com/viames/pair_boilerplate), [bootstrap](https://github.com/viames/pair/wiki/index), [configuration](https://github.com/viames/pair/wiki/Configuration-file) |
 | Work on Pair with a coding agent | [Companion plugin](#pair-for-coding-agents), [installation by agent](https://github.com/viames/pair-plugin#install), [six skills](https://github.com/viames/pair-plugin#skills) |
 | Build modules and APIs | [Wiki learning paths and class reference](https://github.com/viames/pair/wiki), [generator](https://github.com/viames/pair/wiki/Generator) |
 | Enhance server-rendered pages | [PairUI](https://github.com/viames/pair/wiki/PairUI.js), [PairMotion](https://github.com/viames/pair/wiki/PairMotion.js), [PWA and service worker](https://github.com/viames/pair/wiki/PWA) |
-| Upgrade an application | [Pair 4 upgrade guide](https://github.com/viames/pair/blob/main/UPGRADE_V4.md) |
-| Contribute to Pair | [Framework development](#development), [implementation patterns](https://github.com/viames/pair/blob/main/PAIR_PATTERNS.md) |
+| Upgrade an application | [Pair 5 migration checklist](UPGRADE_V5.md#before-leaving-pair-4), [Pair 4 upgrade guide](UPGRADE_V4.md) |
+| Contribute to Pair | [Framework development](#development), [implementation patterns](PAIR_PATTERNS.md) |
 
-For native clients, start with [mobile auth setup](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md),
-then the [iOS](https://github.com/viames/pair/blob/main/docs/MOBILE_IOS_STACK.md)
-or [Android](https://github.com/viames/pair/blob/main/docs/MOBILE_ANDROID_STACK.md) guide.
+For native clients, start with [mobile auth setup](docs/MOBILE_AUTH_APP_SETUP.md),
+then the [iOS](docs/MOBILE_IOS_STACK.md)
+or [Android](docs/MOBILE_ANDROID_STACK.md) guide.
 
-The wiki follows `main` and may document unreleased changes. Compare examples
-with the source for the Pair version installed in your application.
+The wiki uses Pair 4 as its stable reference. The versioned guides in this
+checkout cover the Pair 5 preview. Compare class examples with the installed
+Pair version.
 
 ## Maintainer
 

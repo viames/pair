@@ -1,6 +1,7 @@
 # Composer Dist Contents
 
-This document defines what should be shipped inside `vendor/viames/pair` when web projects install Pair through Composer.
+This guide describes the full Pair 5 package at `vendor/viames/pair` and the
+API package at `vendor/viames/pair-api` for the local preview.
 
 ## Include In Composer Dist
 
@@ -15,16 +16,21 @@ Composer dist archives must include the files that a Pair web application can us
 - `bin/pair`: Composer binary entry point.
 - `scripts/copy-assets.php`: asset installation helper.
 - `scripts/update-version-from-tag.php`: application version helper used by consuming Composer scripts.
-- `scripts/upgrade-to-v4.php` for the preceding migration. The v2 and v3 tools remain in the [Pair 4 checkout](../UPGRADE_V4.md#upgrade-tool).
+- `scripts/upgrade-to-v4.php` for the preceding migration. Use the historical
+  [Pair 4 tools](https://github.com/viames/pair/blob/4.5.1/UPGRADE_V4.md#upgrade-tool)
+  for earlier upgrades.
 - `scripts/benchmark-v4.php` and `scripts/BenchmarkRunner.php` for the migration and performance commands.
-- `composer.json`, `README.md`, `UPGRADE_V4.md`, `SECURITY.md`, and `LICENSE`: package metadata and project-facing reference material.
+- `composer.json`, `README.md`, `UPGRADE_V5.md`, `UPGRADE_V4.md`,
+  `SECURITY.md` and `LICENSE`.
 
 ## API edition
 
 Build `viames/pair-api` with [the preview instructions](../UPGRADE_V5.md).
 The full package is the source of the API archive. The API edition retains
-the CLI, shared PHP runtime, translations and migrations. See the exact
-service and standalone view helper exclusions in `scripts/package-api.php`.
+the CLI, shared PHP runtime, translations, migrations, `UPGRADE_V5.md`,
+license and security policy. The build omits the `assets/` and `scripts/` trees
+and `UPGRADE_V4.md`. See [the build script](../scripts/package-api.php) for the
+exact service and standalone view helper exclusions.
 The full edition includes browser assets, geocoding, Gemini, Meilisearch,
 Resend and Supabase. Both editions retain server-side push and the
 OpenTelemetry exporter. [Retired helpers](../UPGRADE_V5.md#retired-pair-4-helpers)
@@ -60,7 +66,7 @@ Repository-only material should stay in Git but not be copied into `vendor/viame
 - release-maintenance scripts such as `scripts/update-version-from-release.php`.
 - local editor, environment, and generated files.
 
-The mobile stacks are useful source assets for native app development, but they are not required by PHP web applications using Pair 4. They should be consumed from the Pair Git repository or from future dedicated package distribution channels, not from a web project's Composer vendor directory.
+Consume the iOS and Android stacks from the matching Pair source checkout.
 
 ## Verify the installed package
 

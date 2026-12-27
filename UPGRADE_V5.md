@@ -6,9 +6,16 @@ available together for rollback. There is no automatic production migration.
 
 ## Installation
 
-The default `viames/pair` package includes the frontend assets, CLI and
-service adapters. To build the API preview from the Pair 5 checkout with
-PHP zip available, choose a fresh directory outside the repository.
+Use PHP 8.4.1 or later within PHP 8, Composer 2.2 or newer and the PHP
+extensions `curl`, `intl`, `json`, `mbstring`, `pdo` and `pdo_mysql`.
+The full edition includes browser assets, web page helpers, the CLI and
+optional service adapters. Both editions provide the API and index CLI.
+The stable starter currently requires Pair 4. Use a disposable project or
+an existing application copy for the preview.
+
+### Build the API artifact
+
+From the Pair 5 checkout with PHP `zip` enabled, run:
 
 ```sh
 dist=$(mktemp -d)
@@ -16,27 +23,38 @@ composer archive --format=zip --dir="$dist" --file=pair
 php scripts/package-api.php "$dist/pair.zip" "$dist/pair-api.zip" 5.0.0-dev
 ```
 
-For the **full framework**, point a disposable app at the absolute checkout
-path using a Composer path repository. Disable symlinks so bootstrap resolves
-the installed application directory. In the app, run the following commands.
+### Install the full edition
+
+In a disposable application, point a Composer path repository at the absolute
+Pair 5 checkout path. Set `symlink` to `false` so bootstrap resolves the
+installed application directory. This is a local development install. Use
+`composer test:install` from the framework checkout to verify the dist archive.
+For a new application, first run `composer init --name=example/app --no-interaction`.
 
 ```sh
 composer config repositories.preview '{"type":"path","url":"/absolute/path/to/pair-v5","options":{"symlink":false,"versions":{"viames/pair":"5.0.0-dev"}}}'
 composer require viames/pair:5.0.0-dev
+vendor/bin/pair make:module welcome
 ```
 
-For an **API-only application**, use a separate empty app and place only
-`pair-api.zip` in its `artifacts/` directory. The artifact has its version
-embedded. Composer requires the zip extension to read this local repository.
+### Install the API edition
+
+From a separate empty app, copy only the API ZIP built above into
+`artifacts/`. Keep the same shell so `$dist` still points to the build output.
+Composer requires PHP `zip` to read the artifact repository.
 
 ```sh
+composer init --name=example/api --no-interaction
+mkdir -p artifacts
+cp "$dist/pair-api.zip" artifacts/
 composer config repositories.preview artifact ./artifacts
 composer require viames/pair-api:5.0.0-dev
 vendor/bin/pair make:api catalogapi
 ```
 
-Initialize a new composer.json with `composer init --name=example/app --no-interaction`
-first if needed. Install exactly one edition. Both use the same `Pair\` namespace,
+### Edition boundaries
+
+Install one edition per application. Both use the same `Pair\` namespace,
 PHP and extension requirements, routing, middleware, ORM and authentication.
 The API edition omits browser assets, distribution scripts and standalone clients
 for Claude, Gemini, OpenAI, Google Maps/geocoding, Meilisearch,
@@ -49,8 +67,16 @@ These preview artifacts are local and have no public update channel.
 
 ## Shared helpers
 
-Both editions include `Uuid`, `Base64Url`, `Escape`, `Router::matchesPrefix()`
-and `MigrationFile`. See the [examples](https://github.com/viames/pair/wiki/Pair-5-preview#shared-helpers).
+Both editions include the following entry points.
+
+| Entry point | Use |
+|---|---|
+| `Pair\Helpers\Uuid::v4()` | Generate a random UUID. |
+| `Pair\Helpers\Base64Url::encode($bytes)` and `decode($value)` | Convert binary data for transport in URLs. |
+| `Pair\Html\Escape::html($value)` and `json($value)` | Escape HTML text, quoted attributes or inline JSON. |
+| `Pair\Core\Router::matchesPrefix($path, $prefix)` | Match a path exactly or below a nonempty prefix at a slash boundary. |
+| `Pair\Orm\MigrationFile::read($path)` and `parse($sql)` | Read ordered MySQL migration statements without executing them. |
+
 Toast configuration now uses `Escape::json()`. Invalid data such as malformed UTF-8
 throws `JsonException` during rendering. Pass valid UTF-8 to the template.
 Compare statement order and saved migration indexes before switching parsers.
@@ -59,7 +85,9 @@ Compare statement order and saved migration indexes before switching parsers.
 
 1. Replace `Pair\Core\Controller` and `Pair\Core\View` with `Pair\Web\Controller`,
    explicit action methods, typed page state and response objects. A view-only
-   route now returns 404. See [the v4 migration guide](UPGRADE_V4.md).
+   route now returns 404. `Pair\Core\Model` remains available. See the
+   [Pair 4 migration guide](https://github.com/viames/pair/blob/4.5.1/UPGRADE_V4.md#web-controller)
+   for examples of moving to explicit responses.
 2. Replace `Utilities::pairJsonError/Message/Success/Data` and
    `Web\Controller::pairJsonDataResponse()` with `dataResponse()`,
    `problemResponse()` or an explicit `JsonResponse`. Verify status codes,
@@ -68,20 +96,30 @@ Compare statement order and saved migration indexes before switching parsers.
    `accessTokenResponse()` after client authentication. Use `OAuth2Token::isValid()`
    or `validateBearer()` in place of `isLegacyValid()`. Verify expiry, client
    revocation and case-sensitive matching with your clients.
-   With built-in mobile Bearer authentication, call `Translator::getInstance()`
-   before relying on PHP's process locale. Pair applies the user's locale on
-   first translator access. Check logout and requests overlapping a refresh.
-   Reading token metadata after rotation, expiry or revocation returns 401.
-   Bearer requests no longer run web session cleanup. Session-based requests
-   retain the existing expiry checks and cleanup schedule.
+   Review [mobile Bearer dispatch](#mobile-bearer-requests) if your app uses
+   the built-in mobile authentication contract.
 4. The built-in logger works standalone. If a consumer needs
    `Psr\Log\LoggerInterface`, require `psr/log:^2 || ^3` and inject the object
    returned by `Logger::getInstance()`. With the package present this object
    implements PSR-3. The base class itself no longer declares that interface.
    The optional Web Push logger argument still expects PSR-3.
-5. Run the v2 and v3 upgrade scripts from a separate Pair `4.5.1` checkout if needed.
-   Run the application tests, verify authentication and error paths, inspect
+5. For apps on Pair 3 or earlier, follow the
+   [Pair 4 upgrade steps](https://github.com/viames/pair/blob/4.5.1/UPGRADE_V4.md#upgrade-tool)
+   using a separate Pair `4.5.1` checkout.
+6. Run the application tests, verify authentication and error paths, inspect
    `composer show --tree` and review the new lock before switching versions.
+
+### Mobile Bearer requests
+
+A supplied mobile Bearer credential takes precedence over a web session ID.
+For the built-in user class, Pair checks the token and owner in one read.
+Bearer dispatch skips web session cleanup. Session-based requests still run
+their expiry checks and cleanup schedule.
+
+Call `Translator::getInstance()` before relying on PHP’s process locale. Pair
+applies the user’s locale on first translator access. Reading token metadata
+after rotation, expiry or revocation returns HTTP 401. On an application copy,
+check login, logout, disabled users and a request overlapping a token refresh.
 
 ### Retired Pair 4 helpers
 
@@ -94,8 +132,8 @@ before upgrading. Both Pair 5 editions omit these entry points.
 | `Html\UiRenderers\BulmaUiRenderer`, `UiTheme::BULMA` and `isBulma()` | Choose native HTML, Bootstrap or register an application renderer through `UiTheme`. |
 | `SweetToast::displayMode()/overlay()` | Drop these calls for SweetAlert2. When switching drivers, apply them only to `IziToast` instances. |
 | `Helpers\PwaManifest`, `Helpers\PwaConfig` | Own the manifest and service worker settings in the app. The full edition keeps the PWA browser assets. |
-| `Services\OneSignalNotification` | Supply your own provider if you use OneSignal. Pair Web Push uses separate subscriptions. |
-| `Services\GooglePlacesService` and `GoogleMapsClient::placesGet()/placesPost()` | Move Places calls to your integration. Remove the fifth constructor argument. Geocoding and browser address controls remain available. |
+| `Services\OneSignalNotification` | Own the OneSignal integration and its `ONE_SIGNAL_APP_ID` and `ONE_SIGNAL_REST_API_KEY` settings in your app. Pair Web Push uses separate subscriptions. |
+| `Services\GooglePlacesService` and `GoogleMapsClient::placesGet()/placesPost()` | Move Places calls to your integration. Remove the fifth constructor argument and move or remove `GOOGLE_MAPS_PLACES_BASE_URL`. The full edition retains geocoding and browser address controls. |
 | `Collection::chunkWhile()/unlessEmpty()/unlessNotEmpty()` | Use `chunk()`, `whenNotEmpty()` and `whenEmpty()` respectively. |
 | `Collection::skip($n)`, `take($n)` | Use `slice($n)` for skip or negative take, `slice(0, $n)` for nonnegative take. |
 | `Collection::dump()/dd()` | Inspect `all()` in a local debugger. |
@@ -106,12 +144,16 @@ before upgrading. Both Pair 5 editions omit these entry points.
 | `Utilities::arrayToPositive()/getDatesFromRange()/getDateTimeFromRfc()` | Map absolute integers explicitly. Choose inclusive date bounds and explicit input formats in the app. |
 | `Utilities::isUserAgentMobile()/jsonSuccess()/printXmlData()` | Prefer feature detection, `jsonResponse(['message' => $message])` and explicit XML responses with download headers. |
 
-See the [Pair 5 migration notes](https://github.com/viames/pair/wiki/Pair-5-preview#retired-helpers)
-for configuration changes and verification steps.
+Check any stored callback or renderer setting before switching. Test the
+web manifest and service worker scope, AJAX error envelopes and form rendering
+when those features are in use.
 
 ## MySQL indexes
 
 Run from the application root with a readable `.env` and metadata access.
+Use `vendor/bin/pair db:indexes --help` for the available modes and flags.
+Use `--check` in automation. It exits 2 when the command succeeds with findings,
+and exits 1 on an input, configuration or inspection error.
 
 ```sh
 vendor/bin/pair db:indexes --json > before.json
@@ -164,5 +206,5 @@ plans using synthetic values and the indexes currently installed. Compare
 Pair never fetches query samples, runs EXPLAIN ANALYZE or creates indexes.
 Verify the plan with representative values and measure write costs separately.
 
-See [index diagnostics](https://github.com/viames/pair/wiki/Index-diagnostics)
-for flags, scope, measurements and rollback.
+From the framework checkout, the fixtures under `tests/Benchmarks/Indexes/`
+exercise the SQL plan, workload mode and interval comparisons on private MySQL.

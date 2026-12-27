@@ -60,7 +60,8 @@ repetition prevents a likely mistake.
 | [PAIR_TASKS.md](PAIR_TASKS.md) | Work crossing layers, performance evidence, migrations and rollout risk. |
 | [README.md](README.md) | Public introduction, installation and guide selection. |
 | [Pair wiki](https://github.com/viames/pair/wiki) | Application workflows, class/API references and environment configuration. |
-| [UPGRADE_V4.md](UPGRADE_V4.md) | Application upgrade commands, mode defaults and manual migration steps. |
+| [UPGRADE_V5.md](UPGRADE_V5.md) | Pair 5 preview installation, edition boundaries, application migration and index diagnostics. |
+| [UPGRADE_V4.md](UPGRADE_V4.md) | Historical upgrade commands and mode defaults for reaching Pair 4. |
 | [PAIR_V4_DESIGN.md](PAIR_V4_DESIGN.md) | v4 design rationale; verify proposals against current source. |
 | [RELEASING.md](RELEASING.md) | Branch and release process. |
 | [Composer dist contents](docs/COMPOSER_DIST_CONTENTS.md) | Files shipped to consuming applications. |

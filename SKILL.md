@@ -1,7 +1,7 @@
 ---
 name: "Pair Framework"
 slug: "pair"
-version: "4.4.8"
+version: "5.0.0-dev"
 description: "Entry skill for assistants working on the Pair v5 preview repository."
 tags:
   - php
@@ -40,7 +40,7 @@ Paths are relative to the framework repository, not a consuming application's
 
 | Area | Responsibility and starting points |
 | --- | --- |
-| `src/Core` | Bootstrap, routing, environment, logging, runtime adapters; `Application.php`, `Router.php`. Legacy `Controller.php`, `Model.php`, `View.php` support migration. |
+| `src/Core` | Bootstrap, routing, environment, logging, runtime adapters; `Application.php`, `Router.php`. `Model.php` remains available for models. Web controllers use `Pair\Web\Controller`. |
 | `src/Web` | Explicit web controllers, page and fragment responses; `Controller.php`, `PageResponse.php`, `FragmentResponse.php`. |
 | `src/Http` | Immutable input, uploads, response contracts, JSON/text responses and HTTP caching; `Input.php`, `ResponseInterface.php`. |
 | `src/Data` | Explicit read contracts and mapping; `ReadModel.php`, `RecordMapper.php`, `Payload.php`. |
@@ -100,10 +100,8 @@ For database compatibility, provision the disposable schema described in
 connections; never configure it with an application's database.
 
 Run `composer test:install` to test the actual Composer dist and executable in
-isolated consuming projects. Add `-- ../pair_boilerplate` for stable starter
-creation, CLI, installer and baseline checks. See the
-[installation test guide](tests/Integration/Composer/README.md) for optional
-disposable MySQL credentials and local artifact fixtures.
+isolated consuming projects for both editions. The optional starter check
+requires a [checkout that already accepts Pair 5](tests/Integration/Composer/README.md#include-the-starter).
 
 Use `composer benchmark` to measure the common paths or `composer run benchmark-v4`
 for the original migration table. See the [quality guide](docs/QUALITY.md) for
@@ -112,7 +110,8 @@ For documentation-only work, check links, source references and example syntax.
 Run `node --test tests/js/*.test.cjs` to check the JavaScript assets. For a focused
 run, pass the matching test file, such as `tests/js/pair-motion.test.cjs`.
 
-Run generators from a consuming application with Pair installed:
+Run generators from a consuming application with Pair installed. Use the full
+edition for the web module example.
 
 ```sh
 vendor/bin/pair make:module orders
@@ -120,5 +119,6 @@ vendor/bin/pair make:api api
 vendor/bin/pair make:crud order --table=orders --fields=id,customer_id,total_amount
 ```
 
-Application upgrade commands and their dry-run/write behavior belong in the
-[upgrade guide](UPGRADE_V4.md); do not infer migration safety from generator commands.
+See the [Pair 5 migration checklist](UPGRADE_V5.md#before-leaving-pair-4)
+for compatibility changes. Legacy script flags and write modes are documented
+in the [Pair 4 upgrade guide](UPGRADE_V4.md#upgrade-tool).

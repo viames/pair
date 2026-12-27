@@ -9,7 +9,7 @@ This is not a mechanical port of `PairMobileKit`. Android gets Android-native de
 Pair provides:
 
 - stable API contracts for login, registration, `/auth/me`, and logout;
-- built-in Pair v4 mobile auth endpoints in `Pair\Api\ApiController`;
+- built-in Pair 4 and Pair 5 mobile auth endpoints in `Pair\Api\ApiController`;
 - short-lived Bearer access tokens and optional persistent refresh tokens;
 - Bearer tokens stored in `api_tokens`;
 - mobile `remember_me` enabled by default;

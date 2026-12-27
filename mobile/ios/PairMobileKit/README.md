@@ -66,7 +66,8 @@ The app target must include `webcredentials:example.test` in Associated Domains,
 
 `PairAuthSession` expects mobile auth responses with `access_token`, optional `refresh_token`, and either `expires_at` or `expires_in`. `PairStoredAuthSession` stores the same token metadata with the user snapshot and optional application context.
 
-Pair v4's standard backend endpoint is `POST /auth/refresh`; call it through `PairAuthService.refresh(refreshToken:)`.
+Pair 4 and Pair 5 use `POST /auth/refresh` under the configured API prefix.
+Call it through `PairAuthService.refresh(refreshToken:)`.
 
 Use `PairAuthSessionManager` when the app needs a verified startup gate and robust refresh handling:
 

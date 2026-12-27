@@ -21,10 +21,13 @@ package resolution is offline and does not use the maintainer's credentials.
 
 ## Include the starter
 
-This optional check requires a starter checkout that already allows Pair 5. The stable Pair 4 starter is incompatible. With a migrated checkout, run:
+This optional check requires a migrated starter whose Composer constraint
+accepts the local stable Pair fixture version `5.0.0`. The stable Pair 4 starter
+requires `^4.1.12`. Pass the path to the compatible checkout from the framework
+root.
 
 ```sh
-composer test:install -- ../pair_boilerplate
+composer test:install -- /absolute/path/to/pair5-starter
 ```
 
 The check additionally archives the starter and runs real `composer create-project`
@@ -52,7 +55,7 @@ export PAIR_INSTALL_DB_HOST=127.0.0.1
 export PAIR_INSTALL_DB_NAME=pair_test_starter
 export PAIR_INSTALL_DB_USER=pair_test
 export PAIR_INSTALL_DB_PASS=fixture-password
-composer test:install -- ../pair_boilerplate
+composer test:install -- /absolute/path/to/pair5-starter
 ```
 
 The account should have grants only on the disposable schema. The name must

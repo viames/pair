@@ -7,7 +7,7 @@ This document describes the reusable native iOS stack for apps that talk to Pair
 Pair provides:
 
 - stable API contracts for login, registration, `/auth/me`, and logout;
-- built-in Pair v4 mobile auth endpoints in `Pair\Api\ApiController`;
+- built-in Pair 4 and Pair 5 mobile auth endpoints in `Pair\Api\ApiController`;
 - short-lived Bearer access tokens and optional persistent refresh tokens;
 - mobile `remember_me` enabled by default;
 - mobile sessions separated from cookies, PHP sessions, and web remember-me records;

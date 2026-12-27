@@ -35,9 +35,10 @@ or a deprecation path when an immediate removal would break consumers. Record
 which code/configuration/schema changes must land first and whether rollback
 requires data recovery rather than only reverting code.
 
-Application upgrade commands and mode defaults belong in
-[UPGRADE_V4.md](UPGRADE_V4.md); framework release steps belong in
-[RELEASING.md](RELEASING.md).
+Use the [Pair 5 migration checklist](UPGRADE_V5.md#before-leaving-pair-4)
+for current compatibility changes, the [Pair 4 upgrade guide](UPGRADE_V4.md)
+for historical script modes and [RELEASING.md](RELEASING.md) for framework
+release steps.
 
 ## Documentation changes
 

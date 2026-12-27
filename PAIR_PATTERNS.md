@@ -2,7 +2,8 @@
 
 Read this after locating the owning component. [AGENTS.md](AGENTS.md) owns
 conventions; [SKILL.md](SKILL.md) provides the source map. Examples below use
-Pair v4 APIs; application-specific classes must be defined or autoloaded by the app.
+Pair 5 APIs; application-specific classes must be defined or autoloaded by the app.
+Use the full edition for the web page and browser examples.
 
 ## Controller and page response
 
@@ -69,8 +70,9 @@ final class WelcomeController extends Controller {
 The layout receives `$state`; it should render escaped output, simple conditions
 and loops. Editor hints and docblocks do not establish its runtime contract.
 
-Use `boot()` for explicit web controller initialization. Migrate implicit
-model and view loading before installing [Pair 5](UPGRADE_V5.md).
+Use `boot()` for explicit web controller initialization. The
+[Pair 5 migration checklist](UPGRADE_V5.md#before-leaving-pair-4) covers
+modules that still rely on implicit model or view loading.
 
 For partial updates, inspect `pageOrFragment()` or `pageOrFragments()` in
 [src/Web/Controller.php](src/Web/Controller.php). They retain full-page responses

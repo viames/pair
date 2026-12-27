@@ -9,7 +9,7 @@ migration rationale in more detail.
 
 Pair is a server-rendered MVC framework. Applications define modules under
 `modules/`; the framework supplies dispatch, persistence, responses and optional
-integrations. The explicit v4 path keeps these responsibilities separate:
+integrations. Pair 5 uses explicit HTTP responses to separate these responsibilities:
 
 | Layer | Responsibility | Source |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ subclasses can still replace the outgoing row by reference.
 
 1. The application entry point loads Composer and calls `Application::getInstance()->run()`.
 2. `initializeController()` selects API dispatch or the web controller flow.
-   Web requests initialize the session and access checks before module execution.
+   Web requests apply their session and access policy before module execution.
 3. The router selects the module and `<action>Action()` method, defaulting to `defaultAction()`.
 4. The explicit controller constructor captures `Input` and calls `boot()`;
    it does not implicitly load a model or view.
@@ -86,7 +86,8 @@ triggers revocation and denial. User subclasses retain their own loading path.
 Authorization runs on each request. Token metadata loads only when accessed,
 with a second check of the token ID, owner, digest, expiration and revocation.
 A concurrent rotation therefore cannot expose the replacement token.
-The built-in user locale is bound immediately and resolved on translator use.
+A Bearer credential takes precedence over a supplied web session ID. The
+built-in user locale is bound immediately and resolved on translator use.
 
 Use the [API reference](https://github.com/viames/pair/wiki/API) for endpoint
 contracts and [patterns](PAIR_PATTERNS.md) for implementation entry points.

@@ -1,10 +1,12 @@
 # Enable Mobile Auth In A Pair App
 
-This guide shows how a Pair v4 application can enable the built-in mobile authentication contract used by `PairMobileKit` and `PairMobileAndroid`.
+Pair 4 and Pair 5 expose the built-in mobile authentication contract used by
+`PairMobileKit` and `PairMobileAndroid`. Both Pair 5 editions retain it. Review
+[the Bearer dispatch changes](../UPGRADE_V5.md#mobile-bearer-requests) before upgrading.
 
 ## 1. Apply The Token Migration
 
-Run the application's standard migration runner. From an installed Pair
+Run the application’s standard migration runner. In an installed stable Pair 4
 starter, use:
 
 ```sh
@@ -12,7 +14,8 @@ php migrate-cli.php
 ```
 
 If the application runs framework migrations separately, apply these files from
-the installed Pair package in order:
+the installed Pair package in order. With the API edition, use
+`vendor/viames/pair-api/migrations/` in place of the path below:
 
 ```text
 vendor/viames/pair/migrations/20260510_api_tokens.sql

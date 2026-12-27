@@ -1,20 +1,46 @@
 # Releasing Pair
 
-This document defines the Git workflow for releasing Pair 4 from `main` and maintaining the previous Pair 3 line on `v3`.
+This document covers the Pair 5 local preview, the stable Pair 4 release
+workflow and the Pair 3 maintenance line.
 
 ## Branch strategy
 
 - `main`: development branch for Pair v4. Published tags identify stable releases.
+- `v5`: Pair 5 preview development. The full package metadata
+  declares `dev-v5` as `5.x-dev`. The preview install uses the explicit
+  local version `5.0.0-dev`.
 - `v3`: Pair v3 maintenance branch.
 - Short-lived work branches should start from the target maintenance branch or from `main`.
 
 ## Stable and Development Lines
 
+- Keep Pair 5 changes on `v5`.
 - Keep Pair v4 fixes and compatible features on `main`.
 - Keep Pair v3-compatible maintenance fixes on `v3`.
 - Backport fixes from `main` to `v3` only when they are compatible with Pair v3.
 - Keep docs, upgrade notes, and Composer metadata aligned with the branch being released.
 - Reserve backward-incompatible public API changes for the next major version.
+
+## Verify the Pair 5 preview
+
+From the Pair 5 checkout, run the local release checks.
+
+```sh
+composer install
+composer validate --no-check-publish
+composer analyse
+composer test
+node --test tests/js/*.test.cjs
+composer test:install
+```
+
+The [preview guide](UPGRADE_V5.md#installation) shows how to build and install
+the local editions. Check both installations and the optimized API size through
+[the Composer suite](tests/Integration/Composer/README.md). A coordinated
+starter check requires a checkout that accepts Pair 5.
+
+The preview follows the local distribution workflow. Any public release needs
+its own versioned Composer instructions and corresponding wiki links.
 
 ## Tagging rules
 
@@ -84,9 +110,9 @@ consumer instructions.
 
 ## Coordinated Pair 4 starter release
 
-Starter 4.0.0 requires Pair ^4.1.12. For a coordinated release, test the two working trees with
-`composer test:install -- ../pair_boilerplate`, including the starter's optional
-disposable MySQL test. Local artifact versions are fixtures, not published tags.
+Starter 4.0.0 requires Pair ^4.1.12. Run the coordinated installation
+check from a Pair 4 framework checkout with the matching starter checkout and
+follow that branch’s [stable release workflow](https://github.com/viames/pair/blob/main/RELEASING.md#coordinated-pair-4-starter-release).
 
 Publish the framework release first and verify that Composer can resolve its
 stable tag. Then follow the [starter release procedure](https://github.com/viames/pair_boilerplate/blob/main/RELEASING.md),
