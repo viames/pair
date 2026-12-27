@@ -108,6 +108,27 @@ and server mean latency in microseconds. The optimizer can choose the same
 plan in both cases. This tests diagnosis, with equal frequencies chosen for
 coverage. It does not estimate end-user traffic or production latency.
 
+## Adjacent traffic intervals
+
+Run `python3 -B windows.py --binary /path/to/vendor/bin/pair > windows.json`
+from this directory. The private fixture creates a SELECT-only diagnostic
+account. It first exercises missing grants, an empty boundary, file privacy,
+overwrite refusal and changes to affected-row visibility. A three-arm union
+reuses the same key twice. Its 30 calls in the first interval and six in the
+second must each appear only once per key and plan. The first interval has
+33 reads and four writes, the second has nine reads and 18 writes. One read
+in the second period is outside the table filter. A final idle interval must
+pass `--check` even when the previous period had suggestions.
+
+`experiment` runs 1,000 identical page reads and 100 committed updates in
+each of two adjacent intervals. The fixture administrator adds the suggested
+index between them. The script compares the exact result rows, verifies the
+chosen key with EXPLAIN and checks that examined rows fall. Compare
+`before.interval` and `after.interval` for mean server times. The wall clock
+also includes CLI and setup time, so rates here are for testing normalization.
+Only the fixture administrator resets counters at the end to verify that the
+CLI rejects discontinuous intervals. Never reset shared counters.
+
 ## Application reads and write costs
 
 Run this experiment from a new output directory. It uses the same private

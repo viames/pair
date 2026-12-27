@@ -230,8 +230,10 @@ indexes without changing the database. Add `--workload` to prioritize indexes
 for application queries, including joins, correlated existence checks,
 simple group counts and flat `UNION` queries. Pair reports its coverage,
 weighs reads against write activity and estimates index space.
-Use `--covering` to compare a wider key with a shorter lookup and `--explain`
-to see SELECT plans with synthetic values. See the [index guide](UPGRADE_V5.md#mysql-indexes).
+Use `--snapshot`, `--since` and `--compare` to compare two traffic intervals
+without resetting MySQL counters. Add `--covering` to compare a wider key with
+a shorter lookup and `--explain` to see SELECT plans with synthetic values.
+See the [index guide](UPGRADE_V5.md#mysql-indexes).
 
 Choose unused module names and review generated code using the
 [generator guide](https://github.com/viames/pair/wiki/Generator).

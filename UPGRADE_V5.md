@@ -108,6 +108,22 @@ optional. Include `--covering` to compare a short lookup with an alternative
 that also stores projected columns. Check the observation period for imports
 or unusual write bursts before making a decision.
 
+To compare adjacent intervals, choose new files in a private directory.
+Run the commands below at three different times with traffic between them.
+Snapshots also require SELECT on `DIGEST` and `FIRST_SEEN`.
+
+```sh
+dir=$(mktemp -d)
+vendor/bin/pair db:indexes --workload --snapshot="$dir/a.json"
+vendor/bin/pair db:indexes --workload --since="$dir/a.json" --snapshot="$dir/b.json"
+vendor/bin/pair db:indexes --workload --since="$dir/b.json" --compare="$dir/a.json" --json
+```
+
+Compare `workload.interval` with `workload.comparison.previous`. Both
+use current metadata. Keep separate reports to preserve historical plans.
+Start again if counters reset or disappear. Files contain hashed identifiers,
+timestamps and counters. Protect them as operational data.
+
 Run `vendor/bin/pair db:indexes --workload --explain --json` before and
 after a reviewed migration on a copy. Pair reconstructs up to 20 SELECT
 plans using synthetic values and the indexes currently installed. Compare

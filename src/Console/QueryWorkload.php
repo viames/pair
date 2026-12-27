@@ -14,22 +14,31 @@ final class QueryWorkload {
 
 	private const PLAN_LIMIT = 20;
 
-	/** Read cumulative statistics without fetching SQL samples, replaying statements or changing instrumentation. */
-	public function read(\PDO $db, array $tables, bool $covering, ?string $only = null, bool $explain = false): array {
+	/** Keep the diagnostic's own metadata queries out of coverage and saved counters. */
+	public static function metadata(string $sql): bool {
+		return (bool)preg_match('/\bFROM `?(?:information_schema|performance_schema)`? *\./i', $sql);
+	}
+
+	/** Stream cumulative digests by default. Only interval mode needs stable IDs and timestamps. */
+	public function read(\PDO $db, array $tables, bool $covering, ?string $only = null, bool $explain = false, array $options = []): array {
+		$timed = (isset($options['--snapshot']) or isset($options['--since']));
 		try {
-			[$schema, $enabled, $size] = $db->query('SELECT DATABASE(), @@performance_schema, @@performance_schema_digests_size')->fetch(\PDO::FETCH_NUM);
+			$context = $db->query('SELECT DATABASE(), @@performance_schema, @@performance_schema_digests_size'
+				. ($timed ? ', @@server_uuid, UNIX_TIMESTAMP(NOW(6)) * 1000000' : ''))->fetch(\PDO::FETCH_NUM);
+			[$schema, $enabled, $size] = $context;
 			if (!$enabled or !$size) {
 				throw new \InvalidArgumentException('MySQL Performance Schema statement digests are disabled.');
 			}
-			// Stream digests and retain only aggregate candidates and a bounded set of expensive probes.
+			// The same read supplies all boundaries and any requested output snapshot.
 			$db->setAttribute(\Pdo\Mysql::ATTR_USE_BUFFERED_QUERY, false);
 			$sql = "SELECT DIGEST_TEXT, COUNT_STAR, SUM_ROWS_EXAMINED, SUM_ROWS_SENT,
-					SUM_NO_INDEX_USED, SUM_SORT_ROWS, SUM_TIMER_WAIT, SUM_ROWS_AFFECTED
-				FROM performance_schema.events_statements_summary_by_digest
+					SUM_NO_INDEX_USED, SUM_SORT_ROWS, SUM_TIMER_WAIT, SUM_ROWS_AFFECTED"
+				. ($timed ? ', DIGEST, UNIX_TIMESTAMP(FIRST_SEEN)' : '')
+				. " FROM performance_schema.events_statements_summary_by_digest
 				WHERE CAST(SCHEMA_NAME AS BINARY) = CAST(DATABASE() AS BINARY) AND COUNT_STAR > 0 AND SUM_ERRORS = 0
 				AND (DIGEST_TEXT LIKE 'SELECT % FROM %' OR DIGEST_TEXT LIKE 'UPDATE %' OR DIGEST_TEXT LIKE 'DELETE %'
 					OR DIGEST_TEXT LIKE 'INSERT %' OR DIGEST_TEXT LIKE 'REPLACE %')"
-				. ($explain ? ' ORDER BY SUM_TIMER_WAIT DESC, DIGEST_TEXT' : '');
+				. ($explain && !$timed ? ' ORDER BY SUM_TIMER_WAIT DESC, DIGEST_TEXT' : '');
 			try {
 				$rows = $db->query($sql);
 			} catch (\PDOException $error) {
@@ -40,10 +49,35 @@ final class QueryWorkload {
 				$rows = $db->query(str_replace('SUM_ROWS_AFFECTED', 'NULL', $sql));
 			}
 			$rows->setFetchMode(\PDO::FETCH_NUM);
-			return $this->analyze($schema, $tables, $rows, $covering, $only, $explain ? $db : null);
+			if (!$timed) {
+				return $this->analyze($schema, $tables, $rows, $covering, $only, $explain ? $db : null);
+			}
+			$window = new QueryWindow(hash('sha256', $context[3] . "\0" . $schema), (int)$context[4]);
+			$window->capture($rows);
 		} catch (\PDOException) {
-			throw new \InvalidArgumentException('Cannot read Performance Schema. Check SELECT on performance_schema.events_statements_summary_by_digest.');
+			throw new \InvalidArgumentException('Cannot read Performance Schema. Check SELECT on performance_schema.events_statements_summary_by_digest.'
+				. ($timed ? ' Snapshots also need DIGEST and FIRST_SEEN.' : ''));
 		}
+		$start = isset($options['--since']) ? $window->before($options['--since']) : null;
+		[$current, $interval] = $window->rows($start);
+		if ($explain) {
+			// Apply the plan limit to the most expensive statements in this interval.
+			usort($current, static fn(array $a, array $b): int => ($b[6] <=> $a[6]) ?: strcmp($a[0], $b[0]));
+		}
+		$report = $this->analyze($schema, $tables, $current, $covering, $only, $explain ? $db : null);
+		if ($interval) {
+			$report['interval'] = $interval;
+		}
+		if ($start and isset($options['--compare'])) {
+			[$prior, $earlier] = $start->rows($start->before($options['--compare']));
+			$previous = $this->analyze($schema, $tables, $prior, $covering, $only);
+			$previous['interval'] = $earlier;
+			$report['comparison'] = QueryWindow::compare($report, $previous);
+		}
+		if (isset($options['--snapshot'])) {
+			$window->save($options['--snapshot']);
+		}
+		return $report;
 	}
 
 	/** Keep only aggregate evidence and verified metadata names in the report. */
@@ -67,7 +101,7 @@ final class QueryWorkload {
 				}
 			}
 			// Do not count this command's own metadata queries.
-			if (preg_match('/\bFROM `?(?:information_schema|performance_schema)`? *\./i', $sql)) {
+			if (self::metadata($sql)) {
 				continue;
 			}
 			$observed++;

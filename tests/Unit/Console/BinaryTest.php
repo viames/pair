@@ -31,11 +31,16 @@ final class BinaryTest extends TestCase {
 		$this->assertSame(0, $help['exitCode']);
 		$this->assertStringContainsString('--json', $help['stdout']);
 		$this->assertStringContainsString('--explain', $help['stdout']);
+		$this->assertStringContainsString('--since=B --compare=A', $help['stdout']);
 		$this->assertStringContainsString('Coverage', $help['stdout']);
 		foreach ([['--apply'], ['--table=orders;'], ['--table=orders', '--table=users'],
 			['--workload', '--sql'], ['--workload', '--table=orders', '--columns=id'], ['--covering'],
 			['--explain'], ['--workload', '--explain=1'], ['--workload', '--explain', '--explain'],
 			['--workload', '--explain', '--sql'], ['--workload', '--explain', '--table=x', '--columns=y'],
+			['--snapshot=a'], ['--since=b'], ['--workload', '--compare=a'], ['--workload', '--since='],
+			['--workload', '--snapshot'], ['--workload', '--snapshot=a', '--snapshot=b'],
+			['--workload', '--since=a', '--sql'], ['--workload', '--snapshot=php://stdout'],
+			['--workload', '--since=file:///tmp/b'], ['--workload', '--since=b', '--compare=https://example.com/a'],
 			['--columns=id'], ['--sql', '--json'], ['--table=users', '--columns=email', '--sql']] as $args) {
 			$result = $this->execute($binary, ['db:indexes', ...$args]);
 			$this->assertSame(1, $result['exitCode']);

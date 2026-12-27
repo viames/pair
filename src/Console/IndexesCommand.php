@@ -9,7 +9,8 @@ use Pair\Core\Env;
 /** Read-only MySQL index diagnostics for developers and automation. */
 final class IndexesCommand {
 
-	private const USAGE = 'pair db:indexes [--path=/app] [--table=name [--columns=a,b]] [--workload [--covering] [--explain]] [--json|--sql] [--check]';
+	private const USAGE = 'pair db:indexes [--path=/app] [--table=name [--columns=a,b]] [--workload [--covering] [--explain]'
+		. ' [--snapshot=file] [--since=file [--compare=file]]] [--json|--sql] [--check]';
 
 	/** Parse strict options before attempting to open a connection. */
 	private function options(array $args): array {
@@ -19,6 +20,7 @@ final class IndexesCommand {
 			if (isset($options[$key]) or !match ($key) {
 				'--json', '--sql', '--check', '--workload', '--covering', '--explain' => null === $value,
 				'--path' => '' !== (string)$value,
+				'--snapshot', '--since', '--compare' => '' !== trim((string)$value) && !str_contains($value, '://'),
 				'--table' => preg_match('/^[a-zA-Z0-9_]+$/D', (string)$value),
 				'--columns' => preg_match('/^[a-zA-Z0-9_]+(?:,[a-zA-Z0-9_]+)*$/D', (string)$value),
 				default => false
@@ -29,7 +31,9 @@ final class IndexesCommand {
 		}
 		if (isset($options['--json'], $options['--sql'])
 			or (isset($options['--workload']) and (isset($options['--sql']) or isset($options['--columns'])))
-			or ((isset($options['--covering']) or isset($options['--explain'])) and !isset($options['--workload']))
+			or (isset($options['--compare']) and !isset($options['--since']))
+			or (!isset($options['--workload']) and (isset($options['--covering']) or isset($options['--explain'])
+				or isset($options['--snapshot']) or isset($options['--since'])))
 			or (isset($options['--columns'])
 			and (!isset($options['--table']) or isset($options['--sql'])))) {
 			throw new \InvalidArgumentException(self::USAGE);
@@ -90,8 +94,8 @@ final class IndexesCommand {
 	/** Keep workload suggestions out of both migration directions. */
 	private function workload(\PDO $db, array $tables, array $options): array {
 		$workload = (new QueryWorkload())->read($db, $tables, isset($options['--covering']),
-			$options['--table'] ?? null, isset($options['--explain']));
-		if (!$workload['observed']) {
+			$options['--table'] ?? null, isset($options['--explain']), $options);
+		if (!$workload['observed'] and !isset($options['--snapshot']) and !isset($options['--since'])) {
 			throw new \InvalidArgumentException('No eligible digests in this database. Check collection and run application queries first.');
 		}
 		$findings = [];
@@ -141,6 +145,26 @@ final class IndexesCommand {
 		}
 	}
 
+	/** Show rates and averages for each period, even when the current one is idle. */
+	private function intervals(array $stats): void {
+		foreach (['Previous' => $stats['comparison']['previous'] ?? null, 'Current' => $stats['interval']] as $name => $period) {
+			if (!$period) {
+				continue;
+			}
+			echo "$name schema interval (", $period['seconds'], " s)\n";
+			foreach (['reads', 'writes'] as $kind) {
+				$item = $period[$kind];
+				echo "  $kind  executions=$item[executions]  rate=$item[perSecond]/s  mean ms=",
+					$item['avgMs'] ?? 'n/a', '  mean rows examined=', $item['avgExamined'] ?? 'n/a', PHP_EOL;
+			}
+		}
+		foreach ($stats['comparison']['keys'] ?? [] as $key) {
+			echo "  $key[table]($key[key])  previous -> current  ",
+				$key['previous']['priority'] ?? 'absent', ' -> ', $key['current']['priority'] ?? 'absent',
+				'  executions/s ', $key['previous']['perSecond'] ?? '-', ' -> ', $key['current']['perSecond'] ?? '-', PHP_EOL;
+		}
+	}
+
 	/** Label synthetic estimates separately from observed counters and flag missing plans. */
 	private function plans(array $stats): void {
 		echo "EXPLAIN with synthetic values for ", count($stats['plans']), " SELECTs, $stats[omittedPlans] omitted by limit.\n";
@@ -173,6 +197,8 @@ final class IndexesCommand {
 		if (['--help'] === $args or ['-h'] === $args) {
 			echo self::USAGE, "\nRead-only metadata check. --sql prints a plan. --check exits 2 on findings.\n";
 			echo "--workload reviews Performance Schema digests without --sql or --columns.\n";
+			echo "--snapshot=A saves counters in a new local file. Use --since=A --snapshot=B for the next interval.\n";
+			echo "--since=B --compare=A compares A to B with B to now. Snapshots require DIGEST and FIRST_SEEN.\n";
 			echo "Coverage counts matched executions, unsupported shapes, missing paths and other tables.\n";
 			echo "Priorities weigh reads, writes and small results. Space is estimated. --covering compares alternative keys.\n";
 			echo "--explain adds estimated SELECT plans using synthetic values. No queries are replayed.\n";
@@ -213,6 +239,12 @@ final class IndexesCommand {
 			} else {
 				if (isset($report['workload'])) {
 					$stats = $report['workload'];
+					if (isset($stats['interval'])) {
+						$this->intervals($stats);
+					}
+					if (isset($options['--snapshot'])) {
+						echo "Saved workload snapshot.\n";
+					}
 					echo "$stats[matched] matched out of $stats[observed] schema digests.\n";
 					foreach ($stats['coverage'] as $bucket => $counts) {
 						if ($counts['digests']) {
