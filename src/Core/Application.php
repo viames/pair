@@ -261,10 +261,14 @@ class Application {
 			$this->headless();
 		}
 
-		// force utf8mb4
+		// New connections already initialize their charset. Reapply it only on an existing handle.
 		if (Env::get('DB_UTF8')) {
 			$db = Database::getInstance();
-			$db->setUtf8unicode();
+			if ($db->isConnected()) {
+				$db->setUtf8unicode();
+			} else {
+				$db->connect();
+			}
 		}
 
 		// raw calls will jump templates inclusion, so turn-out output buffer
@@ -874,31 +878,17 @@ class Application {
 				$allowedClasses = is_array($allowed) ? $allowed : [$allowed];
 			}
 
-			// as of PHP 8.4.0 supports throw_on_error
-			if (version_compare(PHP_VERSION, '8.4.0', '>=')) {
-				try {
-					$value = @unserialize($_COOKIE[$cookieName], [
-						'allowed_classes' => $allowedClasses,
-						'throw_on_error' => true
-					]);
-
-					// valid serialized false value
-					if (false === $value and 'b:0;' !== $_COOKIE[$cookieName]) {
-						$this->unsetPersistentState($stateName);
-						return null;
-					}
-
+			// Preserve serialized false while discarding malformed state on supported PHP versions.
+			try {
+				$value = @unserialize($_COOKIE[$cookieName], ['allowed_classes' => $allowedClasses]);
+				if (false !== $value or 'b:0;' === $_COOKIE[$cookieName]) {
 					return $value;
-				} catch (\Throwable $e) {
-					$this->unsetPersistentState($stateName);
-					return null;
 				}
-			} else if (Utilities::isSerialized($_COOKIE[$cookieName], $allowedClasses)) {
-				return unserialize($_COOKIE[$cookieName], ['allowed_classes' => $allowedClasses]);
-			} else {
-				$this->unsetPersistentState($stateName);
-				return null;
+			} catch (\Throwable $e) {
+				// A permitted class may throw during restoration.
 			}
+
+			$this->unsetPersistentState($stateName);
 
 		}
 

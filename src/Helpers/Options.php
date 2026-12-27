@@ -162,19 +162,20 @@ class Options {
 	/**
 	 * Load from DB and sets all options to this object.
 	 */
-	private function populate(): void {
+	private function populate(bool $force = false): void {
 
-		if (is_array($this->list)) {
+		if (!$force and is_array($this->list)) {
 			return;
 		}
 
 		$res = Database::load('SELECT * FROM `options` ORDER BY `group`');
 
-		$this->list = [];
+		// Publish a complete snapshot only after every value has been converted.
+		$list = [];
 
 		foreach ($res as $o) {
 
-			// esplode le options
+			// Expand selectable options.
 			if ('list'==$o->type) {
 
 				$listItems = explode('|', $o->list_options);
@@ -197,9 +198,11 @@ class Options {
 			// casting
 			$o->value = $this->castTo($o->value, $o->type);
 
-			$this->list[$o->name] = $o;
+			$list[$o->name] = $o;
 
 		}
+
+		$this->list = $list;
 
 	}
 
@@ -208,7 +211,7 @@ class Options {
 	 */
 	public function refresh(): void {
 
-		$this->populate();
+		$this->populate(true);
 
 	}
 

@@ -69,6 +69,19 @@ class ApplicationSessionCookieTest extends TestCase {
 
 	}
 
+	/** Serialized false is valid while a malformed value must be discarded. */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testStoredValues(): void {
+		$this->defineUrlPath('/pair-test');
+		$app = Application::getInstance();
+		$_COOKIE['PairTestApplicationView'] = 'b:0;';
+		$this->assertFalse($app->getPersistentState('view'));
+		$_COOKIE['PairTestApplicationView'] = 'invalid';
+		$this->assertNull($app->getPersistentState('view'));
+		$this->assertArrayNotHasKey('PairTestApplicationView', $_COOKIE);
+	}
+
 	/** A rejected cookie must raise the documented exception and preserve the last accepted state. */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState(false)]

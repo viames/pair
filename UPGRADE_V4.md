@@ -10,6 +10,18 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 
+### Pair 4.5.x maintenance changes (unreleased)
+
+Pair requires `psr/log` 2 or 3. Version 1 accepts untyped messages and cannot
+load Pair's typed logger. Run `composer why psr/log` before updating and
+upgrade any package that requires only 1.x. Refresh the application lock with
+`composer update viames/pair psr/log --with-all-dependencies` and review it.
+Restore the previous application lock and install it to roll back.
+
+`Options::getInstance()->refresh()` now replaces the cached snapshot.
+A newly opened PDO connection initializes its charset only once.
+Cookie reads preserve serialized false and discard malformed state.
+
 ### Pair 4.5.1: ORM, adapter contracts and framework quality
 
 Pair 4.5.1 keeps the PHP and MySQL requirements of 4.4.11 and introduces no
