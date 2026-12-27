@@ -25,6 +25,7 @@ class Env {
 		'DB_UTF8' => true,
 		'OAUTH2_TOKEN_LIFETIME' => OAuth2Token::LIFETIME,
 		'PAIR_SINGLE_SESSION' => true,
+		'PAIR_SESSION_CLEANUP_INTERVAL' => 60,
 		'PAIR_AUDIT_ALL' => true,
 		'PAIR_AUTH_BY_EMAIL' => true,
 		'PAIR_PASSWORD_HASH_ALGORITHM' => 'auto',

@@ -3,6 +3,7 @@
 namespace Pair\Models;
 
 use Pair\Core\Application;
+use Pair\Core\Env;
 use Pair\Orm\ActiveRecord;
 use Pair\Orm\Database;
 
@@ -100,6 +101,55 @@ class Session extends ActiveRecord {
 		$this->bindAsFloat('timezoneOffset');
 
 		$this->bindAsInteger('userId', 'formerUserId');
+
+	}
+
+	/**
+	 * Coordinate periodic bulk deletion across workers sharing the application temp directory.
+	 * Each presented session is still checked for expiration independently.
+	 */
+	public static function cleanIfDue(int $sessionTime): void {
+
+		$interval = (int)Env::get('PAIR_SESSION_CLEANUP_INTERVAL');
+		if ($interval <= 0 or !defined('TEMP_PATH')) {
+			self::cleanOlderThan($sessionTime);
+			return;
+		}
+
+		if (!is_dir(TEMP_PATH)) {
+			@mkdir(TEMP_PATH, 0700, true);
+		}
+		$file = TEMP_PATH . 'session-cleanup.lock';
+		$handle = is_link($file) ? false : @fopen($file, 'c+');
+		if (!$handle) {
+			// Retain the previous cleanup behavior on read-only deployments.
+			self::cleanOlderThan($sessionTime);
+			return;
+		}
+
+		try {
+			if (!flock($handle, LOCK_EX | LOCK_NB, $busy)) {
+				if (!$busy) {
+					self::cleanOlderThan($sessionTime);
+				}
+				return;
+			}
+
+			// A changed lifetime or a clock rollback invalidates the previous marker.
+			[$last, $minutes] = array_pad(explode(' ', (string)fgets($handle, 64)), 2, null);
+			$age = time() - (int)$last;
+			if ($sessionTime === (int)$minutes and $age >= 0 and $age < $interval) {
+				return;
+			}
+
+			self::cleanOlderThan($sessionTime);
+			// Record only successful cleanup. A failed query must be retryable.
+			rewind($handle);
+			ftruncate($handle, 0);
+			fwrite($handle, time() . ' ' . $sessionTime);
+		} finally {
+			fclose($handle);
+		}
 
 	}
 

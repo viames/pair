@@ -28,6 +28,9 @@ class Options {
 	 */
 	private ?array $list = null;
 
+	/** Cache the bootstrap lookup until a full snapshot becomes available. */
+	private ?\stdClass $sessionOption = null;
+
 	/**
 	 * Constructor, connects to database.
 	 */
@@ -98,7 +101,19 @@ class Options {
 
 		$self = static::getInstance();
 
-		$self->populate();
+		// Avoid loading and decrypting the whole options table just to check a session.
+		if ('session_time' === $name and null === $self->list) {
+			if (null === $self->sessionOption) {
+				$row = Database::load('SELECT `type`, `value` FROM `options` WHERE `name` = ?', [$name], Database::OBJECT);
+				if ($row instanceof \stdClass) {
+					$row->value = $self->castTo($row->value, $row->type);
+					$self->sessionOption = $row;
+				}
+			}
+			if ($self->sessionOption) {
+				return $self->sessionOption->value;
+			}
+		}
 
 		if (!static::exists($name)) {
 			$logger = Logger::getInstance();
@@ -203,6 +218,7 @@ class Options {
 		}
 
 		$this->list = $list;
+		$this->sessionOption = null;
 
 	}
 

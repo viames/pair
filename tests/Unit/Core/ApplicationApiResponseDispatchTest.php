@@ -11,6 +11,40 @@ use Pair\Tests\Support\TestCase;
  */
 class ApplicationApiResponseDispatchTest extends TestCase {
 
+	/** Public endpoints share their request with middleware and omit session maintenance. */
+	public function testPublicAction(): void {
+		$path = $this->createFixtureApplication(<<<'PHP'
+<?php
+final class apiController extends \Pair\Api\ApiController {
+	private bool $shared;
+
+	/** Capture the identity seen during dispatch. */
+	protected function _init(): void {
+		parent::_init();
+		$this->shared = $this->request === $this->app->apiRequest();
+	}
+
+	/** Allow just the synthetic public endpoint. */
+	public function allowsUnauthenticatedAction(string $routerAction, string $methodName): bool {
+		return 'catalog' === $routerAction;
+	}
+
+	/** Report whether the request was reused. */
+	public function catalogAction(): \Pair\Http\JsonResponse {
+		return new \Pair\Http\JsonResponse(['shared' => $this->shared]);
+	}
+}
+PHP);
+		try {
+			$result = $this->runFixtureApplication($path, 'catalog');
+		} finally {
+			$this->removeDirectory($path);
+		}
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame([], $this->extractSessionCleanupArguments($result['stderr']));
+		$this->assertJsonStringEqualsJsonString('{"shared":true}', $result['stdout']);
+	}
+
 	/**
 	 * Verify the API runtime enters headless mode before controller construction and sends the explicit response.
 	 */
@@ -453,7 +487,7 @@ PHP
 			'	final class Session {',
 			'',
 			'		/**',
-			'		 * Arguments received by cleanOlderThan().',
+			'		 * Arguments received by cleanIfDue().',
 			'		 *',
 			'		 * @var	list<int>',
 			'		 */',
@@ -462,7 +496,7 @@ PHP
 			'		/**',
 			'		 * Record the cleanup request instead of talking to the database.',
 			'		 */',
-			'		public static function cleanOlderThan(int $sessionTime): void {',
+			'		public static function cleanIfDue(int $sessionTime): void {',
 			'',
 			'			self::$cleanArguments[] = $sessionTime;',
 			'',

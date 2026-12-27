@@ -149,5 +149,7 @@ account for CPU model, power settings or other processes. Increment
 
 `--quick` runs three short batches of 100 iterations for testing the command.
 Its results cannot be compared with regular runs. CI saves a full JSON report
-for each PHP version for 30 days. It checks that the suite can run successfully
-and leaves timing thresholds to comparisons on controlled hardware.
+for each PHP version for 30 days. Pull requests also run the base commit
+on the same runner. A regression above 25% triggers one repeat. A second
+failed comparison fails the job. Inspect both reports and reproduce the
+result on idle hardware. These CLI scenarios do not measure HTTP latency.

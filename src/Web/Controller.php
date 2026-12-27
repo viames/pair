@@ -49,9 +49,6 @@ abstract class Controller {
 		$this->router = Router::getInstance();
 		$this->requestInput = Input::fromGlobals();
 
-		$reflection = new \ReflectionClass($this);
-		$this->modulePath = dirname((string)$reflection->getFileName());
-
 		$this->boot();
 
 	}
@@ -258,6 +255,9 @@ abstract class Controller {
 	 * Resolve a relative path inside the current module.
 	 */
 	protected function modulePath(?string $path = null): string {
+
+		// Resolve the declaring file only for controllers that need a layout or resource.
+		$this->modulePath ??= dirname((string)(new \ReflectionClass($this))->getFileName());
 
 		if (is_null($path) or $path === '') {
 			return $this->modulePath;

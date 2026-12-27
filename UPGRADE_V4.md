@@ -10,6 +10,19 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 
+### Pair 4.6 performance changes (unreleased)
+
+Application startup now defers new database connections until first use.
+Public API actions without credentials can avoid SQL entirely when their
+middleware and handlers do not use storage. The controller shares the
+request captured before its boot hook. Session lifetime is read separately
+when it is the first option requested.
+
+Bulk session cleanup defaults to once per 60 seconds per application temp
+directory. Expiration checks remain immediate. Use a private writable temp
+directory per application. Set `PAIR_SESSION_CLEANUP_INTERVAL=0` for the
+previous cleanup frequency. No schema change is needed.
+
 ### Pair 4.5.x maintenance changes (unreleased)
 
 Pair requires `psr/log` 2 or 3. Version 1 accepts untyped messages and cannot

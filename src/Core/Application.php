@@ -69,6 +69,9 @@ class Application {
 	 */
 	private array $apiModules = ['api'];
 
+	/** Request shared only during API controller construction. */
+	private ?Request $apiRequest = null;
+
 	/**
 	 * Runtime adapter registry, created lazily for tests and lightweight bootstraps.
 	 */
@@ -217,6 +220,13 @@ class Application {
 		]
 	];
 
+	/** Supply the dispatch request or an independent request outside dispatch. */
+	public function apiRequest(): Request {
+
+		return $this->apiRequest ?? new Request();
+
+	}
+
 	/**
 	 * Private constructor called by getInstance(). No LogBar calls here.
 	 */
@@ -261,14 +271,9 @@ class Application {
 			$this->headless();
 		}
 
-		// New connections already initialize their charset. Reapply it only on an existing handle.
-		if (Env::get('DB_UTF8')) {
-			$db = Database::getInstance();
-			if ($db->isConnected()) {
-				$db->setUtf8unicode();
-			} else {
-				$db->connect();
-			}
+		// Leave unopened connections lazy. Database initializes the charset on first use.
+		if (Env::get('DB_UTF8') and class_exists(Database::class, false) and Database::getInstance()->isConnected()) {
+			Database::getInstance()->setUtf8unicode();
 		}
 
 		// raw calls will jump templates inclusion, so turn-out output buffer
@@ -1039,15 +1044,27 @@ class Application {
 		// API controllers must skip legacy view bootstrapping from the moment they are instantiated.
 		$this->headless(true);
 
-		// new API Controller instance
-		$apiCtl = new $ctlName();
+		// Preserve the credential snapshot captured before the controller boot hook.
+		$this->apiRequest = $request;
+		try {
+			$apiCtl = new $ctlName();
+		} finally {
+			$this->apiRequest = null;
+		}
 
-		// normalize session lifetime and cleanup stale sessions also for API traffic.
-		$sessionTime = max(1, (int)Options::get('session_time'));
-		Session::cleanOlderThan($sessionTime);
-
-		// set the action function
 		$action = $router->action ? $router->action . 'Action' : 'defaultAction';
+
+		// Evaluate the public hook once, with the same precedence as the authentication chain.
+		$public = (!$bearerToken
+			and !in_array($router->action, ['auth', 'signup'], true)
+			and $apiCtl instanceof \Pair\Api\ApiController
+			and (('whatsappWebhook' == $router->action and method_exists($apiCtl, $action))
+				or $apiCtl->allowsUnauthenticatedAction((string)$router->action, $action)));
+
+		if (!$public or $sid) {
+			$sessionTime = max(1, (int)Options::get('session_time'));
+			Session::cleanIfDue($sessionTime);
+		}
 
 		// check for Oauth2 Bearer token via http header
 		if ($bearerToken) {
@@ -1116,16 +1133,9 @@ class Application {
 
 			// continue with apiCtl action
 
-		// Meta WhatsApp webhooks are authenticated with verify token and request signature,
-		// so they do not use Pair session IDs nor OAuth bearer tokens.
-		} else if ('whatsappWebhook' == $router->action and $apiCtl instanceof \Pair\Api\ApiController and method_exists($apiCtl, $action)) {
+		} else if ($public) {
 
-			// continue with apiCtl action
-
-		// Application controllers may explicitly expose safe read-only API actions before authentication.
-		} else if ($apiCtl instanceof \Pair\Api\ApiController and $apiCtl->allowsUnauthenticatedAction((string)$router->action, $action)) {
-
-			// continue with apiCtl action
+			// Public actions and signed webhooks still run the middleware pipeline.
 
 		// passkey login ceremony can start without sid, challenge is stored in PHP session
 		} else if ('passkey' == $router->action and !$sid) {
@@ -1393,7 +1403,7 @@ class Application {
 		$sessionTime = max(1, (int)Options::get('session_time'));
 
 		// clean all old sessions
-		Session::cleanOlderThan($sessionTime);
+		Session::cleanIfDue($sessionTime);
 
 		// can be customized before Application is initialized
 		$userClass = $this->userClass;

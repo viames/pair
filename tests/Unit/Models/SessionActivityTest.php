@@ -42,6 +42,47 @@ final class SessionActivityTest extends TestCase {
 		parent::tearDown();
 	}
 
+	/** Simulate independent requests, including a busy worker and a disabled interval. */
+	public function testCleanupInterval(): void {
+		$marker = TEMP_PATH . 'session-cleanup.lock';
+		$previous = $_ENV['PAIR_SESSION_CLEANUP_INTERVAL'] ?? null;
+		$cache = new \ReflectionProperty(Session::class, 'cleanedSessionTimes');
+		$original = $cache->getValue();
+		$pdo = $this->createMock(\PDO::class);
+		$pdo->expects($this->exactly(3))->method('prepare')->willReturn($this->createStub(\PDOStatement::class));
+		$db = (new \ReflectionClass(Database::class))->newInstanceWithoutConstructor();
+		(new \ReflectionProperty(Database::class, 'handler'))->setValue($db, $pdo);
+		(new \ReflectionProperty(Database::class, 'instance'))->setValue(null, $db);
+
+		$lock = fopen($marker, 'w+');
+		try {
+			$_ENV['PAIR_SESSION_CLEANUP_INTERVAL'] = 60;
+			$cache->setValue(null, []);
+			flock($lock, LOCK_EX);
+			Session::cleanIfDue(30);
+			$this->assertSame([], $cache->getValue());
+			flock($lock, LOCK_UN);
+			Session::cleanIfDue(30);
+			$this->assertSame([30 => true], $cache->getValue());
+			$cache->setValue(null, []);
+			Session::cleanIfDue(30);
+			$this->assertSame([], $cache->getValue());
+			Session::cleanIfDue(20);
+			$this->assertSame([20 => true], $cache->getValue());
+			$cache->setValue(null, []);
+			$_ENV['PAIR_SESSION_CLEANUP_INTERVAL'] = 0;
+			Session::cleanIfDue(20);
+		} finally {
+			fclose($lock);
+			unlink($marker);
+			$cache->setValue(null, $original);
+			unset($_ENV['PAIR_SESSION_CLEANUP_INTERVAL']);
+			if (null !== $previous) {
+				$_ENV['PAIR_SESSION_CLEANUP_INTERVAL'] = $previous;
+			}
+		}
+	}
+
 	/** Different seconds are persisted, while repeated touches retain the newest in-memory time. */
 	public function testActivityPrecision(): void {
 		$session = new Session();

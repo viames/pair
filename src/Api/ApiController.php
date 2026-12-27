@@ -59,7 +59,7 @@ abstract class ApiController extends Controller {
 	 */
 	protected function boot(): void {
 
-		$this->request = new Request();
+		$this->request = $this->app->apiRequest();
 		$this->pipeline = new MiddlewarePipeline();
 		$this->_init();
 

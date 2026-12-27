@@ -47,15 +47,33 @@ jobs:
         run: composer analyse
 
       - name: Measure Pair performance
-        run: composer benchmark -- --json > "$RUNNER_TEMP/pair-benchmark.json"
         env:
           XDEBUG_MODE: 'off'
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          report="$RUNNER_TEMP/pair-benchmark.json"
+          if [[ -z "$BASE_SHA" ]]; then
+            composer benchmark -- --json > "$report"
+            exit 0
+          fi
+          base="$RUNNER_TEMP/pair-base"
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$base" "$BASE_SHA"
+          composer install --working-dir="$base" --no-interaction --no-progress --no-plugins --no-scripts
+          reference="$RUNNER_TEMP/pair-reference.json"
+          php "$base/scripts/benchmark-v4.php" --suite --json > "$reference"
+          # Repeat once to reduce false alarms from transient runner contention.
+          composer benchmark -- --json --compare="$reference" --threshold=25 > "$report" ||
+            composer benchmark -- --json --compare="$reference" --threshold=25 > "$report"
 
       - name: Save benchmark report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pair-benchmark-php-${{ matrix.php-version }}
-          path: ${{ runner.temp }}/pair-benchmark.json
+          path: |
+            ${{ runner.temp }}/pair-benchmark.json
+            ${{ runner.temp }}/pair-reference.json
           if-no-files-found: error
           retention-days: 30
 
