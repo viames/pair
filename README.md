@@ -1,4 +1,4 @@
-![Pair — Build fast PHP apps with coding agents](https://raw.githubusercontent.com/viames/pair/main/.github/assets/cover-framework.jpg?v=2)
+![Pair — Build fast PHP apps with coding agents](https://raw.githubusercontent.com/viames/pair/main/.github/assets/cover-coding-agents.jpg)
 
 # Pair
 
