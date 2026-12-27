@@ -94,8 +94,9 @@ as positive integers. For example, use the following shape.
 
 Pass `--reference /path/to/earlier/vendor/bin/pair` to measure another
 workload CLI against the same counters. Compare `matched` and `observed`
-and inspect `current.coverage`. Ten statements should produce plans, one
-count with exclusions has no useful lookup, and a UNION is unsupported.
+and inspect `current.coverage`. Eleven statements should produce plans,
+including one `UNION ALL` with two lookups on the same table. The count
+with only exclusions has no useful lookup.
 The test checks the child table filter separately and rejects any DDL
 or sample values in the report.
 

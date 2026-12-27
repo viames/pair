@@ -98,20 +98,22 @@ final class QueryWorkload {
 				$plan = count($probes) + 1;
 				$probes[$plan] = [$probe, $calls, $time];
 			}
-			foreach ($paths as $table => $path) {
+			$candidates = [];
+			foreach ($paths as $table => $variants) {
 				if ($read) {
 					$advice->read((string)$table, (int)$calls);
 				}
-				if (!$path) {
-					continue;
+				foreach ($variants as $path) {
+					if (!$path or !($candidate = $this->candidate($tables[$table], $path, $covering))) {
+						continue;
+					}
+					// Repeated UNION arms and equivalent equality orders share the statement counters.
+					[$key, , $signature] = $candidate;
+					$id = $shapes[$table . ':' . $signature] ??= $table . ':' . $key;
+					$candidates[$id] ??= [$table, $candidate];
 				}
-				$candidate = $this->candidate($tables[$table], $path, $covering);
-				if (!$candidate) {
-					continue;
-				}
-				[$key, $kind, $signature, $lookup, $invisible] = $candidate;
-				// Different predicates can lead to the same physical key.
-				$id = $shapes[$table . ':' . $signature] ??= $table . ':' . $key;
+			}
+			foreach ($candidates as $id => [$table, [$key, $kind, , $lookup, $invisible]]) {
 				$groups[$id] ??= compact('table', 'key', 'kind') + [
 					'executions' => 0, 'reads' => 0, 'readRows' => 0, 'examined' => 0, 'sent' => 0,
 					'noIndex' => 0, 'sortRows' => 0, 'totalMs' => 0

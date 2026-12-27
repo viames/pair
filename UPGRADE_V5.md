@@ -99,7 +99,8 @@ normalized statement statistics for the configured database. It requires
 MySQL Performance Schema digest collection and read access to selected
 statistics. Check `workload.coverage` for execution counts and time outside
 the analysis, including unsupported statements. Simple joins, correlated
-existence checks and single-column group counts are supported. Add
+existence checks, single-column group counts and flat `UNION` queries
+with up to four SELECTs are supported. Add
 `--table=orders` to focus on one table. Review an `invisible-index` warning
 before adding a potentially redundant key. Review `priority`, estimated InnoDB space
 and writes that could affect the key. Access to `SUM_ROWS_AFFECTED` is

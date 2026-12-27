@@ -328,6 +328,63 @@ final class QueryWorkloadTest extends TestCase {
 		$this->assertSame(6, $unsupported['coverage']['unsupported']['digests']);
 	}
 
+	/** Reusing a table and an equality prefix across arms must not inflate traffic. */
+	public function testUnion(): void {
+		$query = 'SELECT o.id FROM orders o WHERE o.status = ? AND o.tenant_id = ?'
+			. ' UNION ALL SELECT id FROM orders WHERE tenant_id = ? AND status = ?'
+			. ' UNION DISTINCTROW SELECT id FROM orders WHERE user_id = ?'
+			. ' UNION SELECT o.id FROM users o WHERE o.tenant_id = ? LIMIT ? OFFSET ?';
+		$report = $this->runShapes([$query], [], true);
+		$this->assertSame(1, $report['matched']);
+		$this->assertSame(10, $report['coverage']['matched']['executions']);
+		$this->assertSame(['status,tenant_id', 'user_id', 'tenant_id'], array_column($report['suggestions'], 'key'));
+		foreach ($report['suggestions'] as $item) {
+			$this->assertSame(10, $item['activity']['select']);
+			$this->assertSame(10, $item['executions']);
+			$this->assertSame(3000, $item['examined']);
+			$this->assertSame(1.0, $item['totalMs']);
+		}
+		$scoped = $this->runShapes([$query], [], false, 'users');
+		$this->assertSame(['users'], array_column($scoped['suggestions'], 'table'));
+		$this->assertSame(1, $this->runShapes([$query], [], false, 'items')['coverage']['outsideTable']['digests']);
+	}
+
+	/** Reconstruct one probe from verified names, including a joined arm and one global limit. */
+	public function testUnionProbe(): void {
+		$tables = ['orders' => ['columns' => ['id' => ['int'], 'user_id' => ['int']], 'engine' => 'InnoDB'],
+			'users' => ['columns' => ['id' => ['int']], 'indexes' => [], 'engine' => 'InnoDB']];
+		$sql = 'SELECT o.id AS private_name FROM orders o JOIN users u ON u.id = o.user_id WHERE u.id = ?'
+			. ' UNION ALL SELECT `id` FROM `users` WHERE `id` IN (...)'
+			. ' UNION DISTINCT SELECT id FROM orders WHERE id = ? LIMIT ? , ?';
+		[, $probe] = (new QueryShape())->parse($sql, 'shop', $tables);
+		$this->assertSame('SELECT `orders`.`id` FROM `orders` INNER JOIN `users` ON `orders`.`user_id` = `users`.`id`'
+			. ' WHERE `users`.`id` = 1 UNION ALL SELECT `users`.`id` FROM `users` WHERE `users`.`id` IN (1, 2)'
+			. ' UNION SELECT `orders`.`id` FROM `orders` WHERE `orders`.`id` = 1 LIMIT 20', $probe);
+	}
+
+	/** Never suggest a key for just the recognized half of an unsupported set operation. */
+	public function testUnionRejections(): void {
+		$arm = 'SELECT id FROM orders WHERE status = ?';
+		$prefix = $arm . ' UNION ALL ';
+		$cases = [
+			$prefix . 'SELECT id FROM other.orders WHERE status = ?',
+			$prefix . 'SELECT * FROM orders WHERE user_id = ?',
+			$prefix . 'SELECT id , status FROM orders WHERE user_id = ?',
+			$prefix . 'SELECT SUM ( id ) FROM orders WHERE user_id = ?',
+			$prefix . 'SELECT id FROM orders WHERE user_id = ? OR cents = ?',
+			$prefix . 'SELECT id FROM orders WHERE status = "private"',
+			$prefix . 'DELETE FROM users WHERE id = ?',
+			$prefix . $arm . ' ORDER BY id LIMIT ?',
+			$arm . ' LIMIT ? UNION ' . $arm,
+			'SELECT id FROM users WHERE EXISTS ( ' . $prefix . $arm . ' )',
+			str_repeat($prefix, 4) . $arm,
+			str_repeat($prefix, 100) . $arm,
+		];
+		$report = $this->runShapes($cases);
+		$this->assertSame([], $report['suggestions']);
+		$this->assertSame(count($cases), $report['coverage']['unsupported']['digests']);
+	}
+
 	/** Pair's Bearer lookup uses result aliases and already has both unique keys. */
 	public function testBearerPlan(): void {
 		$base = ['engine' => 'InnoDB', 'indexes' => ['PRIMARY' => $this->key(['id'], true)]];

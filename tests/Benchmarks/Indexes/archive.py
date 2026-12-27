@@ -59,7 +59,7 @@ def seed(sql, profile):
 
 
 def statements():
-    """Cover date pagination, exclusions, taxonomy lookups and deliberately unsupported queries."""
+    """Cover date pagination, exclusions, taxonomy lookups and a repeated-table UNION."""
     page = 'SELECT a.id FROM articles a WHERE a.id NOT IN (3,5,7) AND '
     recent = ' ORDER BY a.published_at DESC,a.id DESC LIMIT 12'
     child = ("SELECT 1 FROM article_terms t WHERE t.article_id=a.id AND t.taxonomy='tags' "
@@ -130,14 +130,14 @@ def run(binary, profile, reference):
             data['reference'] = inspect(reference, socket.parent, password)
         report = data['current'] = inspect(binary, socket.parent, password)
         coverage = report['coverage']
-        if (report['suggestions'] or report['observed'] != len(queries) or report['matched'] != 10
-                or coverage['matched']['executions'] != 10*REPEATS or coverage['unsupported']['digests'] != 1
+        if (report['suggestions'] or report['observed'] != len(queries) or report['matched'] != 11
+                or coverage['matched']['executions'] != 11*REPEATS or coverage['unsupported']['digests'] != 0
                 or coverage['noPath']['digests'] != 1 or sum(g['executions'] for g in coverage.values()) != data['executions']):
             raise RuntimeError(f"Unexpected coverage {coverage} or advice {report['suggestions']}")
-        if len(report['plans']) != 10 or not all(p['status'] == 'estimated' for p in report['plans']):
+        if len(report['plans']) != 11 or not all(p['status'] == 'estimated' for p in report['plans']):
             raise RuntimeError('Missing EXPLAIN plans')
         scoped = inspect(binary, socket.parent, password, 'article_terms')
-        if (scoped['matched'] != 6 or scoped['coverage']['outsideTable']['digests'] != 4
+        if (scoped['matched'] != 6 or scoped['coverage']['outsideTable']['digests'] != 5
                 or any(step['table'] != 'article_terms' for p in scoped['plans'] for step in p['steps'])):
             raise RuntimeError('Incorrect correlated table scope')
 

@@ -294,11 +294,60 @@ final class QueryShape {
 		return $paths + $this->subquery;
 	}
 
-	/** Return table paths and a synthetic SELECT, or reject the entire digest on unsupported syntax. */
+	/** Resolve each flat UNION arm independently. Only the complete statement can supply a plan. */
+	private function union(string $sql, string $schema, array $tables): ?array {
+		// A global LIMIT never belongs to the last table. Global ordering needs result-column resolution.
+		$sql = preg_replace('/ LIMIT \?(?:(?: ,| OFFSET) \?)?$/iD', '', $sql, 1, $limited);
+		$parts = preg_split('/ (UNION(?: ALL| DISTINCT(?:ROW)?)?) /i', $sql, -1, PREG_SPLIT_DELIM_CAPTURE);
+		if (count($parts) < 3 or count($parts) > 7 or preg_match('/\b(?:ORDER BY|LIMIT)\b/i', $sql)) {
+			return null;
+		}
+		$paths = [];
+		$probe = '';
+		$width = null;
+		foreach ($parts as $i => $part) {
+			if ($i % 2) {
+				// MySQL can normalize DISTINCT to DISTINCTROW. Both have UNION's default semantics.
+				$probe .= 'UNION ALL' === strtoupper($part) ? ' UNION ALL ' : ' UNION ';
+				continue;
+			}
+			if (!str_starts_with($part, 'SELECT ') or 1 !== preg_match_all('/\bSELECT\b/i', $part)
+				or substr_count($part, '(') !== substr_count($part, ')')) {
+				return null;
+			}
+			$arm = (new self())->branch($part, $schema, $tables);
+			if (!$arm or !$arm[1]) {
+				return null;
+			}
+			// Check only the reconstructed projection. Wildcards have an unknown expansion.
+			$fields = explode(' FROM ', $arm[1], 2)[0];
+			$commas = substr_count($fields, ',');
+			$width ??= $commas;
+			if ($width !== $commas or str_contains(str_replace('COUNT(*)', '', $fields), '*')) {
+				return null;
+			}
+			foreach ($arm[0] as $table => $path) {
+				$paths[$table][] = $path;
+			}
+			$probe .= $arm[1];
+		}
+		return [$paths, $probe . ($limited ? ' LIMIT 20' : '')];
+	}
+
+	/** Return all paths by table and a synthetic SELECT, or reject the entire digest. */
 	public function parse(string $sql, string $schema, array $tables): ?array {
 		if (strlen($sql) > 4096 or substr_count($sql, '(') !== substr_count($sql, ')')) {
 			return null;
 		}
+		if (false !== stripos($sql, ' UNION ')) {
+			return $this->union(trim($sql), $schema, $tables);
+		}
+		$shape = $this->branch($sql, $schema, $tables);
+		return $shape ? [array_map(static fn(array $path): array => [$path], $shape[0]), $shape[1]] : null;
+	}
+
+	/** Resolve a single SELECT, UPDATE or DELETE within its own alias scope. */
+	private function branch(string $sql, string $schema, array $tables): ?array {
 		$sql = preg_replace('/`(\w+)`/', '$1', trim($sql));
 		$sql = preg_replace('/\s*\.\s*/', '.', $sql);
 		if (strpbrk($sql, "`'\";") or preg_match('/\b(?:UNION|OR|HAVING|WITH|RIGHT|CROSS|NATURAL|STRAIGHT_JOIN)\b/i', $sql)) {
