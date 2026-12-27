@@ -1,8 +1,11 @@
-![Pair, an open-source PHP framework](https://raw.githubusercontent.com/viames/pair/main/.github/assets/cover-framework.jpg)
+![Pair — Build fast PHP apps with coding agents](https://raw.githubusercontent.com/viames/pair/main/.github/assets/cover-framework.jpg?v=2)
 
 # Pair
 
-**A lightweight PHP framework for maintainable, server-rendered applications.**
+**Build fast PHP apps with coding agents**
+
+Pair is an open-source PHP framework for server-rendered applications, with
+explicit architecture and no required frontend build step.
 
 [Website](https://viames.github.io/pair/) ·
 [Packagist](https://packagist.org/packages/viames/pair) ·
