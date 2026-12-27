@@ -50,6 +50,8 @@ final class QueryWorkload {
 	public function analyze(string $schema, array $tables, iterable $rows, bool $covering, ?string $only = null, ?\PDO $explain = null): array {
 		$advice = new IndexAdvice();
 		$groups = $shapes = $probes = $lookups = [];
+		$coverage = array_fill_keys(['matched', 'unsupported', 'noPath', 'outsideTable'],
+			['digests' => 0, 'executions' => 0, 'examined' => 0, 'totalMs' => 0]);
 		$observed = $matched = $eligible = 0;
 		foreach ($rows as $row) {
 			[$sql, $calls, $examined, $sent, $scans, $sorted, $time] = $row;
@@ -70,13 +72,22 @@ final class QueryWorkload {
 			}
 			$observed++;
 			$shape = (new QueryShape())->parse($sql, $schema, $tables);
-			if (!$shape) {
-				continue;
-			}
-			[$paths, $probe] = $shape;
+			[$paths, $probe] = $shape ?? [[], null];
+			$hasPath = (bool)$paths;
 			if (null !== $only) {
 				$paths = array_intersect_key($paths, [$only => true]);
 			}
+			// Count a statement once, even if a join produces several suggestions or none.
+			$bucket = match (true) {
+				!$shape => 'unsupported',
+				!$hasPath => 'noPath',
+				!$paths => 'outsideTable',
+				default => 'matched'
+			};
+			$coverage[$bucket]['digests']++;
+			$coverage[$bucket]['executions'] += $calls;
+			$coverage[$bucket]['examined'] += $examined;
+			$coverage[$bucket]['totalMs'] += $time / 1e9;
 			if (!$paths) {
 				continue;
 			}
@@ -98,13 +109,16 @@ final class QueryWorkload {
 				if (!$candidate) {
 					continue;
 				}
-				[$key, $kind, $signature, $lookup] = $candidate;
+				[$key, $kind, $signature, $lookup, $invisible] = $candidate;
 				// Different predicates can lead to the same physical key.
 				$id = $shapes[$table . ':' . $signature] ??= $table . ':' . $key;
 				$groups[$id] ??= compact('table', 'key', 'kind') + [
 					'executions' => 0, 'reads' => 0, 'readRows' => 0, 'examined' => 0, 'sent' => 0,
 					'noIndex' => 0, 'sortRows' => 0, 'totalMs' => 0
 				];
+				if ($invisible) {
+					$groups[$id]['invisible'] = true;
+				}
 				if ($lookup) {
 					// The same prefix can serve different filters and sorts. Check coverage for every use.
 					[$fields, $covered] = $lookup;
@@ -147,7 +161,10 @@ final class QueryWorkload {
 		foreach ($suggestions as $i => $item) {
 			$suggestions[$i]['totalMs'] = round($item['totalMs'], 3);
 		}
-		$result = compact('observed', 'matched', 'suggestions');
+		foreach ($coverage as $bucket => $counts) {
+			$coverage[$bucket]['totalMs'] = round($counts['totalMs'], 3);
+		}
+		$result = compact('observed', 'matched', 'suggestions', 'coverage');
 		if ($explain) {
 			// MySQL must finish the unbuffered digest read before planning any SELECT.
 			$result['plans'] = [];
@@ -195,17 +212,18 @@ final class QueryWorkload {
 		if ($extra and (count($extra) > 2 or !$this->narrow($data, array_merge($fields, $extra)))) {
 			$extra = [];
 		}
-		if ($this->covered($data, $equal, $tail, $extra, $nulls)) {
+		$coverage = $this->coverage($data, $equal, $tail, $extra, $nulls);
+		if ('visible' === $coverage) {
 			return null;
 		}
-		$lookup = $extra ? [$fields, $this->covered($data, $equal, $tail, [], $nulls)] : [];
+		$lookup = $extra ? [$fields, 'visible' === $this->coverage($data, $equal, $tail, [], $nulls)] : [];
 		$fields = array_merge($fields, $extra);
 		if (!$this->narrow($data, $fields)) {
 			return null;
 		}
 		sort($equal);
 		$signature = implode(',', $equal) . ':' . implode(',', $tail) . ':' . implode(',', $extra);
-		return [implode(',', $fields), $extra ? 'covering' : 'lookup', $signature, $lookup];
+		return [implode(',', $fields), $extra ? 'covering' : 'lookup', $signature, $lookup, 'invisible' === $coverage];
 	}
 
 	/** Restrict candidates to short, conventional indexable columns. */
@@ -222,12 +240,12 @@ final class QueryWorkload {
 		return count($fields) <= 5 and $bytes <= 767;
 	}
 
-	/** Match equality columns in any order, followed by a range or a uniform sort direction. */
-	private function covered(array $data, array $equal, array $tail, array $extra, array $nulls): bool {
-		$indexes = $data['indexes'];
-		$primary = $indexes['PRIMARY']['parts'] ?? [];
-		foreach ($indexes as $index) {
-			if (!$index['visible'] or !in_array($index['type'], ['BTREE', 'HASH'], true)) {
+	/** Prefer visible keys. An invisible match merits review before proposing another physical index. */
+	private function coverage(array $data, array $equal, array $tail, array $extra, array $nulls): string {
+		$primary = $data['indexes']['PRIMARY']['parts'] ?? [];
+		$status = 'missing';
+		foreach ($data['indexes'] as $index) {
+			if (!in_array($index['type'], ['BTREE', 'HASH'], true)) {
 				continue;
 			}
 			$columns = $directions = [];
@@ -240,17 +258,10 @@ final class QueryWorkload {
 			}
 			$complete = count($columns) === count($index['parts']);
 			// A unique key can still have multiple rows for a NULL predicate.
-			if ($complete and $index['unique'] and !array_diff($columns, $equal) and !array_intersect($columns, $nulls)) {
-				return true;
-			}
-			if ('HASH' === $index['type']) {
-				if ($complete and !$tail and count($equal) === count($columns) and !array_diff($equal, $columns)) {
-					return true;
-				}
-				continue;
-			}
+			$unique = ($complete and $index['unique'] and !array_diff($columns, $equal) and !array_intersect($columns, $nulls));
+			$hash = 'HASH' === $index['type'];
 			// InnoDB secondary indexes include the primary key after their declared parts.
-			if ($complete and 'InnoDB' === $data['engine']) {
+			if (!$hash and $complete and 'InnoDB' === $data['engine']) {
 				foreach ($primary as [$column, $length, $order]) {
 					if ($column and !$length and !in_array($column, $columns, true)) {
 						$columns[] = $column;
@@ -259,14 +270,21 @@ final class QueryWorkload {
 				}
 			}
 			$n = count($equal);
-			if (!array_diff($equal, array_slice($columns, 0, $n))
-				and $tail === array_slice($columns, $n, count($tail))
-				and count(array_unique(array_slice($directions, $n, count($tail)))) <= 1
-				and !array_diff($extra, $columns)) {
-				return true;
+			// BTREE accepts equality permutations followed by a range or a uniform sort direction.
+			$matches = $hash
+				? ($complete and !$tail and $n === count($columns) and !array_diff($equal, $columns))
+				: (!array_diff($equal, array_slice($columns, 0, $n))
+					and $tail === array_slice($columns, $n, count($tail))
+					and count(array_unique(array_slice($directions, $n, count($tail)))) <= 1
+					and !array_diff($extra, $columns));
+			if ($unique or $matches) {
+				if ($index['visible']) {
+					return 'visible';
+				}
+				$status = 'invisible';
 			}
 		}
-		return false;
+		return $status;
 	}
 
 }

@@ -79,6 +79,34 @@ after warmup using differences in MySQL statement counters. The normalized
 statistics include prior executions. Never reset shared server counters
 to run this test.
 
+## Archive pagination and correlated filters
+
+Run `python3 -B archive.py --binary /path/to/vendor/bin/pair > archive.json`
+from this directory. The script starts a socket-only server, builds a
+small InnoDB archive and runs 12 query shapes 20 times each. The fixture
+has no original articles, timestamps or topic names. Its optional
+`--profile file.json` accepts the article count and topic frequencies
+as positive integers. For example, use the following shape.
+
+```json
+{"articles":2000,"categories":[800,500,300,200],"tags":[1000,400,100,20,10,1]}
+```
+
+Pass `--reference /path/to/earlier/vendor/bin/pair` to measure another
+workload CLI against the same counters. Compare `matched` and `observed`
+and inspect `current.coverage`. Ten statements should produce plans, one
+count with exclusions has no useful lookup, and a UNION is unsupported.
+The test checks the child table filter separately and rejects any DDL
+or sample values in the report.
+
+The fixture administrator hides and restores the date index. Six statement
+shapes then share one potential key and the CLI flags the invisible index.
+The script compares the exact page returned by 100 queries in each state.
+`without` and `with` report the actual optimizer keys, total examined rows
+and server mean latency in microseconds. The optimizer can choose the same
+plan in both cases. This tests diagnosis, with equal frequencies chosen for
+coverage. It does not estimate end-user traffic or production latency.
+
 ## Application reads and write costs
 
 Run this experiment from a new output directory. It uses the same private

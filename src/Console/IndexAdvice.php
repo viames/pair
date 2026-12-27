@@ -123,7 +123,8 @@ final class IndexAdvice {
 		$item['avgExamined'] = round($item['examined'] / $calls, 2);
 		unset($item['readRows']);
 
-		$warnings = [];
+		$warnings = isset($item['invisible']) ? ['invisible-index'] : [];
+		unset($item['invisible']);
 		$level = $item['examined'] >= 100 * $calls ? 2 : 1;
 		// A LIMIT 1 lookup may still scan thousands of rows. Protect expensive filters.
 		if ($reads === $calls and $item['sent'] <= 5 * $reads and $item['examined'] <= 10 * $reads) {

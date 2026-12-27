@@ -227,8 +227,9 @@ composer run pair -- make:crud order --table=orders --fields=id,customer_id,tota
 
 In the Pair 5 preview, `vendor/bin/pair db:indexes --json` inspects MySQL
 indexes without changing the database. Add `--workload` to prioritize indexes
-for application queries, including simple inner and left joins. Pair weighs
-rows examined against observed write activity and estimates index space.
+for application queries, including joins, correlated existence checks and
+simple group counts. Pair shows how much of the workload it could analyze,
+weighs reads against write activity and estimates index space.
 Use `--covering` to compare a wider key with a shorter lookup and `--explain`
 to see SELECT plans with synthetic values. See the [index guide](UPGRADE_V5.md#mysql-indexes).
 

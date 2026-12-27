@@ -31,6 +31,7 @@ final class BinaryTest extends TestCase {
 		$this->assertSame(0, $help['exitCode']);
 		$this->assertStringContainsString('--json', $help['stdout']);
 		$this->assertStringContainsString('--explain', $help['stdout']);
+		$this->assertStringContainsString('Coverage', $help['stdout']);
 		foreach ([['--apply'], ['--table=orders;'], ['--table=orders', '--table=users'],
 			['--workload', '--sql'], ['--workload', '--table=orders', '--columns=id'], ['--covering'],
 			['--explain'], ['--workload', '--explain=1'], ['--workload', '--explain', '--explain'],

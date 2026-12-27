@@ -18,6 +18,8 @@ final class QueryShape {
 	private array $range = [];
 	private array $order = [];
 	private array $selected = [];
+	private array $residual = [];
+	private array $subquery = [];
 
 	/** Resolve one visible base table per alias. Repeated tables need distinct access paths. */
 	private function table(string $source, string $schema, array $tables): ?string {
@@ -69,7 +71,7 @@ final class QueryShape {
 
 	/** Preserve conjunctions and comparison types, including normalized IN lists and BETWEEN. */
 	private function predicate(string $test, array $tables, ?string $right): ?string {
-		if (!preg_match('/^([\w.]+) (IS NULL|IN \?|BETWEEN \?&\?|(?:=|>=?|<=?) \?)$/iD', $test, $m)
+		if (!preg_match('/^([\w.]+) (IS (?:NOT )?NULL|(?:NOT )?IN \?|BETWEEN \?&\?|(?:=|>=?|<=?) \?)$/iD', $test, $m)
 			or !($column = $this->column($m[1]))) {
 			return null;
 		}
@@ -79,7 +81,13 @@ final class QueryShape {
 			return null;
 		}
 		$op = strtoupper($m[2]);
-		if ('= ?' === $op or 'IS NULL' === $op) {
+		if ('NOT IN ?' === $op or 'IS NOT NULL' === $op) {
+			// Preserve exclusions in the plan. They do not supply a selective leading key.
+			$this->residual[$table] = true;
+			if ('IS NOT NULL' === $op) {
+				return "$ref IS NOT NULL";
+			}
+		} else if ('= ?' === $op or 'IS NULL' === $op) {
 			$this->equal[$table][$field] = $field;
 			if ('IS NULL' === $op) {
 				$this->nulls[$table][] = $field;
@@ -87,15 +95,20 @@ final class QueryShape {
 			}
 		} else if (($this->range[$table] ?? $field) === $field) {
 			$this->range[$table] = $field;
+		} else if ('IN ?' === $op) {
+			// Keep a second list filter in the probe, without claiming a second range in the key.
+			$this->residual[$table] = true;
 		} else {
 			return null;
 		}
 		$type = $tables[$table]['columns'][$field][0];
-		$a = $this->literal($type, 1);
+		// Leave room between strict bounds and keep exclusions away from positive probe values.
+		$a = $this->literal($type, str_starts_with($op, '<') ? 3 : 1);
 		$b = $this->literal($type, 2);
 		return match ($op) {
 			'BETWEEN ?&?' => "$ref BETWEEN $a AND $b",
 			'IN ?' => "$ref IN ($a, $b)",
+			'NOT IN ?' => "$ref NOT IN (" . $this->literal($type, 4) . ', ' . $this->literal($type, 5) . ')',
 			default => $ref . ' ' . substr($op, 0, -1) . $a
 		};
 	}
@@ -162,6 +175,42 @@ final class QueryShape {
 		return implode(' AND ', $terms);
 	}
 
+	/** Resolve one correlated existence test in a separate scope. Keep the inner lookup on the child. */
+	private function correlated(string $where, string $schema, array $tables): ?string {
+		if (count($this->aliases) !== 1 or 1 !== preg_match_all('/\bSELECT\b/i', $where)
+			or !preg_match('/^(?:(.+?) AND )?(?:(NOT EXISTS|EXISTS|\? =) )?\( SELECT \? FROM ([\w. ]+?) WHERE '
+				. '(.+?)( LIMIT \?)? \)( IS NULL)?(?: AND (.+))?$/iD', $where, $m, PREG_UNMATCHED_AS_NULL)) {
+			return null;
+		}
+		[, $before, $op, $source, $clause, $limit, $null, $after] = $m;
+		$op = strtoupper($op ?? '');
+		// Scalar checks require a bounded one-row projection and one explicit comparison.
+		if (('' === $op) !== (bool)$null or (('' === $op or '? =' === $op) and !$limit)) {
+			return null;
+		}
+		$scope = clone $this;
+		$child = $scope->table($source, $schema, $tables);
+		if (!$child or !($inner = $scope->conditions($clause, $tables, $child, true))) {
+			return null;
+		}
+		$this->subquery[$child] = $scope->paths($tables, false)[$child];
+		$test = "(SELECT 1 FROM `$child` WHERE $inner" . ($limit ? ' LIMIT 1)' : ')');
+		$test = match ($op) {
+			'EXISTS' => "EXISTS $test",
+			'NOT EXISTS' => "NOT EXISTS $test",
+			'? =' => "1 = $test",
+			default => "$test IS NULL"
+		};
+		// Resolve outer filters in their own scope, even when they follow the inner SELECT.
+		if (null !== $before and !($prefix = $this->conditions($before, $tables))) {
+			return null;
+		}
+		if (null !== $after and !($suffix = $this->conditions($after, $tables))) {
+			return null;
+		}
+		return implode(' AND ', array_filter([$prefix ?? null, $test, $suffix ?? null]));
+	}
+
 	/** Avoid copying expressions, aliases or function calls from the digest into a probe. */
 	private function projection(string $list, ?string $sort): ?string {
 		if ('*' === $list) {
@@ -226,13 +275,14 @@ final class QueryShape {
 			}
 			if (!$equal and !$tail) {
 				// The driver can have a meaningful plan even without an indexable predicate.
-				if (count($this->aliases) > 1) {
+				if (count($this->aliases) > 1 or $this->subquery) {
 					$paths[$table] = [];
 				}
 				continue;
 			}
 			// Only single-table probes can safely infer all columns needed for a covering lookup.
-			$select = $limited && $order && count($this->aliases) === 1 && $tail === array_values($order)
+			$select = $limited && $order && count($this->aliases) === 1 && !$this->subquery
+				&& !isset($this->residual[$table]) && $tail === array_values($order)
 				? ($this->selected[$table] ?? []) : [];
 			if ('InnoDB' === $tables[$table]['engine']) {
 				foreach ($tables[$table]['indexes']['PRIMARY']['parts'] ?? [] as [$name]) {
@@ -241,7 +291,7 @@ final class QueryShape {
 			}
 			$paths[$table] = [array_values($equal), $tail, array_values($select), $this->nulls[$table] ?? []];
 		}
-		return $paths;
+		return $paths + $this->subquery;
 	}
 
 	/** Return table paths and a synthetic SELECT, or reject the entire digest on unsupported syntax. */
@@ -251,7 +301,7 @@ final class QueryShape {
 		}
 		$sql = preg_replace('/`(\w+)`/', '$1', trim($sql));
 		$sql = preg_replace('/\s*\.\s*/', '.', $sql);
-		if (strpbrk($sql, "`'\";") or preg_match('/\b(?:UNION|OR|HAVING|GROUP BY|WITH|RIGHT|CROSS|NATURAL|STRAIGHT_JOIN)\b/i', $sql)) {
+		if (strpbrk($sql, "`'\";") or preg_match('/\b(?:UNION|OR|HAVING|WITH|RIGHT|CROSS|NATURAL|STRAIGHT_JOIN)\b/i', $sql)) {
 			return null;
 		}
 		$projection = null;
@@ -267,10 +317,11 @@ final class QueryShape {
 
 		$sql = preg_replace('/ LIMIT \?(?:(?: ,| OFFSET) \?)?$/iD', '', $sql, 1, $limited);
 		[$sql, $sort] = array_pad(preg_split('/ ORDER BY /i', $sql, 2), 2, null);
+		[$sql, $group] = array_pad(preg_split('/ GROUP BY /i', $sql, 2), 2, null);
 		[$from, $where] = array_pad(preg_split('/ WHERE /i', $sql, 2), 2, null);
 		$parts = preg_split('/ ((?:(?:INNER|LEFT(?: OUTER)?) )?JOIN) /i', $from, -1, PREG_SPLIT_DELIM_CAPTURE);
 		if (count($parts) > 9 or (!$projection and count($parts) > 1)
-			or (1 === count($parts) and !$where and !$limited)) {
+			or (1 === count($parts) and !$where and !$limited and !$group)) {
 			return null;
 		}
 		$first = $this->table($parts[0], $schema, $tables);
@@ -288,10 +339,22 @@ final class QueryShape {
 			$body .= ($outer ? ' LEFT' : ' INNER') . " JOIN `$right` ON $on";
 		}
 		if (null !== $where) {
-			if (!($filter = $this->conditions($where, $tables))) {
+			$filter = $projection && preg_match('/\bSELECT\b/i', $where)
+				? $this->correlated($where, $schema, $tables) : $this->conditions($where, $tables);
+			if (!$filter) {
 				return null;
 			}
 			$body .= ' WHERE ' . $filter;
+		}
+		if (null !== $group) {
+			// A count by a single field can use the same key prefix as an ordered lookup.
+			if (!$projection or $sort or count($parts) > 1 or $this->subquery
+				or !preg_match('/^([\w.]+) , COUNT \( \* \)(?: AS \w+)?$/iD', $projection, $m)
+				or !($column = $this->column($group)) or $column !== $this->column($m[1])) {
+				return null;
+			}
+			$this->order[$first][$column[1]] = $column[1];
+			$body .= ' GROUP BY ' . $column[2];
 		}
 		if (null !== $sort) {
 			if (!($order = $this->ordering($sort))) {
@@ -304,7 +367,7 @@ final class QueryShape {
 			$fields = $this->projection($projection, $sort);
 			if ($fields) {
 				$probe = "SELECT $fields$body" . ($limited ? ' LIMIT 20' : '');
-			} else if (count($parts) > 1) {
+			} else if (count($parts) > 1 or $this->subquery) {
 				return null;
 			} else {
 				// Preserve single-table filter advice for opaque projections without planning them.

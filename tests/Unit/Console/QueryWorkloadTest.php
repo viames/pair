@@ -104,8 +104,11 @@ final class QueryWorkloadTest extends TestCase {
 		$partial = $key;
 		$partial['parts'][0][1] = 4;
 		foreach ([$partial, ['visible' => false] + $key, ['type' => 'HASH'] + $key] as $index) {
-			$this->assertSame('status,created_at', $this->runShapes($sql, [$index])['suggestions'][0]['key']);
+			$item = $this->runShapes($sql, [$index])['suggestions'][0];
+			$this->assertSame('status,created_at', $item['key']);
+			$this->assertSame(!$index['visible'], in_array('invisible-index', $item['warnings'], true));
 		}
+		$this->assertSame([], $this->runShapes($sql, [['visible' => false] + $key, $key])['suggestions']);
 	}
 
 	/** Skip unsupported expressions, truncated statements, other schemas and unverified names. */
@@ -215,6 +218,114 @@ final class QueryWorkloadTest extends TestCase {
 			$this->assertNotEmpty($paths['users']);
 			$this->assertNull($probe);
 		}
+	}
+
+	/** Preserve exclusions in probes but never build an index from a negative condition. */
+	public function testExclusions(): void {
+		$rows = [
+			'SELECT id , cents FROM orders WHERE tenant_id = ? AND status NOT IN (...) ORDER BY created_at DESC LIMIT ?',
+			'SELECT * FROM orders WHERE memo IS NOT NULL AND user_id = ?',
+			'SELECT id FROM orders WHERE status NOT IN (...)',
+			'SELECT id FROM users WHERE tenant_id = ?',
+			'SELECT id FROM orders WHERE tenant_id = ? OR user_id = ?',
+		];
+		$report = $this->runShapes($rows, covering: true, only: 'orders');
+		$this->assertSame(5, $report['observed']);
+		$this->assertSame(2, $report['matched']);
+		$this->assertSame(['user_id', 'tenant_id,created_at'], array_column($report['suggestions'], 'key'));
+		$this->assertSame([2, 1, 1, 1], array_column($report['coverage'], 'digests'));
+		$this->assertSame([20, 10, 10, 10], array_column($report['coverage'], 'executions'));
+		$this->assertSame(5.0, $report['coverage']['unsupported']['totalMs']);
+		$this->assertSame(6000, $report['coverage']['matched']['examined']);
+		$tables = ['orders' => ['columns' => ['tenant_id' => ['int'], 'memo' => ['text']], 'engine' => 'InnoDB']];
+		[, $probe] = (new QueryShape())->parse(
+			'SELECT * FROM orders WHERE tenant_id NOT IN (...) AND memo IS NOT NULL ORDER BY tenant_id LIMIT ?', 'shop', $tables);
+		$this->assertSame('SELECT * FROM `orders` WHERE `orders`.`tenant_id` NOT IN (4, 5) AND `orders`.`memo` IS NOT NULL'
+			. ' ORDER BY `orders`.`tenant_id` ASC LIMIT 20', $probe);
+	}
+
+	/** Synthetic open and half-open intervals need room for at least one value. */
+	public function testProbeBounds(): void {
+		$tables = ['events' => ['columns' => ['day' => ['date'], 'id' => ['int']], 'engine' => 'InnoDB']];
+		[, $probe] = (new QueryShape())->parse(
+			'SELECT * FROM events WHERE day >= ? AND day < ?', 'shop', $tables);
+		$this->assertStringContainsString("`day` >= '2000-01-01' AND `events`.`day` < '2000-01-03'", $probe);
+		[, $probe] = (new QueryShape())->parse(
+			'SELECT * FROM events WHERE id < ? AND id > ? AND id NOT IN (...)', 'shop', $tables);
+		$this->assertStringContainsString('`id` < 3 AND `events`.`id` > 1 AND `events`.`id` NOT IN (4, 5)', $probe);
+	}
+
+	/** A correlated lookup can use the child's equality prefix separately from the outer page order. */
+	public function testCorrelations(): void {
+		$sub = '( SELECT ? FROM orders t WHERE t.user_id = u.id AND t.status = ? AND t.cents IN (...)';
+		$queries = [];
+		foreach (["EXISTS $sub )", "NOT EXISTS $sub )", "? = $sub LIMIT ? )", "$sub LIMIT ? ) IS NULL"] as $test) {
+			$queries[] = "SELECT u.id FROM users u WHERE u.id NOT IN (...) AND $test AND u.tenant_id = ? ORDER BY u.id DESC LIMIT ?";
+		}
+		$report = $this->runShapes($queries, covering: true);
+		$this->assertSame(4, $report['matched']);
+		$this->assertSame(40, $report['coverage']['matched']['executions']);
+		$this->assertSame(['user_id,status,cents', 'tenant_id,id'], array_column($report['suggestions'], 'key'));
+		$this->assertSame([40, 40], array_column($report['suggestions'], 'executions'));
+		$index = $this->key(['user_id','status','cents']);
+		$this->assertSame([], $this->runShapes($queries, [$index], only: 'orders')['suggestions']);
+		$tables = [
+			'users' => ['columns' => ['id' => ['int'], 'tenant_id' => ['int']], 'engine' => 'InnoDB'],
+			'orders' => ['columns' => ['user_id' => ['int'], 'status' => ['varchar'], 'cents' => ['int']], 'engine' => 'InnoDB'],
+		];
+		foreach ($queries as $i => $query) {
+			[, $probe] = (new QueryShape())->parse($query, 'shop', $tables);
+			$this->assertStringContainsString('SELECT 1 FROM `orders` WHERE `users`.`id` = `orders`.`user_id`', $probe);
+			$this->assertStringContainsString(['EXISTS (', 'NOT EXISTS (', '1 = (', 'LIMIT 1) IS NULL'][$i], $probe);
+			$this->assertStringNotContainsString('`t`', $probe);
+		}
+	}
+
+	/** Never salvage a partial filter or silently rewrite unsupported subqueries. */
+	public function testCorrelationScope(): void {
+		$prefix = 'SELECT u.id FROM users u WHERE ';
+		$tests = [
+			'EXISTS ( SELECT ? FROM elsewhere.orders t WHERE t.user_id = u.id )',
+			'EXISTS ( SELECT ? FROM users t WHERE t.id = u.id )',
+			'EXISTS ( SELECT ? FROM orders u WHERE u.user_id = u.id )',
+			'EXISTS ( SELECT ? FROM orders t WHERE t.user_id = t.id )',
+			'EXISTS ( SELECT ? FROM orders t WHERE t.user_id = u.id OR t.status = ? )',
+			'EXISTS ( SELECT ? FROM orders t WHERE t.user_id = u.id AND u.tenant_id = ? )',
+			'EXISTS ( SELECT ? FROM orders t WHERE t.user_id = u.id AND t.status = ? ) AND t.cents = ?',
+			'EXISTS ( SELECT ? FROM orders t WHERE t.status = ? )',
+			'EXISTS ( SELECT unsupported ( ) FROM orders t WHERE t.user_id = u.id )',
+			'EXISTS ( SELECT ? FROM orders t WHERE t.user_id = u.id AND EXISTS ( SELECT ? FROM items x WHERE x.id = t.id ) )',
+			'? = ( SELECT ? FROM orders t WHERE t.user_id = u.id )',
+			'( SELECT ? FROM orders t WHERE t.user_id = u.id LIMIT ? ) IS NOT NULL',
+			'u.id NOT IN ( SELECT user_id FROM orders )',
+			'u.id NOT IN (...) AND u.private_name IS NOT NULL',
+			'u.id NOT IN (...) AND u.private_name = ?',
+		];
+		$report = $this->runShapes(array_map(static fn(string $test): string => $prefix . $test, $tests));
+		$this->assertSame(0, $report['matched']);
+		$this->assertSame(count($tests), $report['coverage']['unsupported']['digests']);
+		$this->assertStringNotContainsString('private_name', json_encode($report, JSON_THROW_ON_ERROR));
+	}
+
+	/** Group counts can reuse the equality prefix and one verified grouping column. */
+	public function testGroupedCounts(): void {
+		$query = 'SELECT o.status , COUNT ( * ) AS private_count FROM orders o WHERE o.tenant_id = ? GROUP BY o.status';
+		$report = $this->runShapes([$query, 'SELECT status , COUNT ( * ) FROM orders GROUP BY status']);
+		$this->assertSame(['status', 'tenant_id,status'], array_column($report['suggestions'], 'key'));
+		$this->assertSame([], $this->runShapes([$query], [$this->key(['tenant_id', 'status'])])['suggestions']);
+		$tables = ['orders' => ['columns' => ['status' => ['varchar'], 'tenant_id' => ['int']], 'engine' => 'InnoDB']];
+		[, $probe] = (new QueryShape())->parse($query, 'shop', $tables);
+		$this->assertSame('SELECT `orders`.`status`, COUNT(*) FROM `orders` WHERE `orders`.`tenant_id` = 1'
+			. ' GROUP BY `orders`.`status`', $probe);
+		$unsupported = $this->runShapes([
+			$query . ' HAVING COUNT ( * ) > ?',
+			$query . ' ORDER BY private_count DESC',
+			$query . ' , o.tenant_id',
+			'SELECT status , COUNT ( * ) FROM orders GROUP BY tenant_id',
+			'SELECT LOWER ( status ) , COUNT ( * ) FROM orders GROUP BY status',
+			'SELECT o.status , COUNT ( * ) FROM orders o JOIN users u ON u.id = o.user_id GROUP BY o.status',
+		]);
+		$this->assertSame(6, $unsupported['coverage']['unsupported']['digests']);
 	}
 
 	/** Pair's Bearer lookup uses result aliases and already has both unique keys. */

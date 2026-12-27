@@ -95,8 +95,11 @@ after external DDL. Recheck with `db:indexes --check`.
 For application tables, `vendor/bin/pair db:indexes --workload --json` reads
 normalized statement statistics for the configured database. It requires
 MySQL Performance Schema digest collection and read access to selected
-statistics. Simple INNER and LEFT JOINs are included. Add `--table=orders`
-to focus on one table. Review `priority`, `warnings`, estimated InnoDB space
+statistics. Check `workload.coverage` for execution counts and time outside
+the analysis, including unsupported statements. Simple joins, correlated
+existence checks and single-column group counts are supported. Add
+`--table=orders` to focus on one table. Review an `invisible-index` warning
+before adding a potentially redundant key. Review `priority`, estimated InnoDB space
 and writes that could affect the key. Access to `SUM_ROWS_AFFECTED` is
 optional. Include `--covering` to compare a short lookup with an alternative
 that also stores projected columns. Check the observation period for imports

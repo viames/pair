@@ -128,6 +128,9 @@ final class IndexesCommand {
 			echo ' (full width ', $this->space($size['fullWidthBytes']), ')';
 		}
 		echo $item['warnings'] ? '  [' . implode(', ', $item['warnings']) . ']' : '', PHP_EOL;
+		if (in_array('invisible-index', $item['warnings'], true)) {
+			echo "    Review the existing invisible index before adding a new key.\n";
+		}
 		foreach ($item['comparisons'] ?? [] as $comparison) {
 			$base = $comparison['lookup'];
 			echo "    Lookup $base[key] ", $base['covered'] ? '(already covered)' : '(candidate)',
@@ -170,6 +173,7 @@ final class IndexesCommand {
 		if (['--help'] === $args or ['-h'] === $args) {
 			echo self::USAGE, "\nRead-only metadata check. --sql prints a plan. --check exits 2 on findings.\n";
 			echo "--workload reviews Performance Schema digests without --sql or --columns.\n";
+			echo "Coverage counts matched executions, unsupported shapes, missing paths and other tables.\n";
 			echo "Priorities weigh reads, writes and small results. Space is estimated. --covering compares alternative keys.\n";
 			echo "--explain adds estimated SELECT plans using synthetic values. No queries are replayed.\n";
 			return 0;
@@ -210,6 +214,12 @@ final class IndexesCommand {
 				if (isset($report['workload'])) {
 					$stats = $report['workload'];
 					echo "$stats[matched] matched out of $stats[observed] schema digests.\n";
+					foreach ($stats['coverage'] as $bucket => $counts) {
+						if ($counts['digests']) {
+							echo "  $bucket  digests=$counts[digests]  executions=$counts[executions]  ",
+								"examined=$counts[examined]  total=$counts[totalMs] ms\n";
+						}
+					}
 					if (isset($stats['plans'])) {
 						$this->plans($stats);
 					}
