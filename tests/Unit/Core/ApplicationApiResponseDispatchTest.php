@@ -31,7 +31,7 @@ final class apiController extends \Pair\Api\ApiController {
 
 	/** Report whether the request was reused. */
 	public function catalogAction(): \Pair\Http\JsonResponse {
-		return new \Pair\Http\JsonResponse(['shared' => $this->shared]);
+		return new \Pair\Http\JsonResponse(['shared' => $this->shared, 'oauth' => class_exists(\Pair\Models\OAuth2Token::class, false)]);
 	}
 }
 PHP);
@@ -42,7 +42,7 @@ PHP);
 		}
 		$this->assertSame(0, $result['exitCode'], $result['stderr']);
 		$this->assertSame([], $this->extractSessionCleanupArguments($result['stderr']));
-		$this->assertJsonStringEqualsJsonString('{"shared":true}', $result['stdout']);
+		$this->assertJsonStringEqualsJsonString('{"shared":true,"oauth":false}', $result['stdout']);
 	}
 
 	/**

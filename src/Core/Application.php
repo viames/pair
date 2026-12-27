@@ -289,8 +289,10 @@ class Application {
 				ob_start();
 			}
 
-			// retrieve persistent notifications and modal
-			$this->retrievePersistentNotifications();
+			// Avoid building cookie names when no persistent notifications can exist.
+			if (!empty($_COOKIE)) {
+				$this->retrievePersistentNotifications();
+			}
 
 			return;
 
@@ -774,7 +776,7 @@ class Application {
 			return false;
 		}
 
-		if (!extension_loaded('zlib') || self::isZlibOutputCompressionEnabled()) {
+		if (empty($_SERVER['HTTP_ACCEPT_ENCODING']) || !extension_loaded('zlib') || self::isZlibOutputCompressionEnabled()) {
 			return false;
 		}
 
@@ -1030,8 +1032,8 @@ class Application {
 		// Resolve API session from legacy router sid, query sid, or the safer X-Pair-Session header.
 		$sid = trim((string)(Router::get('sid') ?? '')) ?: $request->sessionIdentifier();
 
-		// read the Bearer token via HTTP header
-		$bearerToken = OAuth2Token::bearerToken();
+		// Keep the existing bearer grammar without loading ORM models on anonymous requests.
+		$bearerToken = null === $request->header('Authorization') ? null : OAuth2Token::bearerToken();
 
 		// Resolve a custom controller class from the module manifest when one is declared.
 		$ctlName = $this->getModuleControllerClass($name, $name . 'Controller');
@@ -1041,10 +1043,10 @@ class Application {
 			exit();
 		}
 
-		// API controllers must skip legacy view bootstrapping from the moment they are instantiated.
+		// API controllers always own their response body.
 		$this->headless(true);
 
-		// Preserve the credential snapshot captured before the controller boot hook.
+		// Share the dispatch request during the controller boot hook.
 		$this->apiRequest = $request;
 		try {
 			$apiCtl = new $ctlName();
@@ -1052,14 +1054,16 @@ class Application {
 			$this->apiRequest = null;
 		}
 
-		$action = $router->action ? $router->action . 'Action' : 'defaultAction';
+		// Use a single route identity for public policy, authentication and dispatch.
+		$routeAction = $router->getAction();
+		$action = $routeAction ? $routeAction . 'Action' : 'defaultAction';
 
 		// Evaluate the public hook once, with the same precedence as the authentication chain.
 		$public = (!$bearerToken
-			and !in_array($router->action, ['auth', 'signup'], true)
+			and !in_array($routeAction, ['auth', 'signup'], true)
 			and $apiCtl instanceof \Pair\Api\ApiController
-			and (('whatsappWebhook' == $router->action and method_exists($apiCtl, $action))
-				or $apiCtl->allowsUnauthenticatedAction((string)$router->action, $action)));
+			and (('whatsappWebhook' == $routeAction and method_exists($apiCtl, $action))
+				or $apiCtl->allowsUnauthenticatedAction((string)$routeAction, $action)));
 
 		if (!$public or $sid) {
 			$sessionTime = max(1, (int)Options::get('session_time'));
@@ -1091,7 +1095,7 @@ class Application {
 			// verify that the bearer token is valid
 			$apiCtl->setBearerToken($bearerToken);
 
-		} else if ('auth' == $router->action) {
+		} else if ('auth' == $routeAction) {
 
 			$param = $router->getParam('operation') ?: $router->getParam(0);
 
@@ -1129,7 +1133,7 @@ class Application {
 			}
 
 		// signup
-		} else if ('signup' == $router->action) {
+		} else if ('signup' == $routeAction) {
 
 			// continue with apiCtl action
 
@@ -1138,7 +1142,7 @@ class Application {
 			// Public actions and signed webhooks still run the middleware pipeline.
 
 		// passkey login ceremony can start without sid, challenge is stored in PHP session
-		} else if ('passkey' == $router->action and !$sid) {
+		} else if ('passkey' == $routeAction and !$sid) {
 
 			// ensure a session exists for challenge storage
 			if (PHP_SESSION_ACTIVE !== session_status()) {
@@ -2048,7 +2052,7 @@ class Application {
 	}
 
 	/**
-	 * Dispatches controller actions, preserving legacy view-only routes and returning 404 for unknown explicit actions.
+	 * Dispatch controller actions and return 404 for missing methods.
 	 *
 	 * @throws	AppException	If an application-level error occurs.
 	 */
@@ -2102,8 +2106,8 @@ class Application {
 				throw new CriticalException('Controller ' . $controllerName . ' not found', ErrorCodes::CONTROLLER_NOT_FOUND);
 			}
 
-			// Preserve view-only legacy actions while treating unknown explicit actions as 404 resources.
-			if (!method_exists($controllerName, $action) and !method_exists($controllerName, 'renderView')) {
+			// Reject unknown actions before constructing the controller.
+			if (!method_exists($controllerName, $action)) {
 				$this->modal(Translator::safeDo('ERROR', null, 'Error'), Translator::safeDo('RESOURCE_NOT_FOUND', $router->url, 'Resource not found: %s'));
 				$this->style = '404';
 				$this->pageTitle(ApiResponse::localizedMessage('HTTP_404_ERROR'));
@@ -2118,25 +2122,18 @@ class Application {
 					. $e->getMessage(), ErrorCodes::CONTROLLER_INIT_FAILED, $e);
 			}
 
-			$response = null;
-			$actionFailed = false;
-
-			if (method_exists($controller, $action)) {
-				try {
-					// Trace the web controller action before legacy or explicit rendering starts.
-					$response = Observability::trace('web.controller', function () use ($controller, $action): mixed {
-						return $controller->$action();
-					}, [
-						'module' => (string)$router->module,
-						'action' => str_replace('Action', '', $action),
-					]);
-				} catch (\Throwable $e) {
-					$actionFailed = true;
-					PairException::frontEnd($e);
-				}
-			} else {
-				$logger = Logger::getInstance();
-				$logger->info('Method ' . $controllerName . '->' . $action . '() not found');
+			try {
+				// Trace the action before sending its explicit response.
+				$response = Observability::trace('web.controller', function () use ($controller, $action): mixed {
+					return $controller->$action();
+				}, [
+					'module' => (string)$router->module,
+					'action' => str_replace('Action', '', $action),
+				]);
+			} catch (\Throwable $e) {
+				PairException::frontEnd($e);
+				$this->logBar = LogBar::isRuntimeAvailable() ? LogBar::getInstance() : null;
+				return;
 			}
 
 			if ($response instanceof ResponseInterface) {
@@ -2147,32 +2144,13 @@ class Application {
 				return;
 			}
 
-			// raw calls will jump controller->display, ob and log
-			if ($this->headless) {
-				return;
-			}
-
-			if (!method_exists($controller, 'renderView')) {
-				if ($actionFailed) {
-					// Explicit Pair v4 controllers have no legacy view fallback after an action failure.
-					$this->logBar = LogBar::isRuntimeAvailable() ? LogBar::getInstance() : null;
-					return;
-				}
-
+			// A headless action can write directly to the response stream.
+			if (!$this->headless) {
 				throw new CriticalException(
-					'Controller ' . $controllerName . ' must return a Pair\Http\ResponseInterface or implement renderView()',
+					'Controller ' . $controllerName . ' must return a Pair\Http\ResponseInterface',
 					ErrorCodes::CONTROLLER_CONFIG_ERROR
 				);
 			}
-
-			// invoke view rendering
-			try {
-				$controller->renderView();
-			} catch (\Throwable $e) {
-				PairException::frontEnd($e);
-			}
-
-			$this->logBar = LogBar::isRuntimeAvailable() ? LogBar::getInstance() : null;
 
 		}
 

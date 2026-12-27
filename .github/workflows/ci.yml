@@ -4,14 +4,13 @@ on:
   push:
     branches:
       - main
-      - v3
+      - v5
     tags:
-      - '3.*'
-      - '4.*'
+      - '5.*'
   pull_request:
     branches:
       - main
-      - v3
+      - v5
 
 permissions:
   contents: read

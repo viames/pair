@@ -1,0 +1,67 @@
+# Pair 5 preview
+
+Pair 4 remains the stable line. Test this branch in a separate application
+copy. Keep the original application, its lock and its deployed vendor tree
+available together for rollback. There is no automatic production migration.
+
+## Installation
+
+The default `viames/pair` package includes the frontend assets, CLI and
+service adapters. To build the API preview from the Pair 5 checkout with
+PHP zip available, choose a fresh directory outside the repository.
+
+```sh
+dist=$(mktemp -d)
+composer archive --format=zip --dir="$dist" --file=pair
+php scripts/package-api.php "$dist/pair.zip" "$dist/pair-api.zip" 5.0.0-dev
+```
+
+For the **full framework**, point a disposable app at the absolute checkout
+path using a Composer path repository. Disable symlinks so bootstrap resolves
+the installed application directory. In the app, run the following commands.
+
+```sh
+composer config repositories.preview '{"type":"path","url":"/absolute/path/to/pair-v5","options":{"symlink":false,"versions":{"viames/pair":"5.0.0-dev"}}}'
+composer require viames/pair:5.0.0-dev
+```
+
+For an **API-only application**, use a separate empty app and place only
+`pair-api.zip` in its `artifacts/` directory. The artifact has its version
+embedded. Composer requires the zip extension to read this local repository.
+
+```sh
+composer config repositories.preview artifact ./artifacts
+composer require viames/pair-api:5.0.0-dev
+vendor/bin/pair make:api catalogapi
+```
+
+Initialize a new composer.json with `composer init --name=example/app --no-interaction`
+first if needed. Install exactly one edition. Both use the same `Pair\` namespace,
+PHP and extension requirements, routing, middleware, ORM and authentication.
+The API edition omits browser assets, distribution scripts and standalone clients
+for Claude, Gemini, OpenAI, Google Maps/Places/geocoding, Meilisearch, OneSignal,
+Resend, social sign-in, Stripe and Supabase. It retains shared HTML helpers used
+by the runtime. Choose the full package for web pages or omitted integrations.
+These preview artifacts are local and have no public update channel.
+
+## Before leaving Pair 4
+
+1. Replace `Pair\Core\Controller` and `Pair\Core\View` with `Pair\Web\Controller`,
+   explicit action methods, typed page state and response objects. A view-only
+   route now returns 404. See [the v4 migration guide](UPGRADE_V4.md).
+2. Replace `Utilities::pairJsonError/Message/Success/Data` and
+   `Web\Controller::pairJsonDataResponse()` with `dataResponse()`,
+   `problemResponse()` or an explicit `JsonResponse`. Verify status codes,
+   payload fields and clients that expected the old envelope.
+3. Replace `OAuth2Client::sendLegacyAccessTokenResponse()` with a returned
+   `accessTokenResponse()` after client authentication. Use `OAuth2Token::isValid()`
+   or `validateBearer()` in place of `isLegacyValid()`. Verify expiry, client
+   revocation and case-sensitive matching with your clients.
+4. The built-in logger works standalone. If a consumer needs
+   `Psr\Log\LoggerInterface`, require `psr/log:^2 || ^3` and inject the object
+   returned by `Logger::getInstance()`. With the package present this object
+   implements PSR-3. The base class itself no longer declares that interface.
+   The optional Web Push logger argument still expects PSR-3.
+5. Run v2 and v3 migration tools from their previous checkout if needed.
+   Run the application tests, verify authentication and error paths, inspect
+   `composer show --tree` and review the new lock before switching versions.

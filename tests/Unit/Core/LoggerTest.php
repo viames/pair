@@ -21,6 +21,12 @@ use Pair\Tests\Support\TestCase;
  */
 class LoggerTest extends TestCase {
 
+	/** The dev installation includes PSR-3, so consumers may type-hint its standard contract. */
+	public function testPsrContract(): void {
+		$this->assertInstanceOf(\Psr\Log\LoggerInterface::class, Logger::getInstance());
+		$this->assertSame(Logger::getInstance(), Logger::getInstance());
+	}
+
 	/**
 	 * Prepare runtime state required by LogBar event collection.
 	 */
@@ -186,7 +192,7 @@ class LoggerTest extends TestCase {
 		$config = ['fromAddress' => 'from@example.test', 'fromName' => 'Pair'];
 		$logger->useTransport('sendmail', $config);
 		$this->assertInstanceOf(Sendmail::class, $property->getValue($logger));
-		$this->assertNull((new \ReflectionProperty($logger, 'customMailer'))->getValue($logger));
+		$this->assertNull((new \ReflectionProperty(Logger::class, 'customMailer'))->getValue($logger));
 		$logger->useTransport('smtp', $config + ['smtpHost' => 'smtp.test', 'smtpPort' => 25, 'smtpAuth' => false]);
 		$this->assertInstanceOf(SmtpMailer::class, $property->getValue($logger));
 		$logger->useTransport('ses', $config + ['sesAccessKeyId' => 'id', 'sesSecretAccessKey' => 'key', 'sesRegion' => 'region']);

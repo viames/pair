@@ -69,10 +69,8 @@ final class WelcomeController extends Controller {
 The layout receives `$state`; it should render escaped output, simple conditions
 and loops. Editor hints and docblocks do not establish its runtime contract.
 
-Use `boot()` for explicit controller initialization. `_init()`, implicit model/view
-loading, `$this->set(...)` and `View::assign(...)` belong to the legacy MVC bridge.
-Preserve that flow when fixing an existing legacy module; use the
-[upgrade guide](UPGRADE_V4.md) when migrating it.
+Use `boot()` for explicit web controller initialization. Migrate implicit
+model and view loading before installing [Pair 5](UPGRADE_V5.md).
 
 For partial updates, inspect `pageOrFragment()` or `pageOrFragments()` in
 [src/Web/Controller.php](src/Web/Controller.php). They retain full-page responses

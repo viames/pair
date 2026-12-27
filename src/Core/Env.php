@@ -2,8 +2,6 @@
 
 namespace Pair\Core;
 
-use Pair\Models\OAuth2Token;
-
 /**
  * Manages environment variables from .env file and default values.
  */
@@ -23,7 +21,7 @@ class Env {
 		'APP_ENV' => 'production',
 		'APP_DEBUG' => false,
 		'DB_UTF8' => true,
-		'OAUTH2_TOKEN_LIFETIME' => OAuth2Token::LIFETIME,
+		'OAUTH2_TOKEN_LIFETIME' => 3600,
 		'PAIR_SINGLE_SESSION' => true,
 		'PAIR_SESSION_CLEANUP_INTERVAL' => 60,
 		'PAIR_AUDIT_ALL' => true,
@@ -151,17 +149,6 @@ class Env {
 	private static bool $loaded = false;
 
 	/**
-	 * Returns the default value of the specified key.
-	 *
-	 * @param	string	$key	The key to search for default value. null if default is not set.
-	 */
-	private static function default(string $key): mixed {
-
-		return self::DEFAULTS[$key] ?? null;
-
-	}
-
-	/**
 	 * Returns true if the .env file exists.
 	 */
 	public static function fileExists(): bool {
@@ -187,7 +174,7 @@ class Env {
 	 */
 	public static function get(string $key): mixed {
 
-		return $_ENV[$key] ?? self::default($key) ?? null;
+		return $_ENV[$key] ?? self::DEFAULTS[$key] ?? null;
 
 	}
 
@@ -226,7 +213,7 @@ class Env {
 		foreach ($lines as $line) {
 
 			// ignore comments and empty lines
-			if ('#' == substr(trim($line), 0, 1) or false === strpos($line, '=')) {
+			if (!str_contains($line, '=') or str_starts_with(ltrim($line), '#')) {
 				continue;
 			}
 
@@ -248,14 +235,11 @@ class Env {
 
 			// cast to the correct type
 			if (!$wasQuoted) {
-				if ('true' == strtolower($value)) {
-					$value = true;
-				} else if ('false' == strtolower($value)) {
-					$value = false;
-				} else if (is_numeric($value) and (int)$value == $value) {
-					$value = (int)$value;
+				$lower = strtolower($value);
+				if ('true' === $lower or 'false' === $lower) {
+					$value = 'true' === $lower;
 				} else if (is_numeric($value)) {
-					$value = (float)$value;
+					$value = (int)$value == $value ? (int)$value : (float)$value;
 				}
 			}
 

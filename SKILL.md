@@ -2,7 +2,7 @@
 name: "Pair Framework"
 slug: "pair"
 version: "4.4.8"
-description: "Entry skill for assistants working on the Pair v4 framework repository."
+description: "Entry skill for assistants working on the Pair v5 preview repository."
 tags:
   - php
   - pair
@@ -11,7 +11,7 @@ tags:
 language: "en"
 ---
 
-# Pair Framework v4 — Quick start
+# Pair Framework v5 preview — Quick start
 
 Read [AGENTS.md](AGENTS.md) first. It owns version scope, workflow, conventions,
 change hygiene, document ownership, conflict resolution, and completion format.
@@ -25,6 +25,7 @@ This file provides navigation and commands for framework development.
 | Concrete implementation examples | [Patterns](PAIR_PATTERNS.md) |
 | Avoiding assumptions from other frameworks | [Context](PAIR_CONTEXT.md) |
 | Work crossing layers, migration, or performance risk | [Task guidance](PAIR_TASKS.md) |
+| Installing or migrating to Pair 5 | [Pair 5 preview](UPGRADE_V5.md) |
 | Migrating a consuming application to v4 | [Upgrade guide](UPGRADE_V4.md) |
 | Application setup and public API reference | [Pair wiki](https://github.com/viames/pair/wiki) |
 | Releases and package contents | [Release workflow](RELEASING.md), [Composer dist contents](docs/COMPOSER_DIST_CONTENTS.md) |

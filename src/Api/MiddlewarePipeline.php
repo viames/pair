@@ -35,7 +35,11 @@ class MiddlewarePipeline {
 	 */
 	public function run(Request $request, callable $destination): mixed {
 
-		$pipeline = $this->buildPipeline($destination);
+		// Retain the trace for an empty pipeline when instrumentation is enabled.
+		$pipeline = $this->middlewares ? $this->buildPipeline($destination) : $destination;
+		if (!Observability::isEnabled()) {
+			return $pipeline($request);
+		}
 
 		return Observability::trace('api.middleware', function () use ($pipeline, $request): mixed {
 			return $pipeline($request);

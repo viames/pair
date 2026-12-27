@@ -55,7 +55,7 @@ abstract class ApiController extends Controller {
 	private ?WhatsAppCloudClient $whatsAppCloudClient = null;
 
 	/**
-	 * Bootstrap the API controller without falling back to the legacy MVC bridge.
+	 * Bootstrap the API controller using the active dispatch request.
 	 */
 	protected function boot(): void {
 

@@ -1,10 +1,11 @@
-# AGENTS.md — Pair Framework v4
+# AGENTS.md — Pair Framework v5 preview
 
 Primary entrypoint for automated agents working on this repository. Read this
 first, then [SKILL.md](SKILL.md) for the source map and local commands. Do not add
 agent-specific shim files unless they contain genuinely non-duplicated
 operational requirements.
 
+This branch targets Pair 5. Read [UPGRADE_V5.md](UPGRADE_V5.md) for removed APIs and edition boundaries.
 The default branch implements and documents **Pair v4**, the stable line used by
 the maintainer's applications. The `v3` branch is the previous maintenance line;
 v4 guidance may not apply to it.
@@ -109,8 +110,8 @@ Nearby code may establish a more specific local pattern.
 - Use ActiveRecord relation/parent helpers and collections instead of manual
   SQL joins when they express the intent.
 - Default routes: `/<module>/<action>/<params>`, resolving `<action>Action()`.
-- New v4 web modules prefer explicit `Pair\Web\Controller` responses.
-  `Pair\Core\Controller` and legacy views remain migration bridges.
+- Web modules use explicit `Pair\Web\Controller` responses.
+  The legacy controller and view bridge is available only in previous versions.
 - Layouts stay mostly HTML. `declare(strict_types=1)` and hints such as
   `/** @var FooPageState $state */` are not runtime contracts.
 

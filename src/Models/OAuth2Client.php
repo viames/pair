@@ -135,25 +135,6 @@ class OAuth2Client extends ActiveRecord {
 
 	}
 
-	/**
-	 * Preserve the historical response for frozen application contracts only.
-	 * @deprecated Use accessTokenResponse() for explicit RFC 6749 responses.
-	 */
-	public function sendLegacyAccessTokenResponse(): void {
-
-		$body = [
-			'access_token'	=> $this->issueAccessToken(),
-			'expires_in'	=> OAuth2Token::getLifetimeSeconds(),
-			'scope'			=> null,
-			'token_type'	=> 'Bearer'
-		];
-
-		header('Content-Type: application/json', true, 200);
-		print json_encode($body);
-		die();
-
-	}
-
 	/** Create a fresh token using the database clock, without deleting or extending existing tokens. */
 	public function createAccessToken(): string {
 		if (!$this->isLoaded() or !$this->enabled) {

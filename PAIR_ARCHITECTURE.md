@@ -82,15 +82,11 @@ middleware pipeline. Custom validated request objects implement
 Use the [API reference](https://github.com/viames/pair/wiki/API) for endpoint
 contracts and [patterns](PAIR_PATTERNS.md) for implementation entry points.
 
-## Legacy MVC bridge
+## Pair 5 controller migration
 
-`Pair\Core\Controller`, `Pair\Core\Model` and `Pair\Core\View` preserve the
-older implicit model/view lifecycle. Its `_init()` hook and `renderView()` path
-are distinct from the explicit controller's `boot()` and returned responses.
-
-Inspect a module's base class before choosing a pattern. A local legacy fix does
-not require a module migration. Use [UPGRADE_V4.md](UPGRADE_V4.md) for migration
-steps and remaining manual work.
+The implicit controller and view bridge was removed. Use explicit actions
+with returned responses. `Pair\Core\Model` remains available. Follow the
+[Pair 5 migration guide](UPGRADE_V5.md) before upgrading an application.
 
 ## ORM relationships
 

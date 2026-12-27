@@ -48,13 +48,13 @@
 		"ext-json": "*",
 		"ext-mbstring": "*",
 		"ext-pdo": "*",
-		"ext-pdo_mysql": "*",
-		"psr/log": "^2.0 || ^3.0"
+		"ext-pdo_mysql": "*"
 	},
 	"require-dev": {
 		"phpstan/phpstan": "^2.4.1",
 		"phpunit/phpunit": "^13.0",
-		"psr/http-client": "^1.0"
+		"psr/http-client": "^1.0",
+		"psr/log": "^2.0 || ^3.0"
 	},
 	"suggest": {
 		"ext-fileinfo": "Recommended for reliable MIME detection in uploads.",
@@ -64,7 +64,8 @@
 		"aws/aws-sdk-php": "Required by Pair\\Services\\AmazonS3 for AWS S3 and S3-compatible object storage.",
 		"daniel-zahariev/php-aws-ses": "Required by Pair\\Services\\AmazonSes for SES delivery.",
 		"phpmailer/phpmailer": "Required by Pair\\Services\\SmtpMailer for SMTP delivery.",
-		"stripe/stripe-php": "Required by Pair\\Services\\StripeGateway for Stripe payments."
+		"stripe/stripe-php": "Required by Pair\\Services\\StripeGateway for Stripe payments.",
+		"psr/log": "Install ^2 or ^3 for a PSR-3 logger and Web Push logger injection."
 	},
 	"bin": [
 		"bin/pair"
@@ -89,19 +90,18 @@
 		"test": "phpunit -c phpunit.xml.dist",
 		"test:mysql": "phpunit -c tests/mysql.xml",
 		"test:install": "php tests/Integration/Composer/install.php",
-		"upgrade-to-v2": "php scripts/upgrade-to-v2.php",
-		"upgrade-to-v3": "php scripts/upgrade-to-v3.php",
 		"upgrade-to-v4": "php scripts/upgrade-to-v4.php",
 		"benchmark-v4": "php scripts/benchmark-v4.php"
 	},
 	"extra": {
 		"branch-alias": {
-			"dev-main": "4.x-dev"
+			"dev-v5": "5.x-dev"
 		}
 	},
 	"archive": {
 		"exclude": [
 			"/.DS_Store",
+			"/.git",
 			"/.cursorrules",
 			"/.cursor",
 			"/.env.example",
@@ -134,7 +134,14 @@
 			"/tools/phpstan",
 			"/phpunit.xml.dist",
 			"/scripts/update-version-from-release.php",
-			"/tests"
+			"/tests",
+			"/scripts/upgrade-to-v2.php",
+			"/scripts/upgrade-to-v3.php",
+			"/scripts/package-api.php"
 		]
+	},
+	"conflict": {
+		"psr/log": "<2.0 || >=4.0",
+		"viames/pair-api": "*"
 	}
 }

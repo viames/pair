@@ -4,8 +4,13 @@
 
 **Build fast PHP apps with coding agents**
 
-Pair is an open-source PHP framework for server-rendered applications, with
-explicit architecture and no required frontend build step.
+Pair 5 is a development preview for server-rendered apps and APIs.
+The full framework and the smaller API edition require **zero third-party
+Composer packages at runtime**. PHP extensions are still required.
+Install `psr/log` 2 or 3 for PSR-3 interoperability.
+
+See [Pair 5 installation and migration](UPGRADE_V5.md) to try either
+edition locally. Existing applications can stay on the stable Pair 4 line.
 
 [Website](https://viames.github.io/pair/) ·
 [Packagist](https://packagist.org/packages/viames/pair) ·
@@ -42,6 +47,7 @@ AI-assisted workflows.
 
 | Line | Status | Use |
 | --- | --- | --- |
+| Pair 5 `v5` | Local preview | Test migrations and API-only installations |
 | Pair 4 releases | Stable | New and current applications |
 | Pair 4 `main` | Unreleased | Framework development and upcoming changes |
 | Pair 3 | Maintenance | Existing applications awaiting migration |
@@ -58,7 +64,7 @@ coverage, and adds PHPStan and repeatable benchmarks to framework CI.
 Review the [4.5.1 upgrade notes](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-451-orm-adapter-contracts-and-framework-quality)
 before updating an existing application.
 
-## Quick start
+## Quick start for stable Pair 4
 
 With the [requirements](#requirements) installed, create an application with
 authentication, ACL, migrations and localization:

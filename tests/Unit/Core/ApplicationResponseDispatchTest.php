@@ -195,7 +195,7 @@ PHP
 	}
 
 	/**
-	 * Verify view-only legacy routes still render when there is no action method.
+	 * A legacy rendering method cannot implicitly expose a missing action.
 	 */
 	public function testLegacyViewOnly(): void {
 
@@ -221,6 +221,7 @@ final class LegacyviewController {
 }
 PHP
 		);
+		file_put_contents(APPLICATION_PATH . '/templates/default/404.php', '<main>Resource not found</main>');
 		$app = $this->bootApplicationForRoute('legacyview', 'details');
 		http_response_code(200);
 
@@ -229,8 +230,8 @@ PHP
 		$app->run();
 		$output = ob_get_clean();
 
-		$this->assertSame(200, http_response_code());
-		$this->assertStringContainsString('<div class="shell"><main>Legacy view</main></div>', $output);
+		$this->assertSame(404, http_response_code());
+		$this->assertSame('<main>Resource not found</main>', $output);
 
 	}
 

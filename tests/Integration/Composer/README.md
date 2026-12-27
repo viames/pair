@@ -13,20 +13,19 @@ the direct package executable. It verifies normal/custom vendor directories,
 a separate bin directory, all three generators, PHP syntax and dist exclusions.
 It does not load an application's `.env`.
 
-The runtime dependency `psr/log` is archived from the framework's installed
-vendor tree. Packagist is disabled and Composer uses a private home/cache, so
+The test installs both the full and API packages without `psr/log` and checks the lock and logger. The optional PSR-3 package is available in the offline repository. Packagist is disabled and Composer uses a private home/cache, so
 package resolution is offline and does not use the maintainer's credentials.
 
 ## Include the starter
 
-Clone `viames/pair_boilerplate` alongside the framework, then run:
+This optional check requires a starter checkout that already allows Pair 5. The stable Pair 4 starter is incompatible. With a migrated checkout, run:
 
 ```sh
 composer test:install -- ../pair_boilerplate
 ```
 
 The check additionally archives the starter and runs real `composer create-project`
-with stable local artifacts. The fixture versions are **4.1.12** for Pair and
+with stable local artifacts. The fixture versions are **5.0.0** for Pair and
 **4.0.0** for the starter: they identify the coordinated release baseline in this isolated repository.
 Running the test never publishes or changes repository versions/tags.
 

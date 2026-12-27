@@ -13,9 +13,16 @@ Composer dist archives must include the files that a Pair web application can us
 - `bin/pair`: Composer binary entry point.
 - `scripts/copy-assets.php`: asset installation helper.
 - `scripts/update-version-from-tag.php`: application version helper used by consuming Composer scripts.
-- `scripts/upgrade-to-v2.php`, `scripts/upgrade-to-v3.php`, `scripts/upgrade-to-v4.php`: application upgrade helpers exposed by Composer scripts.
+- `scripts/upgrade-to-v4.php` for the preceding migration. Older helpers remain in Git only.
 - `scripts/benchmark-v4.php` and `scripts/BenchmarkRunner.php` for the migration and performance commands.
 - `composer.json`, `README.md`, `UPGRADE_V4.md`, `SECURITY.md`, and `LICENSE`: package metadata and project-facing reference material.
+
+## API edition
+
+Build `viames/pair-api` with [the preview instructions](../UPGRADE_V5.md).
+The full package is the source of the API archive. The API edition retains
+the CLI, shared PHP runtime, translations and migrations. See the exact
+service exclusions in `scripts/package-api.php`. This build tool stays in Git.
 
 ## Keep Only In Git
 

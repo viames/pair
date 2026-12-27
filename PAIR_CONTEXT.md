@@ -21,7 +21,7 @@ service. Additional layers need a concrete benefit for the task being solved.
 | A service container is needed for ordinary behavior | Direct framework utilities and existing runtime adapter registrations. |
 | Every table needs a repository layer | ActiveRecord, model methods, relation helpers and collections. |
 | Every interaction needs an API and client-side state framework | Server-rendered HTML, PairUI and existing progressive region responses. |
-| A controller implicitly loads its model and view | Explicit `Pair\Web\Controller` actions return responses; implicit loading belongs to the legacy bridge. |
+| A controller implicitly loads its model and view | Explicit `Pair\Web\Controller` actions return responses; migrate implicit loading before using Pair 5. |
 | A persistence record is also the public response schema | Explicit page state and read contracts containing the intended fields. |
 | A small feature needs a generic configuration or event subsystem | The owning class's existing hooks and configuration path. |
 | A familiar pattern from another framework is automatically suitable | A nearby Pair implementation and its tests. |

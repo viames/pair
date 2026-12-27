@@ -45,3 +45,6 @@
 /scripts/update-version-from-release.php export-ignore
 /tests export-ignore
 /tests/** export-ignore
+/scripts/upgrade-to-v2.php export-ignore
+/scripts/upgrade-to-v3.php export-ignore
+/scripts/package-api.php export-ignore

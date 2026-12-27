@@ -695,15 +695,13 @@ class Router {
 	 */
 	public function parseRoutes(): void {
 
-		$span = Observability::start('router.parse');
+		// Do not allocate a disposable span for uninstrumented requests.
+		$span = Observability::isEnabled() ? Observability::start('router.parse') : null;
 
 		try {
 
 			// parse, add and remove from URL any CGI param after question mark
 			$this->parseCgiParameters();
-
-			// Empty route segments must not turn malformed public paths into an empty module.
-			$this->normalizePathSeparators();
 
 			// parse and remove legacy route mode prefixes before matching routes
 			$this->parseRouteModePrefixes();
@@ -731,17 +729,21 @@ class Router {
 				$this->parseStandardRoutes($params);
 			}
 
-			Observability::finish($span, [
-				'module' => $this->module,
-				'action' => $this->action,
-				'customRoute' => $routeMatches1 || $routeMatches2,
-			]);
+			if ($span) {
+				Observability::finish($span, [
+					'module' => $this->module,
+					'action' => $this->action,
+					'customRoute' => $routeMatches1 || $routeMatches2,
+				]);
+			}
 
 		} catch (\Throwable $e) {
 
-			Observability::finish($span, [
-				'exception' => get_class($e),
-			], 'error');
+			if ($span) {
+				Observability::finish($span, [
+					'exception' => get_class($e),
+				], 'error');
+			}
 			throw $e;
 
 		}
@@ -753,7 +755,7 @@ class Router {
 	 */
 	private function normalizePathSeparators(): void {
 
-		if (!$this->url) {
+		if (!$this->url or !str_contains($this->url, '//')) {
 			return;
 		}
 

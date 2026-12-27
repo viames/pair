@@ -31,7 +31,7 @@ if (!OAuth2Token::isValid('exact-token')) { throw new RuntimeException('Valid to
 if (!str_contains(end(Database::$queries),'t.updated_at>')) { throw new RuntimeException('Refresh clock changed'); }
 Database::$enabled=false;
 if (OAuth2Token::isValid('exact-token')) { throw new RuntimeException('Revoked token accepted'); }
-if (!OAuth2Token::isLegacyValid('exact-token')) { throw new RuntimeException('Frozen legacy contract changed'); }
+if (method_exists(OAuth2Token::class, 'isLegacyValid')) { throw new RuntimeException('Legacy token check available'); }
 $_SERVER['HTTP_AUTHORIZATION']='Basic '.base64_encode(' client : secret ');
 if (OAuth2Token::basicCredentials()!==['id'=>'client','secret'=>'secret']) { throw new RuntimeException('Legacy Basic changed'); }
 $_SERVER['HTTP_AUTHORIZATION']='Bearer token,old';

@@ -21,7 +21,7 @@ use Psr\Log\LoggerInterface;
  * send e-mail and Telegram notifications, and log messages in LogBar.
  * It also provides custom error and exception handlers.
  */
-class Logger implements LoggerInterface {
+class Logger {
 
 	/**
 	 * Singleton property.
@@ -314,7 +314,8 @@ class Logger implements LoggerInterface {
 	 */
 	public static function getInstance(): self {
 
-		return self::$instance ??= new self();
+		// Bind the optional PSR-3 contract once, on first use.
+		return self::$instance ??= interface_exists(LoggerInterface::class) ? new PsrLogger() : new self();
 
 	}
 

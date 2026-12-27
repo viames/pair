@@ -70,10 +70,12 @@ function installationRemove(string $path): void {
 
 try {
 	installationCheck(class_exists(ZipArchive::class), 'The installation test requires the zip extension.');
-	// No remote registry or credentials: both runtime packages come from the local checkout/install.
+	// No remote registry or credentials: all artifacts come from the local checkout/install.
 	$repositories = [['type' => 'artifact', 'url' => $workspace . '/archives'], ['packagist.org' => false]];
 	file_put_contents($workspace . '/composer-home/config.json', json_encode(['repositories' => $repositories], JSON_THROW_ON_ERROR));
-	installationArchive($frameworkRoot, 'pair', '4.1.12', $workspace, $composer, $environment);
+	installationArchive($frameworkRoot, 'pair', '5.0.0', $workspace, $composer, $environment);
+	installationRun([PHP_BINARY, $frameworkRoot . '/scripts/package-api.php', $workspace . '/archives/pair.zip',
+		$workspace . '/archives/pair-api.zip', '5.0.0'], $frameworkRoot, $environment);
 	installationArchive(Composer\InstalledVersions::getInstallPath('psr/log'), 'psr-log', Composer\InstalledVersions::getPrettyVersion('psr/log'), $workspace, $composer, $environment);
 	if ($starterRoot !== null) {
 		// Composer resolves dev requirements even with --no-dev; keep fresh resolution fully offline.
@@ -88,22 +90,45 @@ try {
 		}
 	}
 
-	foreach (['vendor', 'dependencies'] as $vendorDirectory) {
+	foreach (['vendor' => 'pair', 'dependencies' => 'pair', 'api' => 'pair-api'] as $vendorDirectory => $edition) {
 		$project = $workspace . '/project-' . $vendorDirectory;
 		mkdir($project);
 		file_put_contents($project . '/composer.json', json_encode([
 			'name' => 'pair-test/consumer',
-			'require' => ['viames/pair' => '4.1.12'],
+			'require' => ['viames/' . $edition => '5.0.0'],
 			'repositories' => $repositories,
 			'config' => ['vendor-dir' => $vendorDirectory, 'bin-dir' => 'tools', 'allow-plugins' => false],
 		], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 		installationRun([$composer, '--no-plugins', 'install', '--no-progress', '--no-dev'], $project, $environment);
-		$package = $project . '/' . $vendorDirectory . '/viames/pair';
+		$package = $project . '/' . $vendorDirectory . '/viames/' . $edition;
 		installationCheck(!is_dir($package . '/vendor'), 'The package must not ship its own vendor tree.');
 		installationCheck(!is_dir($package . '/tests'), 'Composer dist must exclude framework tests.');
-		foreach (['phpstan.neon.dist', 'tools/phpstan', '.phpstan.cache'] as $entry) {
+		foreach (['.git', 'phpstan.neon.dist', 'tools/phpstan', '.phpstan.cache'] as $entry) {
 			installationCheck(!file_exists($package . '/' . $entry), 'Unexpected development file in archive: ' . $entry);
 		}
+		$lock = json_decode(file_get_contents($project . '/composer.lock'), true, flags: JSON_THROW_ON_ERROR);
+		installationCheck(['viames/' . $edition] === array_column($lock['packages'], 'name'), 'Unexpected runtime dependency.');
+		installationRun([PHP_BINARY, '-r', <<<'PHP'
+require $argv[1] . '/autoload.php';
+if (interface_exists(Psr\Log\LoggerInterface::class) || class_exists(Pair\Core\PsrLogger::class)) {
+	throw new RuntimeException('Unexpected PSR-3 adapter.');
+}
+$logger = Pair\Core\Logger::getInstance();
+$logger->disable();
+$logger->info('Installed without psr/log');
+PHP, $vendorDirectory], $project, $environment);
+		foreach (['upgrade-to-v2.php', 'upgrade-to-v3.php', 'package-api.php'] as $file) {
+			installationCheck(!file_exists($package . '/scripts/' . $file), 'Unexpected tool in dist: ' . $file);
+		}
+		if ('pair-api' === $edition) {
+			installationCheck(!is_dir($package . '/assets') && !is_dir($package . '/scripts'), 'Unexpected assets or tooling.');
+			installationCheck(!is_file($package . '/src/Services/StripeGateway.php'), 'Unexpected optional client.');
+			installationRun([PHP_BINARY, $project . '/tools/pair', 'make:api', 'catalogapi'], $project, $environment);
+			installationRun([PHP_BINARY, '-l', $project . '/modules/catalogapi/controller.php'], $project, $environment);
+			echo "PASS: API archive, no required packages, standalone logger and API generator.\n";
+			continue;
+		}
+		installationCheck(is_dir($package . '/assets'), 'Default edition must include frontend assets.');
 		$timings = installationRun([PHP_BINARY, $package . '/scripts/benchmark-v4.php', '--quick', '--json'], $project, $environment);
 		$report = json_decode($timings, true, flags: JSON_THROW_ON_ERROR);
 		installationCheck(isset($report['scenarios']['orm_hydrate_row']), 'Installed benchmark helper is incomplete.');
@@ -130,7 +155,7 @@ try {
 		installationRun([$composer, '--no-plugins', 'create-project', '--repository=' . json_encode($repositories[0]), '--no-dev', '--no-progress', '--no-audit', 'viames/pair_boilerplate', $project], $workspace, $environment);
 		$lock = json_decode(file_get_contents($project . '/composer.lock'), true, flags: JSON_THROW_ON_ERROR);
 		$pair = array_values(array_filter($lock['packages'], static fn(array $package): bool => $package['name'] === 'viames/pair'));
-		installationCheck(($pair[0]['version'] ?? null) === '4.1.12', 'The stable starter did not install the candidate Pair 4 package.');
+		installationCheck(($pair[0]['version'] ?? null) === '5.0.0', 'The stable starter did not install the candidate Pair 5 package.');
 		installationCheck(!file_exists($project . '/.env'), 'Fresh install must not create credentials or configure a database.');
 		installationRun([$composer, 'run', 'pair', '--', 'make:module', 'orders'], $project, $environment);
 		installationRun([PHP_BINARY, $project . '/vendor/bin/pair', 'make:api', 'catalogapi'], $project, $environment);
@@ -142,7 +167,7 @@ try {
 		installationCheck(str_contains($html, 'Configure the first database connection') && !str_contains($html, 'Fatal error') && !str_contains($html, 'Warning:'), 'The fresh installer did not render cleanly.');
 		installationCheck(!file_exists($project . '/.env'), 'Installer GET must not write database configuration.');
 		echo installationRun([PHP_BINARY, $frameworkRoot . '/vendor/bin/phpunit', '-c', $project . '/phpunit.xml.dist'], $project, $environment);
-		echo 'PASS: stable create-project installs Pair 4, Composer hooks skip an unconfigured DB, both CLIs work and installer GET renders.' . PHP_EOL;
+		echo 'PASS: stable create-project installs Pair 5, Composer hooks skip an unconfigured DB, both CLIs work and installer GET renders.' . PHP_EOL;
 		if (getenv('PAIR_INSTALL_DB_NAME') !== false) {
 			echo installationRun([PHP_BINARY, $project . '/tests/install-database.php'], $project, $environment);
 		}

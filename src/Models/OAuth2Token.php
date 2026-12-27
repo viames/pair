@@ -59,7 +59,7 @@ class OAuth2Token extends ActiveRecord {
 	/**
 	 * Default token lifetime in seconds.
 	 */
-	const LIFETIME = 3600;
+	const LIFETIME = Env::DEFAULTS['OAUTH2_TOKEN_LIFETIME'];
 
 	/**
 	 * Name of the primary key field.
@@ -168,31 +168,6 @@ class OAuth2Token extends ActiveRecord {
 		}
 
 		return (int)$lifetime;
-
-	}
-
-	/**
-	 * Preserve pre-v4 token validation for applications with a frozen external contract.
-	 * @deprecated New endpoints must use isValid() or validateBearer().
-	 *
-	 * @param string $bearerToken The token value to validate.
-	 * @return bool True if the token is valid and not expired.
-	 */
-	public static function isLegacyValid(string $bearerToken): bool {
-
-		$bearerToken = trim($bearerToken);
-
-		if ('' === $bearerToken) {
-			return false;
-		}
-
-		$query =
-			'SELECT COUNT(1)
-			FROM `' . self::TABLE_NAME . '`
-			WHERE `token` = ?
-			AND `updated_at` > DATE_SUB(NOW(), INTERVAL ' . self::getLifetimeSeconds() . ' SECOND)';
-
-		return (bool)Database::load($query, [$bearerToken], Database::COUNT);
 
 	}
 

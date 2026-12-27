@@ -793,7 +793,11 @@ class Database {
 	/**
 	 * Finish an observability span for one database query without exposing SQL parameters.
 	 */
-	private static function finishQuerySpan(ObservabilitySpan $span, int $rows, string $status = 'ok', ?\Throwable $exception = null): void {
+	private static function finishQuerySpan(?ObservabilitySpan $span, int $rows, string $status = 'ok', ?\Throwable $exception = null): void {
+
+		if (null === $span) {
+			return;
+		}
 
 		$attributes = [
 			'rows' => $rows,
@@ -832,13 +836,13 @@ class Database {
 	 * @param	array			$params	Optional parameters to bind.
 	 * @param	\PDOException	$exception	Query failure raised by PDO.
 	 */
-	private function logFailedParamQuery(string $query, array $params, ObservabilitySpan $span, \PDOException $exception): void {
+	private function logFailedParamQuery(string $query, array $params, ?ObservabilitySpan $span, \PDOException $exception): void {
 
 		if (!LogBar::isRuntimeAvailable()) {
 			return;
 		}
 
-		LogBar::query($query, 0, $params, $span->durationMs(), $span->startedAt(), 'error', $exception->getMessage());
+		LogBar::query($query, 0, $params, $span?->durationMs(), $span?->startedAt(), 'error', $exception->getMessage());
 
 	}
 
@@ -858,9 +862,13 @@ class Database {
 	/**
 	 * Start an observability span for one database query using only safe metadata.
 	 */
-	private static function startQuerySpan(string $query, ?int $option = null): ObservabilitySpan {
+	private static function startQuerySpan(string $query, ?int $option = null): ?ObservabilitySpan {
 
 		if (!Observability::traceRecordingConfigured()) {
+			// LogBar still needs the query clock when tracing is disabled.
+			if (!LogBar::isRuntimeAvailable()) {
+				return null;
+			}
 			return new ObservabilitySpan('db.query', [], '', microtime(true), false);
 		}
 

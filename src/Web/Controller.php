@@ -185,40 +185,6 @@ abstract class Controller {
 	}
 
 	/**
-	 * Build a legacy JSON response compatible with Utilities::pairJsonData().
-	 *
-	 * @deprecated Use dataResponse() or problemResponse() for new code.
-	 */
-	protected function pairJsonDataResponse(mixed $data, ?string $message = null, bool $error = false, ?int $code = null, ?int $httpCode = null): JsonResponse {
-
-		$payload = [
-			'error' => $error,
-		];
-
-		if (!is_null($data)) {
-			$payload['data'] = $this->normalizeResponseData($data);
-		}
-
-		if (!is_null($message)) {
-			$payload['message'] = $message;
-		}
-
-		if (!is_null($code)) {
-			$payload['code'] = $code;
-		}
-
-		// preserve the ajax diagnostics field used by legacy clients.
-		$eventList = LogBar::isRuntimeAvailable() ? LogBar::getInstance()->renderForAjax() : '';
-
-		if ($eventList) {
-			$payload['logBar'] = $eventList;
-		}
-
-		return new JsonResponse($payload, $httpCode ?? 200);
-
-	}
-
-	/**
 	 * Build a standard RFC 9457 problem details response.
 	 *
 	 * @param	array<string, mixed>	$extensions	Problem-specific extension members.

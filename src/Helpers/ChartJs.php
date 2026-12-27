@@ -11,8 +11,6 @@ use Pair\Models\User;
 /**
  * Class to setup and render a javascript chart using the Chart.js library (https://chartjs.org).
  * The Chart.js library is not included in the Pair framework, so you need to include it in your project.
- * In Pair\Core\View subclasses, you can use the following code to include the Chart.js library:
- * $this->loadScript('https://cdn.jsdelivr.net/npm/chart.js');
  */
 class ChartJs {
 
