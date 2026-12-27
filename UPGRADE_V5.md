@@ -41,7 +41,9 @@ PHP and extension requirements, routing, middleware, ORM and authentication.
 The API edition omits browser assets, distribution scripts and standalone clients
 for Claude, Gemini, OpenAI, Google Maps/Places/geocoding, Meilisearch, OneSignal,
 Resend, social sign-in, Stripe and Supabase. It retains shared HTML helpers used
-by the runtime. Choose the full package for web pages or omitted integrations.
+by the runtime. Use the full edition for the standalone view helpers
+`ChartJs`, `ChartJsDataset`, `GoogleMaps`, `OpenStreetMap`, `BootstrapMenu`,
+`Breadcrumb`, `Menu` and `MenuEntry`, web pages or omitted integrations.
 These preview artifacts are local and have no public update channel.
 
 ## Before leaving Pair 4

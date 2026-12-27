@@ -73,6 +73,11 @@ $omit = [
 	'SocialAuth', 'StripeGateway', 'SupabaseClient'
 ];
 $excluded = array_map(static fn(string $name): string => 'src/Services/' . $name . '.php', $omit);
+// These standalone view helpers have no callers in the shared runtime.
+foreach (['Helpers/ChartJs', 'Helpers/ChartJsDataset', 'Helpers/GoogleMaps', 'Helpers/OpenStreetMap',
+	'Html/BootstrapMenu', 'Html/Breadcrumb', 'Html/Menu', 'Html/MenuEntry'] as $view) {
+	$excluded[] = 'src/' . $view . '.php';
+}
 $api = new ZipArchive();
 if (true !== $api->open($argv[2], ZipArchive::CREATE | ZipArchive::EXCL)) {
 	throw new RuntimeException('Choose a new writable output path.');

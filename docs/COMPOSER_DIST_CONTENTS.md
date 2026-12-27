@@ -24,7 +24,8 @@ Composer dist archives must include the files that a Pair web application can us
 Build `viames/pair-api` with [the preview instructions](../UPGRADE_V5.md).
 The full package is the source of the API archive. The API edition retains
 the CLI, shared PHP runtime, translations and migrations. See the exact
-service exclusions in `scripts/package-api.php`. This build tool stays in Git.
+service and standalone view helper exclusions in `scripts/package-api.php`.
+This build tool stays in Git.
 
 The API artifact has its own short README. The build compacts PHP under
 `src/` only in that artifact. It removes comments, including PHPDoc, and
