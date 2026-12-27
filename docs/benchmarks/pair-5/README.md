@@ -1,0 +1,103 @@
+# Pair 5 HTTP benchmark
+
+The full Pair 5 preview served **25,046 public JSON requests per second** in a
+60-second local HTTP test. Four PHP-FPM workers handled 16 concurrent clients
+on an Apple M4. The clients verified all 1,502,810 responses. Median latency was
+0.627 ms and the 95th percentile was 0.760 ms.
+
+[Download the reproduction kit](pair-5-http.zip?raw=1) ·
+[Results and percentiles](summary.csv) · [Individual runs](runs.csv)
+
+## What the 25K+ figure measures
+
+Each GET to `/api/json` boots the framework, routes the request and encodes
+the same three-field record. There is no response cache or database query.
+
+```json
+{"id":501,"customer":"Customer 501","cents":50100}
+```
+
+The maintainer ran this test on 27 December 2026 using Pair 5 preview
+`1e92f7f`. The 60-second run covered the full edition alone. The comparison
+below uses matching time windows across all frameworks.
+
+## HTTP requests per second with 16 clients
+
+Each cell is the median rate across five independent starts. Higher is better.
+The [full results](summary.csv) include 1 and 4 clients, separate FastCGI
+measurements, latency percentiles in microseconds and installed sizes.
+
+| Framework | JSON | HTML | 20 public rows | API key | Bearer profile | Bearer + 20 orders |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pair 5 preview | 26,322 | 26,250 | 6,544 | 13,569 | 12,981 | 6,263 |
+| Pair 5 API preview | 26,453 | 26,316 | 6,596 | 13,584 | 13,004 | 6,210 |
+| Slim 4.16.3 | 23,314 | 23,385 | 6,568 | 12,631 | 12,589 | 6,184 |
+| CakePHP 5.4.6 | 15,398 | 15,350 | 5,900 | 9,791 | 9,883 | 5,672 |
+| Symfony 8.2.2 | 14,873 | 14,531 | 6,022 | 9,513 | 9,550 | 5,618 |
+| CodeIgniter 4.7.7 | 10,714 | 11,051 | 5,258 | 7,503 | 7,610 | 5,148 |
+| Laravel 13.49.0 | 5,636 | 5,760 | 3,769 | 4,563 | 4,649 | 3,650 |
+
+Database work narrows the gap. Slim served slightly more requests on the public
+read. On authenticated orders, Pair led Slim by 1.3% in the main comparison.
+In a separate five-second run Slim served 6,223 requests/s and Pair served
+6,172. The full edition served 24,030 JSON requests/s in that shorter check.
+These results describe the tested endpoints on one machine. Application code,
+network latency and database load will affect production throughput.
+
+## How we measured
+
+- **Environment.** Apple M4, 10 CPU cores, 16 GB, macOS 27.3, Apache 2.4.68
+  with HTTP/1.1 keep-alive over loopback, PHP 8.5.12 with four static FPM
+  workers, OPcache on, JIT off and MySQL 9.3.0 on a private Unix socket.
+  The clients and servers shared the same host. TLS was off.
+- **Sampling.** After warm-up, each run shuffled all cases in three blocks.
+  Each client issued one request at a time for about 150 ms per case and
+  finished its current pair of requests. Each run's rate divides completed
+  responses by total elapsed time across the three windows. Clients checked
+  status, media type and body. The separate five- and 60-second runs do not
+  contribute to the table.
+- **Workloads.** HTML renders a small escaped fragment. Reads return 20 of
+  1,000 indexed synthetic orders. The API key route uses the same PDO check
+  everywhere. For Bearer requests, Pair loads the user through its native
+  authentication and ORM. Other fixtures use a shared PDO handler that
+  selects fewer fields. Two users alternate. The timed requests exclude
+  password login, token issuance, throttling and writes.
+- **Configuration.** Laravel caches configuration and routes. Symfony runs
+  in production mode. CodeIgniter caches configuration and file locations.
+  Slim uses `slim/psr7` 1.9.0. All installations use optimized Composer
+  autoloaders without development dependencies.
+
+## Package size and dependencies
+
+In the recorded install, `viames/pair-api` and its generated Composer files
+occupied **1,032,822 bytes** of the 1,048,576-byte budget. This sums regular
+files in `vendor/`, excluding symlinks. Composer metadata can vary by version
+and installation path. Both editions installed with zero additional Composer
+packages. [PHP extensions](../../../README.md#requirements) are still required.
+
+## Reproduce the comparison
+
+The [kit](pair-5-http.zip?raw=1) contains both measured Pair packages,
+seven locked Composer projects, the fixtures, benchmark scripts and an
+offline chart. Open `benchmark.html` for the recorded comparison.
+
+For a fresh measurement, extract the ZIP into a new directory without spaces.
+Use a regular user account with Python 3, Composer 2 with ZIP support, PHP CLI
+and FPM, MySQL client and server, Apache and `apxs` on the path. The included
+README lists the required modules and production settings. The scripts start
+private services with synthetic data. Composer needs network access or a
+populated cache for third-party packages.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+python3 -B prepare.py
+python3 -B run.py pilot
+python3 -B run.py main
+python3 -B run.py sustained
+python3 -B minute.py
+python3 -B analyse.py
+```
+
+Compare `results/summary.csv` with `reference/summary.csv`. The `minute` row
+contains the full-edition JSON test behind the cover figure. The kit includes
+the original per-run rates. New runs generate their own per-request traces.

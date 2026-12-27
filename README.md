@@ -1,13 +1,22 @@
-![Pair — Build fast PHP apps with coding agents](https://raw.githubusercontent.com/viames/pair/main/.github/assets/cover-coding-agents.jpg)
+[![Pair 5 — Build blazing-fast PHP apps with coding agents](.github/assets/cover-pair-5.jpg)](docs/benchmarks/pair-5/README.md)
 
-# Pair
+# Pair 5
 
-**Build fast PHP apps with coding agents**
+**Build blazing-fast PHP apps with coding agents**
 
-Pair 5 is a development preview for server-rendered apps and APIs.
-The full framework and the smaller API edition require **zero third-party
-Composer packages at runtime**. PHP extensions are still required.
-Install `psr/log` 2 or 3 for PSR-3 interoperability.
+Pair 5 is a development preview for server-rendered apps and APIs. Use the same
+[Pair skills](#pair-for-coding-agents) with Claude Code, Codex or another coding agent.
+
+- **25K+ JSON requests/s.** The full edition served 25,046 requests per second
+  on a public JSON endpoint in a 60-second local HTTP test on Apple M4 with
+  four PHP-FPM workers and 16 concurrent clients.
+- **Zero third-party Composer packages required at runtime.** Both editions
+  use PHP extensions. Install `psr/log` 2 or 3 for optional PSR-3 support.
+- **Under 1 MiB for Pair 5 API.** The optimized `vendor/` directory measured
+  1,032,822 bytes, including Composer's autoloader and the Pair CLI.
+
+[See the results and reproduce the benchmark](docs/benchmarks/pair-5/README.md)
+comparing Pair 5 with Laravel, Symfony, Slim, CodeIgniter and CakePHP.
 
 See [Pair 5 installation and migration](UPGRADE_V5.md) to try either
 edition locally. Existing applications can stay on the stable Pair 4 line.
@@ -288,7 +297,8 @@ Provision a disposable schema and a restricted account using the
 The configured CI matrix targets PHP 8.4/8.5 with MySQL 8.0, 8.4 and 26.10;
 the unit suite does not require a MySQL server.
 
-Run `composer benchmark` for repeated performance measurements or
+See the [reproducible HTTP comparison](docs/benchmarks/pair-5/README.md) for
+cross-framework results. Run `composer benchmark` for internal measurements or
 `composer run benchmark-v4` for the original migration table. The
 [quality guide](https://github.com/viames/pair/blob/main/docs/QUALITY.md)
 covers the PHPStan baseline, JSON reports and optional regression thresholds.
