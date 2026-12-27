@@ -260,6 +260,9 @@ Disabling rehash alone does not make newly generated Argon2id hashes compatible 
 
 ### Upgrade Tool
 
+For upgrades from v1 or v2, use a Pair 4 checkout (e.g. tag `4.5.1`)
+before installing Pair 5, which omits the v2 and v3 tools.
+
 Pair v4 includes three composable tools. Choose the sequence from the application's current major version:
 
 | Starting version | Required sequence |

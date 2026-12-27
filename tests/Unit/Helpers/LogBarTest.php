@@ -737,7 +737,39 @@ PHP);
 		$this->assertTrue($parameters[2]->allowsNull());
 
 		LogBar::event('Legacy notice', 'notice', 'subtext');
-		$this->assertSame(0, LogBar::getInstance()->getErrorCount());
+		$data = $this->invokeInaccessibleMethod(LogBar::getInstance(), 'collectInspectorData');
+		$this->assertSame(0, $data['errorCount']);
+		$this->assertSame([], $data['events'], 'CLI runs must skip LogBar collection.');
+
+	}
+
+	/** The inspector counts each event once and resets all totals for the next request. */
+	public function testEventCounts(): void {
+
+		$result = $this->runPhpSnippet(<<<'PHP'
+use Pair\Helpers\LogBar;
+
+require 'tests/Fixtures/Core/HttpSapi.php';
+define('URL_PATH', null);
+$_SERVER['REQUEST_URI'] = '/reports';
+$_ENV['PAIR_LOGBAR_ENABLED'] = true;
+$bar = LogBar::getInstance();
+LogBar::event('Note');
+LogBar::event('Problem', 'error');
+LogBar::event('First warning', 'warning');
+LogBar::event('Second warning', 'warning');
+LogBar::query('SELECT 1', 1);
+$inspect = new ReflectionMethod($bar, 'collectInspectorData');
+$keys = array_flip(['errorCount', 'warningCount', 'queryCount']);
+$before = array_intersect_key($inspect->invoke($bar), $keys);
+$bar->reset();
+echo json_encode([$before, array_intersect_key($inspect->invoke($bar), $keys)]);
+PHP);
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame([
+			['errorCount' => 1, 'queryCount' => 1, 'warningCount' => 2],
+			['errorCount' => 0, 'queryCount' => 0, 'warningCount' => 0]
+		], json_decode($result['stdout'], true));
 
 	}
 

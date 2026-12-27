@@ -135,8 +135,6 @@
 			"/phpunit.xml.dist",
 			"/scripts/update-version-from-release.php",
 			"/tests",
-			"/scripts/upgrade-to-v2.php",
-			"/scripts/upgrade-to-v3.php",
 			"/scripts/package-api.php"
 		]
 	},

@@ -378,17 +378,6 @@ class Collection implements \ArrayAccess, \Iterator, \Countable {
 	}
 
 	/**
-	 * Stop the script execution after dumping the collection.
-	 */
-	public function dd(): void {
-
-		var_dump($this->items);
-
-		die;
-
-	}
-
-	/**
 	 * Recursively copy a value. Arrays are copied element-by-element and objects
 	 * are cloned when possible; scalars are returned as-is.
 	 */
@@ -460,15 +449,6 @@ class Collection implements \ArrayAccess, \Iterator, \Countable {
 		}
 
 		return new Collection($items);
-
-	}
-
-	/**
-	 * Dumps the collection's items.
-	 */
-	public function dump(): void {
-
-		var_dump($this->items);
 
 	}
 
@@ -1376,15 +1356,6 @@ class Collection implements \ArrayAccess, \Iterator, \Countable {
 
     }
 
-	/**
-     * Skip the first {$count} items.
-     */
-    public function skip(int $count): static  {
-
-        return $this->slice($count);
-
-    }
-
     /**
      * Slice the underlying collection array.
      */
@@ -1577,19 +1548,6 @@ class Collection implements \ArrayAccess, \Iterator, \Countable {
 		}
 
 		return array_sum($this->pluck($key)->all());
-
-	}
-
-	/**
-	 * Returns a new collection with the specified number of items.
-	 */
-	public function take(int $limit): static {
-
-		if ($limit < 0) {
-			return $this->slice($limit, abs($limit));
-		}
-
-		return $this->slice(0, $limit);
 
 	}
 

@@ -147,9 +147,11 @@ final class CollectionDataTest extends TestCase {
 		$this->assertSame(['a' => 3, 'c' => 2], $rows->only(['a', 'c'])->all());
 		$this->assertSame(['b' => 1], $rows->except(['a', 'c'])->all());
 		$this->assertSame(['c' => 2, 'b' => 1, 'a' => 3], $rows->reverse()->all());
-		$this->assertSame(['b' => 1, 'c' => 2], $rows->skip(1)->all());
-		$this->assertSame(['a' => 3], $rows->take(1)->all());
-		$this->assertSame(['c' => 2], $rows->take(-1)->all());
+		$this->assertSame(['b' => 1, 'c' => 2], $rows->slice(1)->all());
+		$this->assertSame(['a' => 3], $rows->slice(0, 1)->all());
+		$this->assertSame(['c' => 2], $rows->slice(-1)->all());
+		$this->assertSame([], $rows->slice(0, 0)->all());
+		$this->assertSame($rows->all(), $rows->slice(-10)->all());
 		$this->assertSame('b', $rows->search('1'));
 		$this->assertFalse($rows->search('1', true));
 		$this->assertSame($rows->all(), iterator_to_array($rows->getIterator()));
@@ -178,8 +180,8 @@ final class CollectionDataTest extends TestCase {
 		$this->assertSame($numbers->all(), $groups->collapse()->all());
 		$this->assertSame([3, 4], $numbers->forPage(2, 2)->all());
 		$this->assertSame([2, 4], $numbers->nth(2, 1)->all());
-		$this->assertSame([1, 1, 2, 2], $numbers->take(2)->multiply(2)->all());
-		$this->assertSame([1, 2, 0], $numbers->take(2)->pad(3, 0)->all());
+		$this->assertSame([1, 1, 2, 2], $numbers->slice(0, 2)->multiply(2)->all());
+		$this->assertSame([1, 2, 0], $numbers->slice(0, 2)->pad(3, 0)->all());
 		$this->assertCount(0, (new Collection())->split(3));
 	}
 

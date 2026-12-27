@@ -15,7 +15,7 @@ Composer dist archives must include the files that a Pair web application can us
 - `bin/pair`: Composer binary entry point.
 - `scripts/copy-assets.php`: asset installation helper.
 - `scripts/update-version-from-tag.php`: application version helper used by consuming Composer scripts.
-- `scripts/upgrade-to-v4.php` for the preceding migration. Older helpers remain in Git only.
+- `scripts/upgrade-to-v4.php` for the preceding migration. The v2 and v3 tools remain in the [Pair 4 checkout](../UPGRADE_V4.md#upgrade-tool).
 - `scripts/benchmark-v4.php` and `scripts/BenchmarkRunner.php` for the migration and performance commands.
 - `composer.json`, `README.md`, `UPGRADE_V4.md`, `SECURITY.md`, and `LICENSE`: package metadata and project-facing reference material.
 

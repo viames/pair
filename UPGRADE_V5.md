@@ -71,7 +71,7 @@ These preview artifacts are local and have no public update channel.
    returned by `Logger::getInstance()`. With the package present this object
    implements PSR-3. The base class itself no longer declares that interface.
    The optional Web Push logger argument still expects PSR-3.
-5. Run v2 and v3 migration tools from their previous checkout if needed.
+5. Run the v2 and v3 upgrade scripts from a separate Pair `4.5.1` checkout if needed.
    Run the application tests, verify authentication and error paths, inspect
    `composer show --tree` and review the new lock before switching versions.
 
@@ -89,6 +89,10 @@ before upgrading. Both Pair 5 editions omit these entry points.
 | `Services\OneSignalNotification` | Supply your own provider if you use OneSignal. Pair Web Push uses separate subscriptions. |
 | `Services\GooglePlacesService` and `GoogleMapsClient::placesGet()/placesPost()` | Move Places calls to your integration. Remove the fifth constructor argument. Geocoding and browser address controls remain available. |
 | `Collection::chunkWhile()/unlessEmpty()/unlessNotEmpty()` | Use `chunk()`, `whenNotEmpty()` and `whenEmpty()` respectively. |
+| `Collection::skip($n)`, `take($n)` | Use `slice($n)` for skip or negative take, `slice(0, $n)` for nonnegative take. |
+| `Collection::dump()/dd()` | Inspect `all()` in a local debugger. |
+| `Query::skip()/take()` | Use `offset()/limit()` or `forPage()`. |
+| `LogBar::getErrorCount()/getWarningCount()/getQueryCount()` | The inspector still displays totals. Track custom metrics separately. |
 | `Report::setCsvDelimiter()/setOutputFormat()` | Use `setCsvOptions(delimiter: ...)` and `setDownloadFormat()`. |
 | `TelegramBotClient::chatId()/message()/photo()` | Store the chat ID. Use `sendMessage()` with a `parse_mode` option if needed, or `sendPhoto()`. |
 | `Utilities::arrayToPositive()/getDatesFromRange()/getDateTimeFromRfc()` | Map absolute integers explicitly. Choose inclusive date bounds and explicit input formats in the app. |

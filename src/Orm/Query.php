@@ -431,7 +431,7 @@ class Query {
 
 		$page = max(1, $page);
 
-		return $this->skip(($page - 1) * $perPage)->take($perPage);
+		return $this->offset(($page - 1) * $perPage)->limit($perPage);
 
 	}
 
@@ -1508,17 +1508,6 @@ class Query {
 	}
 
 	/**
-	 * Alias for offset().
-	 *
-	 * @param	int	$offset	Offset rows.
-	 */
-	public function skip(int $offset): static {
-
-		return $this->offset($offset);
-
-	}
-
-	/**
 	 * Get the sum of the given column.
 	 *
 	 * @param	string	$column	Column name or expression.
@@ -1539,17 +1528,6 @@ class Query {
 	public static function table(string $table): static {
 
 		return new static($table);
-
-	}
-
-	/**
-	 * Alias for limit().
-	 *
-	 * @param	int	$limit	Maximum rows.
-	 */
-	public function take(int $limit): static {
-
-		return $this->limit($limit);
 
 	}
 

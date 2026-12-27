@@ -11,6 +11,18 @@ use Pair\Tests\Support\OrmTestCase;
 /** Execute builder compositions and compare results to the independent order fixture. */
 final class QueryExecutionTest extends OrmTestCase {
 
+	/** Page numbers clamp to one and reuse the same offset and limit as an explicit window. */
+	public function testPageBounds(): void {
+		$base = Query::table('orm_orders')->where('id', '>=', 10)->orderBy('id');
+		foreach ([0 => [10, 11], 1 => [10, 11], 2 => [12, 13], 3 => []] as $page => $ids) {
+			$query = (clone $base)->forPage($page, 2);
+			$window = (clone $base)->offset(max(0, $page - 1) * 2)->limit(2);
+			$this->assertSame($window->toSql(), $query->toSql());
+			$this->assertSame([10], $query->getBindings());
+			$this->assertSame($ids, $query->pluck('id'));
+		}
+	}
+
 	/** Aggregate clones discard the window and preserve the original builder. */
 	public function testAggregates(): void {
 		$query = Query::table('orm_orders')->whereNotNull('client_id')->orderByDesc('amount')->forPage(2, 1);

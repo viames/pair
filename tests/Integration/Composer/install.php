@@ -133,7 +133,7 @@ try {
 		}
 		foreach (['Push/PushDispatcher', 'Push/WebPushSender', 'Services/TelegramBotClient', 'Services/OpenTelemetryHttpExporter',
 			'Exceptions/ApiException', 'Html/UiRenderers/NativeUiRenderer', 'Html/UiRenderers/BootstrapUiRenderer',
-			'Services/WhatsAppCloudClient', 'Services/Report'] as $shared) {
+			'Services/WhatsAppCloudClient', 'Services/Report', 'Models/ErrorLog', 'Models/LogEvent'] as $shared) {
 			installationCheck(is_file($package . '/src/' . $shared . '.php'), 'Missing shared class ' . $shared);
 		}
 		installationCheck(!is_dir($package . '/vendor'), 'The package must not ship its own vendor tree.');

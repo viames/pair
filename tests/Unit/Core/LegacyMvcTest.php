@@ -26,6 +26,9 @@ final class LegacyMvcTest extends TestCase {
 	public function testLegacyHelpers(): void {
 		$this->assertFalse(defined(\Pair\Html\UiTheme::class . '::BULMA'));
 		$changes = [
+			\Pair\Helpers\LogBar::class => [
+				['getErrorCount', 'getWarningCount', 'getQueryCount'], ['event', 'query', 'render', 'renderForAjax']
+			],
 			\Pair\Helpers\Utilities::class => [
 				['arrayToPositive', 'getDatesFromRange', 'getDateTimeFromRfc', 'isUserAgentMobile', 'jsonSuccess', 'printXmlData'],
 				['arrayToInt', 'jsonResponse', 'jsonError']
@@ -37,7 +40,11 @@ final class LegacyMvcTest extends TestCase {
 				['isBulma'], ['isNative', 'isBootstrap', 'registerRenderer']
 			],
 			\Pair\Orm\Collection::class => [
-				['chunkWhile', 'unlessEmpty', 'unlessNotEmpty'], ['chunk', 'whenNotEmpty', 'whenEmpty']
+				['chunkWhile', 'unlessEmpty', 'unlessNotEmpty', 'skip', 'take', 'dump', 'dd'],
+				['chunk', 'whenNotEmpty', 'whenEmpty', 'slice', 'all', 'forPage']
+			],
+			\Pair\Orm\Query::class => [
+				['skip', 'take'], ['offset', 'limit', 'forPage']
 			],
 			\Pair\Services\Report::class => [
 				['setOutputFormat', 'setCsvDelimiter'], ['setDownloadFormat', 'setCsvOptions', 'setBuilder']

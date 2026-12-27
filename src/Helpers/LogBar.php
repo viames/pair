@@ -296,15 +296,6 @@ class LogBar {
 	}
 
 	/**
-	 * Returns count of registered error.
-	 */
-	final public function getErrorCount(): int {
-
-		return $this->countEventsByType('error');
-
-	}
-
-	/**
 	 * Singleton instance method.
 	 */
 	final public static function getInstance(): self {
@@ -381,15 +372,6 @@ class LogBar {
 	}
 
 	/**
-	 * Returns the query count.
-	 */
-	final public function getQueryCount(): int {
-
-		return $this->countEventsByType('query');
-
-	}
-
-	/**
 	 * Returns showQueries cookie, with legacy fallback for AJAX consumers.
 	 */
 	private function getShowQueriesForAjax(): bool {
@@ -399,15 +381,6 @@ class LogBar {
 		}
 
 		return isset($_COOKIE[self::LEGACY_COOKIE_SHOW_QUERIES]) ? $this->getCookieBool(self::LEGACY_COOKIE_SHOW_QUERIES) : false;
-
-	}
-
-	/**
-	 * Returns the warning count.
-	 */
-	final public function getWarningCount(): int {
-
-		return $this->countEventsByType('warning');
 
 	}
 
@@ -944,23 +917,6 @@ class LogBar {
 			'warning' => 'warning',
 			default => 'ok',
 		};
-
-	}
-
-	/**
-	 * Count stored events by normalized type.
-	 */
-	private function countEventsByType(string $type): int {
-
-		$count = 0;
-
-		foreach ($this->events as $event) {
-			if ($type === $event->type) {
-				$count++;
-			}
-		}
-
-		return $count;
 
 	}
 
