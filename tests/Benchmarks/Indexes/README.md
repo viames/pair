@@ -72,3 +72,84 @@ stops suggesting the installed keys. It measures two sets of 100 queries per cas
 after warmup using differences in MySQL statement counters. The normalized
 statistics include prior executions. Never reset shared server counters
 to run this test.
+
+## Application reads and write costs
+
+Run this experiment from a new output directory. It uses the same private
+server as the other benchmarks and requires Performance Schema. Specify an
+installed binary to measure the CLI shipped with the API edition.
+
+```sh
+here=$(pwd)
+output=$(mktemp -d)
+cd "$output"
+python3 "$here/application.py" --binary /absolute/path/to/vendor/bin/pair
+```
+
+Omit `--binary` in a framework checkout with development dependencies.
+Repeat in fresh directories for independent runs. No external server or
+application is required. The account used by the CLI has SELECT only.
+
+### Inputs and invariants
+
+`application.sql` extends the starter fixture in `schema.sql`. Each database
+has 120,000 orders across 101 tenants, 120,000 payments linked by a foreign
+key to 20,001 buyers, 60,000 log events, 40,000 passkeys, 10,000 users and
+20,000 mobile tokens. One tenant has 40% of orders. One buyer has 6,000
+payments. The others have five or six. The order timeline, buyer lookup,
+event name, passkey and token indexes already exist.
+
+The script sends the same queries to two identical databases, then runs
+`db:indexes --workload --explain --check --json`. It checks four suggestions,
+including the two experimental keys in `candidates.sql`. It also checks that
+the Bearer lookup stays covered. Only the fixture administrator applies
+fixed DDL in the candidate schema. The CLI must then report no missing
+keys there and the same four on the baseline. This is a joint comparison.
+Each target table has one added key. The regular Pair migration is unchanged.
+
+### Reading the results
+
+`application.json` contains raw samples, per-index page sizes in bytes,
+CLI evidence, EXPLAIN plans with representative fixture values, and table
+checksums. `application.csv` summarizes the following metrics. Positive time
+deltas represent extra cost. Positive throughput deltas represent gains.
+
+* `us` measures per-query PDO latency including fetching all rows. Ten
+  cohorts include common and rare statuses, small and large accounts, and
+  the SQL shapes of Pair's active passkey and Bearer lookups. Each cohort
+  has 12 paired blocks of 10 reads after warmup. The order alternates.
+  The test compares every result, including denied access for revoked tokens.
+  `examined` is the median of per-block mean rows examined from isolated
+  Performance Schema counter differences.
+* `single` measures 200 committed single-row statements per operation.
+  `writes` measures 32 committed batches per operation in microseconds per
+  100 rows. Each cycle inserts fresh rows, changes an indexed value, changes
+  an unrelated value and deletes those rows. The update filters use the
+  primary key. Row counts and restored data are checked. Batch inserts
+  select 100 deterministic source rows. Each phase discards a warmup cycle.
+* `mixes` runs four simultaneous PHP processes with a start barrier and
+  non-overlapping write IDs. Six measured passes follow one warmup per
+  profile. Each pass has 2,000 SQL operations. `browse` has 90% reads,
+  5% order changes and 5% log inserts. `ingest` has 20% reads, 20% order
+  changes and 60% log inserts. The second profile continues from the first.
+  The summaries show median aggregate SQL operations per second, median
+  per-pass read and write p95 in microseconds and median `logRows` from a
+  separate lookup after each pass. New log rows use a different event name
+  from the lookup. Both databases must end with identical data.
+
+Timings include local database costs, with binary logging disabled. They
+exclude HTTP, password hashing, PHP model hydration and application logic.
+The distributions are synthetic. Compare several independent runs and
+evaluate real parameter frequencies before choosing application indexes.
+
+### Optional covering experiment
+
+Use the same command with `--covering` in another empty directory. This
+separate comparison measures only the three order cohorts and writes on
+`orders`. Here `baseline` already has `(tenant_id,status,created_at)` and
+`candidate` has `(tenant_id,status,created_at,cents)` instead. The original
+`timeline` key remains in both schemas. The CLI must detect the covering
+opportunity in the baseline and stop suggesting it in the candidate.
+`updateAmount` changes the projected amount on its own. Compare its
+additional cost with the benefit of avoiding clustered row reads.
+There is no concurrent phase in this comparison.
