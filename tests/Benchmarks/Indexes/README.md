@@ -57,13 +57,18 @@ Run `python3 workload.py` from this directory after installing development
 dependencies, or pass `--binary /absolute/path/to/vendor/bin/pair` to test
 an installed package. The server must support Performance Schema. The
 script starts an isolated MySQL instance, generates orders and invoice
-traffic, and grants the CLI fixture access to nine digest columns only.
+traffic plus a LEFT JOIN on buyers and 20,000 purchases, and grants the
+CLI fixture access to nine digest columns only in Performance Schema.
 It checks missing access and empty input, scope, redaction, aggregation,
-JSON, exit codes and the optional covering recommendation.
+JSON, exit codes and the optional covering recommendation. It checks the
+20-plan cap, a restricted projection, and that UPDATE and DELETE digests
+never produce probes. The full and filtered JOIN plans must refer to the
+right tables. The estimated key after migration must match the key chosen
+by EXPLAIN on the actual fixture query.
 
 The administrator adds only fixed fixture indexes. The script verifies
 the plan, all returned rows, lower examined row counts, and that the CLI
-stops suggesting the installed keys. It measures two sets of 100 queries
+stops suggesting the installed keys. It measures two sets of 100 queries per case
 after warmup using differences in MySQL statement counters. The normalized
 statistics include prior executions. Never reset shared server counters
 to run this test.

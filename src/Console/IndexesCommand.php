@@ -9,7 +9,7 @@ use Pair\Core\Env;
 /** Read-only MySQL index diagnostics for developers and automation. */
 final class IndexesCommand {
 
-	private const USAGE = 'pair db:indexes [--path=/app] [--table=name [--columns=a,b]] [--workload [--covering]] [--json|--sql] [--check]';
+	private const USAGE = 'pair db:indexes [--path=/app] [--table=name [--columns=a,b]] [--workload [--covering] [--explain]] [--json|--sql] [--check]';
 
 	/** Parse strict options before attempting to open a connection. */
 	private function options(array $args): array {
@@ -17,7 +17,7 @@ final class IndexesCommand {
 		foreach ($args as $argument) {
 			[$key, $value] = array_pad(explode('=', $argument, 2), 2, null);
 			if (isset($options[$key]) or !match ($key) {
-				'--json', '--sql', '--check', '--workload', '--covering' => null === $value,
+				'--json', '--sql', '--check', '--workload', '--covering', '--explain' => null === $value,
 				'--path' => '' !== (string)$value,
 				'--table' => preg_match('/^[a-zA-Z0-9_]+$/D', (string)$value),
 				'--columns' => preg_match('/^[a-zA-Z0-9_]+(?:,[a-zA-Z0-9_]+)*$/D', (string)$value),
@@ -29,7 +29,7 @@ final class IndexesCommand {
 		}
 		if (isset($options['--json'], $options['--sql'])
 			or (isset($options['--workload']) and (isset($options['--sql']) or isset($options['--columns'])))
-			or (isset($options['--covering']) and !isset($options['--workload']))
+			or ((isset($options['--covering']) or isset($options['--explain'])) and !isset($options['--workload']))
 			or (isset($options['--columns'])
 			and (!isset($options['--table']) or isset($options['--sql'])))) {
 			throw new \InvalidArgumentException(self::USAGE);
@@ -88,8 +88,9 @@ final class IndexesCommand {
 	}
 
 	/** Keep workload suggestions out of both migration directions. */
-	private function workload(\PDO $db, array $tables, bool $covering): array {
-		$workload = (new QueryWorkload())->read($db, $tables, $covering);
+	private function workload(\PDO $db, array $tables, array $options): array {
+		$workload = (new QueryWorkload())->read($db, $tables, isset($options['--covering']),
+			$options['--table'] ?? null, isset($options['--explain']));
 		if (!$workload['observed']) {
 			throw new \InvalidArgumentException('No eligible digests in this database. Check collection and run application queries first.');
 		}
@@ -99,9 +100,22 @@ final class IndexesCommand {
 				'table' => $item['table'], 'action' => 'review', 'key' => $item['key'],
 				'reason' => sprintf('%s, %d executions, %d rows examined, %.3f ms total',
 					$item['kind'], $item['executions'], $item['examined'], $item['totalMs'])
+					. (isset($item['planIds']) ? ', plans ' . implode(',', $item['planIds']) : '')
 			];
 		}
 		return compact('findings', 'workload') + ['up' => [], 'down' => []];
+	}
+
+	/** Label synthetic estimates separately from observed counters and flag missing plans. */
+	private function plans(array $stats): void {
+		echo "EXPLAIN with synthetic values for ", count($stats['plans']), " SELECTs, $stats[omittedPlans] omitted by limit.\n";
+		foreach ($stats['plans'] as $plan) {
+			echo "  Plan $plan[id] $plan[status] $plan[shape]\n";
+			foreach ($plan['steps'] as $step) {
+				echo "    $step[table] $step[access] key=", $step['key'] ?? 'none', ' rows=', $step['estimatedRows'] ?? '?',
+					$step['filesort'] ? ' filesort' : '', $step['temporary'] ? ' temporary' : '', PHP_EOL;
+			}
+		}
 	}
 
 	/** Show key parts and their declared order, including hidden and partial indexes. */
@@ -124,19 +138,22 @@ final class IndexesCommand {
 		if (['--help'] === $args or ['-h'] === $args) {
 			echo self::USAGE, "\nRead-only metadata check. --sql prints a plan. --check exits 2 on findings.\n";
 			echo "--workload reviews Performance Schema digests without --sql or --columns.\n";
+			echo "--explain adds estimated SELECT plans using synthetic values. No queries are replayed.\n";
 			return 0;
 		}
 		try {
 			$options = $this->options($args);
 			$audit = new IndexAudit();
 			$db = $this->connection($options['--path'] ?? $directory);
-			$tables = $audit->inspect($db, $options['--table'] ?? null);
-			if (!$tables) {
+			// Join predicates require metadata on both sides, even with a single target table.
+			$only = $options['--table'] ?? null;
+			$tables = $audit->inspect($db, isset($options['--workload']) ? null : $only);
+			if (!$tables or (isset($options['--workload'], $only) and !isset($tables[$only]))) {
 				throw new \InvalidArgumentException('No matching tables visible.');
 			}
 			$fields = isset($options['--columns']) ? explode(',', $options['--columns']) : [];
 			$report = isset($options['--workload'])
-				? $this->workload($db, $tables, isset($options['--covering']))
+				? $this->workload($db, $tables, $options)
 				: $this->report($tables, $fields, $audit);
 			$db->rollBack();
 			if (isset($options['--json'])) {
@@ -158,7 +175,10 @@ final class IndexesCommand {
 			} else {
 				if (isset($report['workload'])) {
 					$stats = $report['workload'];
-					echo "$stats[matched] matched out of $stats[observed] schema digests. Verify suggestions with EXPLAIN.\n";
+					echo "$stats[matched] matched out of $stats[observed] schema digests.\n";
+					if (isset($stats['plans'])) {
+						$this->plans($stats);
+					}
 				} else {
 					$this->inventory($tables);
 				}

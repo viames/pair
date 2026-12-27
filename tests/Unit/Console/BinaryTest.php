@@ -30,8 +30,11 @@ final class BinaryTest extends TestCase {
 		$help = $this->execute($binary, ['db:indexes', '--help']);
 		$this->assertSame(0, $help['exitCode']);
 		$this->assertStringContainsString('--json', $help['stdout']);
+		$this->assertStringContainsString('--explain', $help['stdout']);
 		foreach ([['--apply'], ['--table=orders;'], ['--table=orders', '--table=users'],
 			['--workload', '--sql'], ['--workload', '--table=orders', '--columns=id'], ['--covering'],
+			['--explain'], ['--workload', '--explain=1'], ['--workload', '--explain', '--explain'],
+			['--workload', '--explain', '--sql'], ['--workload', '--explain', '--table=x', '--columns=y'],
 			['--columns=id'], ['--sql', '--json'], ['--table=users', '--columns=email', '--sql']] as $args) {
 			$result = $this->execute($binary, ['db:indexes', ...$args]);
 			$this->assertSame(1, $result['exitCode']);

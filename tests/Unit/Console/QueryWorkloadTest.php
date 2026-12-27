@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pair\Tests\Unit\Console;
 
+use Pair\Console\QueryShape;
 use Pair\Console\QueryWorkload;
 use Pair\Tests\Support\TestCase;
 
@@ -11,7 +12,7 @@ use Pair\Tests\Support\TestCase;
 final class QueryWorkloadTest extends TestCase {
 
 	/** Feed the analyzer realistic key metadata and statement summary counters. */
-	private function runShapes(array $statements, array $indexes = [], bool $covering = false): array {
+	private function runShapes(array $statements, array $indexes = [], bool $covering = false, ?string $only = null): array {
 		$columns = array_fill_keys(['tenant_id', 'user_id', 'id', 'cents'], ['int', null]);
 		$columns['status'] = ['varchar', 30];
 		$columns['created_at'] = ['datetime', null];
@@ -22,7 +23,10 @@ final class QueryWorkloadTest extends TestCase {
 		foreach ($statements as $i => $statement) {
 			$rows[] = [$statement, 10, 3000, 20, 7, 42, ($i + 1) * 1000000000];
 		}
-		return (new QueryWorkload())->analyze('shop', ['orders' => $table], $rows, $covering);
+		$users = ['columns' => array_fill_keys(['id', 'tenant_id'], ['int', null]),
+			'indexes' => ['PRIMARY' => $indexes['PRIMARY']], 'engine' => 'InnoDB'];
+		$tables = ['orders' => $table, 'users' => $users, 'items' => $table];
+		return (new QueryWorkload())->analyze('shop', $tables, $rows, $covering, $only);
 	}
 
 	/** Build the same ordered index metadata returned by IndexAudit. */
@@ -135,6 +139,103 @@ final class QueryWorkloadTest extends TestCase {
 		]);
 		$this->assertSame(['created_at', 'cents', 'tenant_id,status', 'tenant_id,created_at'],
 			array_column($report['suggestions'], 'key'));
+	}
+
+	/** Reverse the inner edge for a unique parent, and fold equivalent digests for the same key. */
+	public function testJoins(): void {
+		$queries = [
+			'SELECT u.id , o.cents FROM users AS u INNER JOIN orders o ON u.id = o.user_id WHERE u.tenant_id = ? AND o.status = ?',
+			'SELECT o.* FROM shop.orders o JOIN users u ON u.id = o.user_id WHERE o.status = ? AND u.tenant_id = ?',
+		];
+		$report = $this->runShapes($queries);
+		$this->assertSame(2, $report['matched']);
+		$this->assertSame(['orders', 'users'], array_column($report['suggestions'], 'table'));
+		$this->assertSame(['user_id,status', 'tenant_id'], array_column($report['suggestions'], 'key'));
+		$this->assertSame([20, 20], array_column($report['suggestions'], 'executions'));
+		$filtered = $this->runShapes($queries, only: 'orders');
+		$this->assertSame([$report['suggestions'][0]], $filtered['suggestions']);
+		$keys = ['owner' => $this->key(['status', 'user_id'])];
+		$this->assertSame([], $this->runShapes($queries, $keys, only: 'orders')['suggestions']);
+	}
+
+	/** Respect outer join direction, composite relations, chained edges and ON filters. */
+	public function testOuterJoins(): void {
+		$query = 'SELECT u.id , o.cents FROM users u LEFT OUTER JOIN orders o ON ( o.user_id = u.id AND '
+			. 'u.tenant_id = o.tenant_id AND o.status = ? ) WHERE u.id = ? ORDER BY o.created_at DESC LIMIT ?';
+		$report = $this->runShapes([$query], covering: true);
+		$this->assertSame(['user_id,tenant_id,status,created_at'], array_column($report['suggestions'], 'key'));
+		$this->assertSame('lookup', $report['suggestions'][0]['kind']);
+		$chain = 'SELECT COUNT ( * ) FROM users u JOIN orders o ON u.id = o.user_id LEFT JOIN items i ON i.user_id = o.id';
+		$this->assertSame(['items', 'orders'], array_column($this->runShapes([$chain])['suggestions'], 'table'));
+		$reverse = 'SELECT o.id FROM orders o LEFT JOIN users u ON u.id = o.user_id';
+		$this->assertSame([], $this->runShapes([$reverse])['suggestions']);
+	}
+
+	/** Do not salvage a partial advice record from an unverified join. */
+	public function testJoinScope(): void {
+		$report = $this->runShapes([
+			'SELECT * FROM orders o JOIN users u ON o.user_id = u.id WHERE tenant_id = ?',
+			'SELECT * FROM orders o JOIN users u ON o.user_id = u.id WHERE bad.id = ?',
+			'SELECT * FROM orders o JOIN orders p ON o.user_id = p.id',
+			'SELECT * FROM orders o JOIN users o ON o.id = o.user_id',
+			'SELECT * FROM orders o JOIN elsewhere.users u ON o.user_id = u.id',
+			'SELECT * FROM orders o JOIN users u ON o.unknown = u.id',
+			'SELECT * FROM orders o JOIN users u ON o.user_id = o.id',
+			'SELECT * FROM orders o JOIN users u ON o.user_id > u.id',
+			'SELECT * FROM orders o LEFT JOIN users u ON o.user_id = u.id AND o.cents = ?',
+			'SELECT * FROM orders o JOIN users u ON o.user_id = u.id OR o.id = u.id',
+			'SELECT * FROM orders o CROSS JOIN users u WHERE o.cents = ?',
+			'SELECT * FROM orders o JOIN users u USING ( id ) WHERE o.cents = ?',
+			'SELECT * FROM orders o JOIN users u ON o.user_id = u.id ORDER BY o.id , u.id',
+			'SELECT o.id AS cents FROM orders o JOIN users u ON o.user_id = u.id ORDER BY cents',
+			'SELECT * FROM orders o JOIN users u ON o.user_id = u.id AND ...',
+			'SELECT * FROM orders o JOIN users u ON o.user_id = u.id AND o.status IN (...) WHERE o.cents > ?',
+			'SELECT call_me ( ) FROM orders o JOIN users u ON o.user_id = u.id',
+			'SELECT * FROM orders o JOIN users u ON o.user_id = u.id ; DELETE FROM users',
+		]);
+		$this->assertSame(0, $report['matched']);
+		$this->assertSame([], $report['suggestions']);
+	}
+
+	/** Only metadata names and type-appropriate constants can enter a synthetic SELECT. */
+	public function testProbes(): void {
+		$tables = [
+			'orders' => ['columns' => ['user_id' => ['int'], 'status' => ['varchar']], 'engine' => 'InnoDB'],
+			'users' => ['columns' => ['id' => ['int'], 'day' => ['date']], 'engine' => 'InnoDB']
+		];
+		$sql = 'SELECT secret.id FROM users secret LEFT JOIN orders t ON t.user_id = secret.id AND t.status IN (...) '
+			. 'WHERE secret.id = ? AND secret.day BETWEEN ? AND ? ORDER BY secret.day DESC LIMIT ? OFFSET ?';
+		[, $probe] = (new QueryShape())->parse($sql, 'shop', $tables);
+		$this->assertSame('SELECT `users`.`id` FROM `users` LEFT JOIN `orders` ON `users`.`id` = `orders`.`user_id`'
+			. " AND `orders`.`status` IN ('1', '2') WHERE `users`.`id` = 1 AND `users`.`day` BETWEEN '2000-01-01' AND '2000-01-02'"
+			. ' ORDER BY `users`.`day` DESC LIMIT 20', $probe);
+		foreach (['DELETE FROM users WHERE id = ?', 'UPDATE users SET id = ? WHERE id = ?',
+			'SELECT SUM ( id ) FROM users WHERE day = ?'] as $statement) {
+			[$paths, $probe] = (new QueryShape())->parse($statement, 'shop', $tables);
+			$this->assertNotEmpty($paths['users']);
+			$this->assertNull($probe);
+		}
+	}
+
+	/** Pair's Bearer lookup uses result aliases and already has both unique keys. */
+	public function testBearerPlan(): void {
+		$base = ['engine' => 'InnoDB', 'indexes' => ['PRIMARY' => $this->key(['id'], true)]];
+		$tables = [
+			'users' => ['columns' => ['id' => ['int', null]]] + $base,
+			'api_tokens' => ['columns' => [
+				'id' => ['int', null], 'user_id' => ['int', null], 'access_token_hash' => ['char', 64],
+				'access_expires_at' => ['datetime', null], 'revoked_at' => ['datetime', null]
+			]] + $base
+		];
+		$tables['api_tokens']['indexes']['token'] = $this->key(['access_token_hash'], true);
+		$sql = 'SELECT u.* , t.id AS bearer_id , t.user_id AS bearer_owner FROM api_tokens t LEFT JOIN users u '
+			. 'ON u.id = t.user_id WHERE t.access_token_hash = ? AND t.access_expires_at > ? AND t.revoked_at IS NULL LIMIT ?';
+		$report = (new QueryWorkload())->analyze('shop', $tables, [[$sql, 5, 10, 5, 0, 0, 100]], false);
+		$this->assertSame(1, $report['matched']);
+		$this->assertSame([], $report['suggestions']);
+		[, $probe] = (new QueryShape())->parse($sql, 'shop', $tables);
+		$this->assertStringContainsString('LEFT JOIN `users`', $probe);
+		$this->assertStringNotContainsString('bearer_', $probe);
 	}
 
 }

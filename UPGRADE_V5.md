@@ -95,9 +95,15 @@ after external DDL. Recheck with `db:indexes --check`.
 For application tables, `vendor/bin/pair db:indexes --workload --json` reads
 normalized statement statistics for the configured database. It requires
 MySQL Performance Schema digest collection and read access to selected
-statistics. Add `--table=orders --covering` to consider narrow projections.
-These are review items only. Verify each candidate with EXPLAIN and measure
-write costs on a copy. No query samples or bindings are collected by Pair.
+statistics. Simple INNER and LEFT JOINs are included. Add `--table=orders`
+to focus on one table or `--covering` for narrow single-table projections.
+
+Run `vendor/bin/pair db:indexes --workload --explain --json` before and
+after a reviewed migration on a copy. Pair reconstructs up to 20 SELECT
+plans using synthetic values and the indexes currently installed. Compare
+`shape`, `access`, `key` and `estimatedRows`. Planning requires SELECT access.
+Pair never fetches query samples, runs EXPLAIN ANALYZE or creates indexes.
+Verify the plan with representative values and measure write costs separately.
 
 See [index diagnostics](https://github.com/viames/pair/wiki/Index-diagnostics)
 for flags, scope, measurements and rollback.

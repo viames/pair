@@ -4,83 +4,93 @@ declare(strict_types=1);
 
 namespace Pair\Console;
 
+use Pair\Helpers\LogBarSql;
+
 /**
- * Match normalized, single-table MySQL statement shapes to visible application keys.
+ * Match normalized MySQL statement shapes to visible application keys.
  * @internal
  */
 final class QueryWorkload {
 
+	private const PLAN_LIMIT = 20;
+
 	/** Read cumulative statistics without fetching SQL samples, replaying statements or changing instrumentation. */
-	public function read(\PDO $db, array $tables, bool $covering): array {
+	public function read(\PDO $db, array $tables, bool $covering, ?string $only = null, bool $explain = false): array {
 		try {
 			[$schema, $enabled, $size] = $db->query('SELECT DATABASE(), @@performance_schema, @@performance_schema_digests_size')->fetch(\PDO::FETCH_NUM);
 			if (!$enabled or !$size) {
 				throw new \InvalidArgumentException('MySQL Performance Schema statement digests are disabled.');
 			}
-			// Stream digests and retain only the aggregated candidates.
+			// Stream digests and retain only aggregate candidates and a bounded set of expensive probes.
 			$db->setAttribute(\Pdo\Mysql::ATTR_USE_BUFFERED_QUERY, false);
 			$rows = $db->query("SELECT DIGEST_TEXT, COUNT_STAR, SUM_ROWS_EXAMINED, SUM_ROWS_SENT,
 					SUM_NO_INDEX_USED, SUM_SORT_ROWS, SUM_TIMER_WAIT
 				FROM performance_schema.events_statements_summary_by_digest
 				WHERE CAST(SCHEMA_NAME AS BINARY) = CAST(DATABASE() AS BINARY) AND COUNT_STAR > 0 AND SUM_ERRORS = 0
-				AND (DIGEST_TEXT LIKE 'SELECT % FROM %' OR DIGEST_TEXT LIKE 'UPDATE %' OR DIGEST_TEXT LIKE 'DELETE %')");
+				AND (DIGEST_TEXT LIKE 'SELECT % FROM %' OR DIGEST_TEXT LIKE 'UPDATE %' OR DIGEST_TEXT LIKE 'DELETE %')"
+				. ($explain ? ' ORDER BY SUM_TIMER_WAIT DESC, DIGEST_TEXT' : ''));
 			$rows->setFetchMode(\PDO::FETCH_NUM);
-			return $this->analyze($schema, $tables, $rows, $covering);
+			return $this->analyze($schema, $tables, $rows, $covering, $only, $explain ? $db : null);
 		} catch (\PDOException) {
 			throw new \InvalidArgumentException('Cannot read Performance Schema. Check SELECT on performance_schema.events_statements_summary_by_digest.');
 		}
 	}
 
 	/** Keep only aggregate evidence and verified metadata names in the report. */
-	public function analyze(string $schema, array $tables, iterable $rows, bool $covering): array {
-		$groups = $shapes = [];
-		$observed = $matched = 0;
+	public function analyze(string $schema, array $tables, iterable $rows, bool $covering, ?string $only = null, ?\PDO $explain = null): array {
+		$groups = $shapes = $probes = [];
+		$observed = $matched = $eligible = 0;
 		foreach ($rows as [$sql, $calls, $examined, $sent, $scans, $sorted, $time]) {
 			// Do not count this command's own metadata queries.
 			if (preg_match('/\bFROM `?(?:information_schema|performance_schema)`? *\./i', $sql)) {
 				continue;
 			}
 			$observed++;
-			$shape = $this->shape($sql, $schema, $tables);
+			$shape = (new QueryShape())->parse($sql, $schema, $tables);
 			if (!$shape) {
 				continue;
 			}
+			[$paths, $probe] = $shape;
+			if (null !== $only) {
+				$paths = array_intersect_key($paths, [$only => true]);
+			}
+			if (!$paths) {
+				continue;
+			}
 			$matched++;
-			[$table, $equal, $tail, $select, $nulls] = $shape;
-			$data = $tables[$table];
-			$fields = array_merge($equal, $tail);
-			// On request include up to two narrow projected columns in an ordered lookup.
-			$extra = $covering && $tail ? array_values(array_diff($select, $fields)) : [];
-			if ($extra and (count($extra) > 2 or !$this->narrow($data, array_merge($fields, $extra)))) {
-				$extra = [];
+			$plan = null;
+			if ($explain and $probe and ++$eligible <= self::PLAN_LIMIT) {
+				// Include covered reads too, so another run can show the optimizer's choice after migration.
+				$plan = count($probes) + 1;
+				$probes[$plan] = [$probe, $calls, $time];
 			}
-			if ($this->covered($data, $equal, $tail, $extra, $nulls)) {
-				continue;
+			foreach ($paths as $table => $path) {
+				if (!$path) {
+					continue;
+				}
+				$candidate = $this->candidate($tables[$table], $path, $covering);
+				if (!$candidate) {
+					continue;
+				}
+				[$key, $kind, $signature] = $candidate;
+				// Different predicates can lead to the same physical key.
+				$id = $shapes[$table . ':' . $signature] ??= $table . ':' . $key;
+				$groups[$id] ??= compact('table', 'key', 'kind') + [
+					'executions' => 0, 'examined' => 0, 'sent' => 0, 'noIndex' => 0, 'sortRows' => 0, 'totalMs' => 0
+				];
+				if ('lookup' === $kind) {
+					$groups[$id]['kind'] = $kind;
+				}
+				if ($plan) {
+					$groups[$id]['planIds'][] = $plan;
+				}
+				$groups[$id]['executions'] += $calls;
+				$groups[$id]['examined'] += $examined;
+				$groups[$id]['sent'] += $sent;
+				$groups[$id]['noIndex'] += $scans;
+				$groups[$id]['sortRows'] += $sorted;
+				$groups[$id]['totalMs'] += $time / 1e9;
 			}
-			$kind = $extra ? 'covering' : 'lookup';
-			$fields = array_merge($fields, $extra);
-			if (!$this->narrow($data, $fields)) {
-				continue;
-			}
-
-			// Equivalent equality predicates may occur in different SQL orders.
-			$key = implode(',', $fields);
-			sort($equal);
-			$shapeId = $table . ':' . implode(',', $equal) . ':' . implode(',', $tail) . ':' . implode(',', $extra);
-			// Different predicates can lead to the same physical key.
-			$id = $shapes[$shapeId] ??= $table . ':' . $key;
-			$groups[$id] ??= compact('table', 'key', 'kind') + [
-				'executions' => 0, 'examined' => 0, 'sent' => 0, 'noIndex' => 0, 'sortRows' => 0, 'totalMs' => 0
-			];
-			if ('lookup' === $kind) {
-				$groups[$id]['kind'] = $kind;
-			}
-			$groups[$id]['executions'] += $calls;
-			$groups[$id]['examined'] += $examined;
-			$groups[$id]['sent'] += $sent;
-			$groups[$id]['noIndex'] += $scans;
-			$groups[$id]['sortRows'] += $sorted;
-			$groups[$id]['totalMs'] += $time / 1e9;
 		}
 
 		$suggestions = array_values($groups);
@@ -90,7 +100,64 @@ final class QueryWorkload {
 		foreach ($suggestions as $i => $item) {
 			$suggestions[$i]['totalMs'] = round($item['totalMs'], 3);
 		}
-		return compact('observed', 'matched', 'suggestions');
+		$result = compact('observed', 'matched', 'suggestions');
+		if ($explain) {
+			// MySQL must finish the unbuffered digest read before planning any SELECT.
+			$result['plans'] = [];
+			$result['omittedPlans'] = $eligible - count($probes);
+			foreach ($probes as $id => [$probe, $calls, $time]) {
+				$steps = $this->estimate($explain, $probe, $only);
+				$result['plans'][] = [
+					'id' => $id, 'shape' => LogBarSql::fingerprint($probe), 'synthetic' => true,
+					'status' => $steps ? 'estimated' : 'unavailable',
+					'executions' => (int)$calls, 'totalMs' => round($time / 1e9, 3), 'steps' => $steps
+				];
+			}
+		}
+		return $result;
+	}
+
+	/** Inspect a reconstructed SELECT only. Do not expose SQL, optimizer messages, references or values. */
+	private function estimate(\PDO $db, string $probe, ?string $only): array {
+		try {
+			$steps = [];
+			$rows = $db->query('EXPLAIN FORMAT=TRADITIONAL ' . $probe);
+			while ($row = $rows->fetch(\PDO::FETCH_ASSOC)) {
+				if (!$row['table'] or (null !== $only and $only !== $row['table'])) {
+					continue;
+				}
+				$extra = $row['Extra'] ?? '';
+				$steps[] = [
+					'table' => $row['table'], 'access' => $row['type'], 'key' => $row['key'],
+					'estimatedRows' => null === $row['rows'] ? null : (int)$row['rows'],
+					'filesort' => str_contains($extra, 'Using filesort'), 'temporary' => str_contains($extra, 'Using temporary')
+				];
+			}
+			return $steps;
+		} catch (\PDOException) {
+			// Missing SELECT grants or concurrent schema changes do not invalidate digest evidence.
+			return [];
+		}
+	}
+
+	/** Group equality permutations and include at most two narrow projected columns on request. */
+	private function candidate(array $data, array $path, bool $covering): ?array {
+		[$equal, $tail, $select, $nulls] = $path;
+		$fields = array_merge($equal, $tail);
+		$extra = $covering && $tail ? array_values(array_diff($select, $fields)) : [];
+		if ($extra and (count($extra) > 2 or !$this->narrow($data, array_merge($fields, $extra)))) {
+			$extra = [];
+		}
+		if ($this->covered($data, $equal, $tail, $extra, $nulls)) {
+			return null;
+		}
+		$fields = array_merge($fields, $extra);
+		if (!$this->narrow($data, $fields)) {
+			return null;
+		}
+		sort($equal);
+		$signature = implode(',', $equal) . ':' . implode(',', $tail) . ':' . implode(',', $extra);
+		return [implode(',', $fields), $extra ? 'covering' : 'lookup', $signature];
 	}
 
 	/** Restrict candidates to short, conventional indexable columns. */
@@ -152,121 +219,6 @@ final class QueryWorkload {
 			}
 		}
 		return false;
-	}
-
-	/** Parse only the supported digest grammar. Reject ambiguous shapes as a whole. */
-	private function shape(string $sql, string $schema, array $tables): ?array {
-		if (strlen($sql) > 4096 or substr_count($sql, '(') !== substr_count($sql, ')')) {
-			return null;
-		}
-		$sql = preg_replace('/`(\w+)`/', '$1', trim($sql));
-		$sql = preg_replace('/\s*\.\s*/', '.', $sql);
-		if (strpbrk($sql, "`'\";") or preg_match('/\b(?:JOIN|UNION|OR|HAVING|GROUP BY|WITH)\b/i', $sql)) {
-			return null;
-		}
-		$projection = '';
-		if (preg_match('/^SELECT (.+?) FROM (.+)$/iD', $sql, $m)) {
-			[, $projection, $sql] = $m;
-			if (preg_match('/\bSELECT\b/i', $projection)) {
-				return null;
-			}
-		} else if (preg_match('/^UPDATE ([\w.]+) SET [\w.]+ = \?(?: , [\w.]+ = \?)* (WHERE .+)$/iD', $sql, $m)) {
-			$sql = "$m[1] $m[2]";
-		} else if (str_starts_with($sql, 'DELETE FROM ')) {
-			$sql = substr($sql, 12);
-		} else {
-			return null;
-		}
-		if (!preg_match('/^(?:(\w+)\.)?(\w+)(?: (?:AS )?(\w+))? (WHERE .+|ORDER BY .+)$/iD', $sql, $m)) {
-			return null;
-		}
-		[, $database, $table, $alias, $clauses] = $m;
-		if (('' !== $database and $database !== $schema) or !isset($tables[$table])) {
-			return null;
-		}
-
-		return $this->access($tables[$table], $table, $alias ?: $table, $clauses, $projection);
-	}
-
-	/** Resolve only known columns. Put equality keys before the range and compatible sort. */
-	private function access(array $data, string $table, string $qualifier, string $clauses, string $projection): ?array {
-		$columns = [];
-		foreach ($data['columns'] as $name => $_) {
-			$columns[strtolower((string)$name)] = (string)$name;
-		}
-		$clauses = preg_replace('/\b' . $qualifier . '\./i', '', $clauses);
-		$clauses = preg_replace('/ LIMIT \?(?:(?: ,| OFFSET) \?)?$/iD', '', $clauses, 1, $limited);
-		$parts = preg_split('/\bORDER BY /i', $clauses);
-		$filter = trim($parts[0]);
-		$equal = $order = $nulls = [];
-		$range = $direction = null;
-		if ('' !== $filter) {
-			if (!str_starts_with($filter, 'WHERE ')) {
-				return null;
-			}
-			$filter = preg_replace('/\bBETWEEN \? AND \?/i', '>= ?', substr($filter, 6));
-			$filter = preg_replace('/\bIN \(\.\.\.\)/i', '>= ?', $filter);
-			foreach (preg_split('/ AND /i', $filter) as $test) {
-				if (!preg_match('/^(\w+) (IS NULL|(?:=|>=?|<=?) \?)$/iD', trim($test, ' ()'), $m)) {
-					return null;
-				}
-				$field = $columns[strtolower($m[1])] ?? null;
-				if (!$field) {
-					return null;
-				}
-				if ('= ?' === $m[2] or 'IS NULL' === $m[2]) {
-					$equal[$field] = $field;
-					if ('IS NULL' === $m[2]) {
-						$nulls[] = $field;
-					}
-				} else if (!$range or $range === $field) {
-					$range = $field;
-				} else {
-					return null;
-				}
-			}
-		}
-		if (isset($parts[1])) {
-			foreach (explode(',', $parts[1]) as $term) {
-				if (!preg_match('/^(\w+)(?: (ASC|DESC))?$/iD', trim($term), $m)) {
-					return null;
-				}
-				$field = $columns[strtolower($m[1])] ?? null;
-				$dir = $m[2] ?? 'ASC';
-				if (!$field or ($direction and $direction !== $dir)) {
-					return null;
-				}
-				$direction = $dir;
-				if (!isset($equal[$field])) {
-					$order[$field] = $field;
-				}
-			}
-		}
-		$tail = array_values($order);
-		if ($range and !isset($equal[$range]) and ($tail[0] ?? null) !== $range) {
-			$tail = [$range];
-		}
-		if ((!$equal and !$tail) or (!$filter and !$limited)) {
-			return null;
-		}
-		$select = [];
-		if ($limited and $order and $projection and $tail === array_values($order)) {
-			foreach (explode(',', preg_replace('/\b' . $qualifier . '\./i', '', $projection)) as $name) {
-				$field = $columns[strtolower(trim($name))] ?? null;
-				if (!$field) {
-					$select = [];
-					break;
-				}
-				$select[$field] = $field;
-			}
-		}
-		// InnoDB already carries the primary key as payload in secondary indexes.
-		if ('InnoDB' === $data['engine']) {
-			foreach ($data['indexes']['PRIMARY']['parts'] ?? [] as [$name]) {
-				unset($select[$name]);
-			}
-		}
-		return [$table, array_values($equal), $tail, array_values($select), $nulls];
 	}
 
 }
