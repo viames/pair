@@ -23,6 +23,9 @@ class Translator {
 	 */
 	protected static Translator $instance;
 
+	/** Locale selected by bearer authentication before any localization is needed. */
+	private static ?int $pendingLocaleId = null;
+
 	/**
 	 * Translation strings loaded from fallback ini files without requiring database locale state.
 	 */
@@ -110,12 +113,33 @@ class Translator {
 	}
 
 	/**
+	 * Bind the user locale without loading dictionaries on untranslated API responses.
+	 * @internal
+	 */
+	public static function deferLocale(int $localeId): void {
+
+		self::$pendingLocaleId = $localeId;
+		if (isset(static::$instance)) {
+			// Code that already holds this translator must see the new identity immediately.
+			static::getInstance();
+		}
+
+	}
+
+	/**
 	 * Return the singleton object.
 	 */
 	public static function getInstance(): Translator {
 
 		if (!isset(static::$instance)) {
 			static::$instance = new static();
+		}
+
+		if (null !== self::$pendingLocaleId) {
+			$id = self::$pendingLocaleId;
+			self::$pendingLocaleId = null;
+			$default = static::$instance->defaultLocale;
+			static::$instance->setLocale((!$id or $default->id === $id) ? $default : new Locale($id));
 		}
 
 		return static::$instance;

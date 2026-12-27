@@ -272,6 +272,55 @@ class ApiToken extends ActiveRecord {
 	}
 
 	/**
+	 * Resolve the live bearer and its owner in a single database snapshot.
+	 * @internal
+	 * @return array{?self, ?User} A missing owner must still allow revocation of the matching token.
+	 */
+	public static function resolveBearer(string $accessToken, string $userClass): array {
+
+		// Preserve application-specific table names, loading hooks and account policies.
+		if (User::class !== $userClass) {
+			$token = self::getActiveByAccessToken($accessToken);
+			return [$token, $token?->getUser()];
+		}
+
+		// Put the token aliases last so extra user columns cannot shadow them.
+		$query = 'SELECT u.*, t.id AS bearer_id, t.user_id AS bearer_owner
+			FROM api_tokens t LEFT JOIN users u ON u.id = t.user_id
+			WHERE t.access_token_hash = ? AND t.access_expires_at > ? AND t.revoked_at IS NULL
+			LIMIT 1';
+		$hash = self::hashToken($accessToken);
+		try {
+			$row = Database::load($query, [$hash, self::nowString()], Database::OBJECT);
+		} catch (\Throwable $e) {
+			// Older schemas may support only the original lookup or OAuth2.
+			$token = self::getActiveByAccessToken($accessToken);
+			return [$token, $token?->getUser()];
+		}
+
+		if (!$row instanceof \stdClass or empty($row->bearer_id)) {
+			return [null, null];
+		}
+
+		// Read metadata only when used. Never expose a replacement session after rotation.
+		$id = (int)$row->bearer_id;
+		$owner = (int)$row->bearer_owner;
+		$token = (new \ReflectionClass(self::class))->newLazyProxy(static function () use ($id, $owner, $hash): self {
+			$record = self::getObjectByQuery(
+				'SELECT * FROM api_tokens WHERE id = ? AND user_id = ? AND access_token_hash = ?
+					AND access_expires_at > ? AND revoked_at IS NULL LIMIT 1',
+				[$id, $owner, $hash, self::nowString()]
+			);
+			if (!$record) {
+				OAuth2Token::unauthorized(\Pair\Api\ApiResponse::localizedMessage('AUTHENTICATION_FAILED'));
+			}
+			return $record;
+		});
+		return [$token, null === $row->id ? null : User::hydrateFromRow($row)];
+
+	}
+
+	/**
 	 * Rotate a refresh token and return a fresh bearer session payload.
 	 *
 	 * @return	array{token: self, accessToken: string, refreshToken: string}|null

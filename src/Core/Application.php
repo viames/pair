@@ -27,6 +27,7 @@ use Pair\Models\OAuth2Token;
 use Pair\Models\Session;
 use Pair\Models\Template;
 use Pair\Models\User;
+use Pair\Http\AuthorizationHeader;
 use Pair\Http\OutputCompression;
 use Pair\Http\RequestHeaders;
 use Pair\Http\ResponseInterface;
@@ -1029,11 +1030,9 @@ class Application {
 
 		$request = new Request();
 
-		// Resolve API session from legacy router sid, query sid, or the safer X-Pair-Session header.
-		$sid = trim((string)(Router::get('sid') ?? '')) ?: $request->sessionIdentifier();
-
-		// Keep the existing bearer grammar without loading ORM models on anonymous requests.
-		$bearerToken = null === $request->header('Authorization') ? null : OAuth2Token::bearerToken();
+		// Parse once. A supplied bearer takes precedence over every session identifier.
+		$bearerToken = AuthorizationHeader::legacyBearer($request->header('Authorization'));
+		$sid = null !== $bearerToken ? null : (trim((string)(Router::get('sid') ?? '')) ?: $request->sessionIdentifier());
 
 		// Resolve a custom controller class from the module manifest when one is declared.
 		$ctlName = $this->getModuleControllerClass($name, $name . 'Controller');
@@ -1059,32 +1058,37 @@ class Application {
 		$action = $routeAction ? $routeAction . 'Action' : 'defaultAction';
 
 		// Evaluate the public hook once, with the same precedence as the authentication chain.
-		$public = (!$bearerToken
+		$public = (null === $bearerToken
 			and !in_array($routeAction, ['auth', 'signup'], true)
 			and $apiCtl instanceof \Pair\Api\ApiController
 			and (('whatsappWebhook' == $routeAction and method_exists($apiCtl, $action))
 				or $apiCtl->allowsUnauthenticatedAction((string)$routeAction, $action)));
 
-		if (!$public or $sid) {
+		// A bearer is validated independently of the web session store, even with a sid.
+		if (null === $bearerToken and (!$public or $sid)) {
 			$sessionTime = max(1, (int)Options::get('session_time'));
 			Session::cleanIfDue($sessionTime);
 		}
 
 		// check for Oauth2 Bearer token via http header
-		if ($bearerToken) {
+		if (null !== $bearerToken) {
 
-			$apiToken = ApiToken::getActiveByAccessToken($bearerToken);
+			[$apiToken, $user] = ApiToken::resolveBearer($bearerToken, $this->userClass);
 
 			if ($apiToken) {
-
-				$user = $apiToken->getUser();
 
 				if (!$user or !(bool)$user->enabled or (int)$user->faults > 9) {
 					$apiToken->revoke();
 					OAuth2Token::unauthorized(ApiResponse::localizedMessage('AUTHENTICATION_FAILED'));
 				}
 
-				$this->setCurrentUser($user);
+				// Defer only the built-in locale policy. Custom user classes keep their hooks.
+				if (self::class === static::class and User::class === $this->userClass) {
+					$this->currentUser = $user;
+					Translator::deferLocale((int)$user->localeId);
+				} else {
+					$this->setCurrentUser($user);
+				}
 				$apiCtl->setApiToken($apiToken);
 
 			} else if (!OAuth2Token::isValid($bearerToken)) {

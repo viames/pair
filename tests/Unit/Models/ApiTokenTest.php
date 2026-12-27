@@ -62,6 +62,99 @@ class ApiTokenTest extends TestCase {
 	}
 
 	/**
+	 * Exercise the authenticated identity and the controller token independently.
+	 */
+	public function testBearerIdentity(): void {
+
+		$this->seedAccount();
+		$issued = ApiToken::issueForUser($this->newLoadedUser(7), true, 'Phone');
+		$key = $issued['accessToken'];
+		[$token, $user] = ApiToken::resolveBearer($key, User::class);
+
+		$this->assertInstanceOf(User::class, $user);
+		$this->assertTrue($user->isLoaded());
+		$this->assertSame(7, $user->id);
+		$this->assertSame(52, $user->localeId);
+		$this->assertSame('Example', $user->name);
+		$this->assertTrue($user->enabled);
+		$this->assertSame(9, $user->faults);
+		$this->assertInstanceOf(ApiToken::class, $token);
+		$this->assertTrue($token->isLoaded());
+		$this->assertSame(1, $token->id);
+		$this->assertSame(7, $token->userId);
+		$this->assertSame('Phone', $token->deviceName);
+		$this->assertInstanceOf(\DateTime::class, $token->accessExpiresAt);
+		$this->assertSame(ApiToken::hashToken($key), $token->accessTokenHash);
+		$this->assertTrue($token->revoke());
+		$this->assertSame([null, null], ApiToken::resolveBearer($key, User::class));
+
+	}
+
+	/**
+	 * Resolve current account state on each request, retaining an orphan for revocation.
+	 */
+	public function testBearerChanges(): void {
+
+		$this->seedAccount();
+		$issued = ApiToken::issueForUser($this->newLoadedUser(7), true);
+		$rotated = ApiToken::refresh((string)$issued['refreshToken']);
+		$this->assertNotNull($rotated);
+		$this->assertSame([null, null], ApiToken::resolveBearer($issued['accessToken'], User::class));
+		$key = $rotated['accessToken'];
+		$this->assertTrue(ApiToken::resolveBearer($key, User::class)[1]->enabled);
+
+		Database::run('UPDATE users SET enabled = 0, faults = 10 WHERE id = 7');
+		[, $blocked] = ApiToken::resolveBearer($key, User::class);
+		$this->assertFalse($blocked->enabled);
+		$this->assertSame(10, $blocked->faults);
+		Database::run('DELETE FROM users WHERE id = 7');
+		[$orphan, $missing] = ApiToken::resolveBearer($key, User::class);
+		$this->assertNull($missing);
+		$this->assertTrue($orphan->revoke());
+		$this->assertNull(ApiToken::getActiveByAccessToken($key));
+
+		$expired = ApiToken::issueForUser($this->newLoadedUser(7), false);
+		Database::run("UPDATE api_tokens SET access_expires_at = '2000-01-01 00:00:00'");
+		$this->assertSame([null, null], ApiToken::resolveBearer($expired['accessToken'], User::class));
+
+	}
+
+	/**
+	 * Respect the user class configured by the application, including its table mapping.
+	 */
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	#[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+	public function testCustomOwner(): void {
+
+		$this->seedAccount();
+		Database::run('ALTER TABLE users RENAME TO custom_users');
+		$app = \Pair\Core\Application::getInstance();
+		$app->setUserClass(BearerOwnerFixture::class);
+		$issued = ApiToken::issueForUser($this->newLoadedUser(7), false);
+		[$token, $user] = ApiToken::resolveBearer($issued['accessToken'], $app->userClass);
+
+		$this->assertInstanceOf(BearerOwnerFixture::class, $user);
+		$this->assertSame(7, $user->id);
+		$this->assertSame($user->id, $token->userId);
+
+	}
+
+	/**
+	 * Include extra user columns with conflicting names and different user and token IDs.
+	 */
+	private function seedAccount(): void {
+
+		$this->setSqliteDatabase([
+			$this->apiTokensSchema(),
+			'CREATE TABLE users (id INTEGER PRIMARY KEY, group_id INTEGER, locale_id INTEGER, username TEXT,
+				hash TEXT, name TEXT, surname TEXT, email TEXT, super INTEGER, enabled INTEGER, last_login TEXT,
+				faults INTEGER, pw_reset TEXT, bearer_id INTEGER, bearer_owner INTEGER)',
+			"INSERT INTO users VALUES (7, 1, 52, 'example', 'fixture', 'Example', 'User', NULL, 0, 1, NULL, 9, NULL, 99, 99)"
+		]);
+
+	}
+
+	/**
 	 * Verify refresh rotation invalidates the previous refresh token atomically.
 	 */
 	public function testRefreshRotatesTokensAndRejectsReplay(): void {
@@ -232,5 +325,12 @@ class ApiTokenTest extends TestCase {
 		)';
 
 	}
+
+}
+
+/** Model supplied by an application with a custom account table. */
+final class BearerOwnerFixture extends User {
+
+	const TABLE_NAME = 'custom_users';
 
 }

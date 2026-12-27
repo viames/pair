@@ -118,12 +118,7 @@ class OAuth2Token extends ActiveRecord {
 	 */
 	public static function bearerToken(): ?string {
 
-		// Preserve the legacy facade while AuthorizationHeader enforces the RFC 6750 grammar.
-		$header = self::getAuthorizationHeader();
-		if (!$header or !preg_match('/^\\s*Bearer\\s+(\\S+)\\s*$/i', $header, $matches)) {
-			return null;
-		}
-		return trim($matches[1]);
+		return AuthorizationHeader::legacyBearer(self::getAuthorizationHeader());
 
 	}
 

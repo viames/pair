@@ -79,6 +79,15 @@ with authentication helpers, [Request](src/Api/Request.php) validation and a
 middleware pipeline. Custom validated request objects implement
 [RequestData](src/Api/RequestData.php); response data can implement `ReadModel`.
 
+For mobile Bearer requests, `Application` skips web session housekeeping.
+`ApiToken::resolveBearer()` checks the access digest, expiration and revocation
+and joins the built-in user in one read. A missing, disabled or locked owner
+triggers revocation and denial. User subclasses retain their own loading path.
+Authorization runs on each request. Token metadata loads only when accessed,
+with a second check of the token ID, owner, digest, expiration and revocation.
+A concurrent rotation therefore cannot expose the replacement token.
+The built-in user locale is bound immediately and resolved on translator use.
+
 Use the [API reference](https://github.com/viames/pair/wiki/API) for endpoint
 contracts and [patterns](PAIR_PATTERNS.md) for implementation entry points.
 

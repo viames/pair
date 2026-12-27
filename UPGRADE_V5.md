@@ -57,6 +57,12 @@ These preview artifacts are local and have no public update channel.
    `accessTokenResponse()` after client authentication. Use `OAuth2Token::isValid()`
    or `validateBearer()` in place of `isLegacyValid()`. Verify expiry, client
    revocation and case-sensitive matching with your clients.
+   With built-in mobile Bearer authentication, call `Translator::getInstance()`
+   before relying on PHP's process locale. Pair applies the user's locale on
+   first translator access. Check logout and requests overlapping a refresh.
+   Reading token metadata after rotation, expiry or revocation returns 401.
+   Bearer requests no longer run web session cleanup. Session-based requests
+   retain the existing expiry checks and cleanup schedule.
 4. The built-in logger works standalone. If a consumer needs
    `Psr\Log\LoggerInterface`, require `psr/log:^2 || ^3` and inject the object
    returned by `Logger::getInstance()`. With the package present this object

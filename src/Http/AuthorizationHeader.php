@@ -62,6 +62,19 @@ final class AuthorizationHeader {
 	}
 
 	/**
+	 * Preserve the API dispatch grammar. OAuth2 validation still checks the strict syntax.
+	 * @internal
+	 */
+	public static function legacyBearer(?string $header): ?string {
+
+		if (!$header or !preg_match('/^\\s*Bearer\\s+(\\S+)\\s*$/i', $header, $matches)) {
+			return null;
+		}
+		return trim($matches[1]);
+
+	}
+
+	/**
 	 * Extract an OAuth2 Bearer token from an Authorization header value.
 	 */
 	public static function bearerToken(?string $header): ?string {
