@@ -71,3 +71,24 @@ These preview artifacts are local and have no public update channel.
 5. Run v2 and v3 migration tools from their previous checkout if needed.
    Run the application tests, verify authentication and error paths, inspect
    `composer show --tree` and review the new lock before switching versions.
+
+## MySQL indexes
+
+Run from the application root with a readable `.env` and metadata access.
+
+```sh
+vendor/bin/pair db:indexes --json > before.json
+vendor/bin/pair db:indexes --sql > proposed.sql
+```
+
+The CLI reads MySQL 8+ metadata only. Review `up` and save `down` before
+applying a plan. The opt-in template under `migrations/optional/` assumes
+the original starter indexes. Prefer the generated statements on custom
+schemas. Keep the two unique token hashes. Verify foreign keys, query plans,
+index hints and write costs on a copy. Apply only reviewed changes through
+your application migration process. DDL can commit per table and take locks.
+Reverse only completed changes, in reverse order. Refresh schema caches
+after external DDL. Recheck with `db:indexes --check`.
+
+See [index diagnostics](https://github.com/viames/pair/wiki/Index-diagnostics)
+for flags, scope, measurements and rollback.

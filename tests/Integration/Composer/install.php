@@ -122,6 +122,8 @@ try {
 		foreach (['.git', 'phpstan.neon.dist', 'tools/phpstan', '.phpstan.cache'] as $entry) {
 			installationCheck(!file_exists($package . '/' . $entry), 'Unexpected development file in archive: ' . $entry);
 		}
+		$help = installationRun([PHP_BINARY, $project . '/' . $binDirectory . '/pair', 'db:indexes', '--help'], $project, $environment);
+		installationCheck(str_contains($help, '--check') && is_file($package . '/migrations/optional/20261227_pair_indexes.sql'), 'Missing index diagnostics or migration.');
 		$lock = json_decode(file_get_contents($project . '/composer.lock'), true, flags: JSON_THROW_ON_ERROR);
 		installationCheck(['viames/' . $edition] === array_column($lock['packages'], 'name'), 'Unexpected runtime dependency.');
 		installationRun([PHP_BINARY, '-r', <<<'PHP'

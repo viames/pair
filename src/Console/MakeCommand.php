@@ -52,6 +52,10 @@ final class MakeCommand {
 
 		try {
 			$command = array_shift($arguments);
+			// Support both the Composer binary and applications that call MakeCommand directly.
+			if ('db:indexes' === $command) {
+				return (new IndexesCommand())->run($arguments, $workingDirectory);
+			}
 			$options = $this->parseOptions($arguments, $workingDirectory);
 
 			match ($command) {
@@ -724,8 +728,9 @@ PHP . "\n";
 	 */
 	private function printUsage(): void {
 
-		print "Pair generator\n";
+		print "Pair CLI\n";
 		print "Usage:\n";
+		print "  pair db:indexes --help  (read-only MySQL diagnostics)\n";
 		print "  pair make:module <name> [--path=/app] [--with-js] [--with-test] [--force]\n";
 		print "  pair make:api <name> [--path=/app] [--with-test] [--force]\n";
 		print "  pair make:crud <name> --table=<table> [--fields=id,name] [--path=/app] [--with-test] [--force]\n";

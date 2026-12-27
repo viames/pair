@@ -10,6 +10,8 @@ Composer dist archives must include the files that a Pair web application can us
 - `assets/`: JavaScript and CSS copied into web projects by `scripts/copy-assets.php`.
 - `translations/`: framework translation files.
 - `migrations/`: framework schema migrations that applications may need to apply.
+  In Pair 5, `migrations/optional/` contains review templates. Exclude that
+  directory from automatic migration discovery. See [index rollout](../UPGRADE_V5.md#mysql-indexes).
 - `bin/pair`: Composer binary entry point.
 - `scripts/copy-assets.php`: asset installation helper.
 - `scripts/update-version-from-tag.php`: application version helper used by consuming Composer scripts.

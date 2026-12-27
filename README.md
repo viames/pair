@@ -225,6 +225,9 @@ composer run pair -- make:api catalogapi
 composer run pair -- make:crud order --table=orders --fields=id,customer_id,total_amount
 ```
 
+In the Pair 5 preview, `vendor/bin/pair db:indexes --json` inspects MySQL
+indexes without changing the database. See the [index guide](UPGRADE_V5.md#mysql-indexes).
+
 Choose unused module names and review generated code using the
 [generator guide](https://github.com/viames/pair/wiki/Generator).
 For an existing application's major-version upgrade, follow

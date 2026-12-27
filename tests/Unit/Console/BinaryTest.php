@@ -23,6 +23,25 @@ final class BinaryTest extends TestCase {
 		$this->assertStringContainsString('make:module', $result['stdout']);
 	}
 
+	/** Help and invalid inputs require neither credentials nor a running database. */
+	public function testIndexOptions(): void {
+		mkdir($this->fixturePath(), 0777, true);
+		$binary = dirname(__DIR__, 3) . '/bin/pair';
+		$help = $this->execute($binary, ['db:indexes', '--help']);
+		$this->assertSame(0, $help['exitCode']);
+		$this->assertStringContainsString('--json', $help['stdout']);
+		foreach ([['--apply'], ['--table=orders;'], ['--table=orders', '--table=users'],
+			['--columns=id'], ['--sql', '--json'], ['--table=users', '--columns=email', '--sql']] as $args) {
+			$result = $this->execute($binary, ['db:indexes', ...$args]);
+			$this->assertSame(1, $result['exitCode']);
+			$this->assertSame('', $result['stdout']);
+			$this->assertStringContainsString('--check', $result['stderr']);
+		}
+		$result = $this->execute($binary, ['db:indexes']);
+		$this->assertSame(1, $result['exitCode']);
+		$this->assertStringContainsString('.env', $result['stderr']);
+	}
+
 	/** Direct execution inside an installed package resolves the consuming project's vendor tree. */
 	public function testInstalled(): void {
 		$binary = $this->fixturePath() . '/vendor/viames/pair/bin/pair';

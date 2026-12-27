@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pair\Console;
+
+use Pair\Core\Env;
+
+/** Read-only MySQL index diagnostics for developers and automation. */
+final class IndexesCommand {
+
+	private const USAGE = 'pair db:indexes [--path=/app] [--table=name [--columns=a,b]] [--json|--sql] [--check]';
+
+	/** Parse strict options before attempting to open a connection. */
+	private function options(array $args): array {
+		$options = [];
+		foreach ($args as $argument) {
+			[$key, $value] = array_pad(explode('=', $argument, 2), 2, null);
+			if (isset($options[$key]) or !match ($key) {
+				'--json', '--sql', '--check' => null === $value,
+				'--path' => '' !== (string)$value,
+				'--table' => preg_match('/^[a-zA-Z0-9_]+$/D', (string)$value),
+				'--columns' => preg_match('/^[a-zA-Z0-9_]+(?:,[a-zA-Z0-9_]+)*$/D', (string)$value),
+				default => false
+			}) {
+				throw new \InvalidArgumentException(self::USAGE);
+			}
+			$options[$key] = $value ?? true;
+		}
+		if (isset($options['--json'], $options['--sql']) or (isset($options['--columns'])
+			and (!isset($options['--table']) or isset($options['--sql'])))) {
+			throw new \InvalidArgumentException(self::USAGE);
+		}
+		return $options;
+	}
+
+	/** Isolate metadata reads from the web error logger and its database writes. */
+	private function connection(string $path): \PDO {
+		$root = realpath($path);
+		if (!$root or !is_file($root . '/.env') or !is_readable($root . '/.env')
+			or (defined('APPLICATION_PATH') and APPLICATION_PATH !== $root)) {
+			throw new \InvalidArgumentException('Use --path to select an application with a readable .env.');
+		}
+		if (!defined('APPLICATION_PATH')) {
+			define('APPLICATION_PATH', $root);
+		}
+		Env::load();
+		foreach (['DB_HOST', 'DB_NAME', 'DB_USER'] as $setting) {
+			if ('' === trim((string)Env::get($setting))) {
+				throw new \InvalidArgumentException('Missing database configuration.');
+			}
+		}
+		$dsn = 'mysql:host=' . Env::get('DB_HOST') . ';dbname=' . Env::get('DB_NAME') . ';charset=utf8mb4';
+		$db = new \PDO($dsn, (string)Env::get('DB_USER'), (string)Env::get('DB_PASS'), [
+			\PDO::ATTR_TIMEOUT => 5, \Pdo\Mysql::ATTR_MULTI_STATEMENTS => false
+		]);
+		$db->exec('START TRANSACTION READ ONLY');
+		return $db;
+	}
+
+	/** Generate paired statements exclusively from the built-in policy. Never execute them. */
+	private function report(array $tables, array $fields, IndexAudit $audit): array {
+		$findings = $up = $down = [];
+		foreach ($tables as $table => $data) {
+			$forward = $reverse = [];
+			foreach ($audit->findings((string)$table, $data, $fields) as $item) {
+				[$action, $key, $reason] = $item;
+				$findings[] = compact('table', 'action', 'key', 'reason');
+				if ('review' === $action) {
+					continue;
+				}
+				$add = "ADD INDEX `$key` ($item[3]) USING BTREE";
+				$drop = "DROP INDEX `$key`";
+				$forward[] = 'add' === $action ? $add : $drop;
+				$reverse[] = 'add' === $action ? $drop : $add;
+			}
+			if ($forward) {
+				$up[] = "ALTER TABLE `$table` " . implode(', ', $forward) . ';';
+				$down[] = "ALTER TABLE `$table` " . implode(', ', $reverse) . ';';
+			}
+			unset($tables[$table]['columns']);
+		}
+		$down = array_reverse($down);
+		return compact('tables', 'findings', 'up', 'down');
+	}
+
+	/** Show key parts and their declared order, including hidden and partial indexes. */
+	private function inventory(array $tables): void {
+		foreach ($tables as $name => $table) {
+			echo $name, ' (', $table['engine'], ') ', $table['indexBytes'] ?? '?', " index bytes\n";
+			foreach ($table['indexes'] as $key => $index) {
+				$parts = [];
+				foreach ($index['parts'] as [$column, $length, $order]) {
+					$parts[] = ($column ?? '<expression>') . ($length ? "($length)" : '') . ('D' === $order ? ' DESC' : '');
+				}
+				echo '  ', $key, ' ', $index['unique'] ? 'UNIQUE ' : '', $index['type'],
+					' (', implode(', ', $parts), ')', $index['visible'] ? '' : ' INVISIBLE', PHP_EOL;
+			}
+		}
+	}
+
+	/** Print inventory, machine-readable results or a reviewable application migration. */
+	public function run(array $args, string $directory): int {
+		if (['--help'] === $args or ['-h'] === $args) {
+			echo self::USAGE, "\nRead-only metadata check. --sql prints a plan. --check exits 2 on findings.\n";
+			return 0;
+		}
+		try {
+			$options = $this->options($args);
+			$audit = new IndexAudit();
+			$db = $this->connection($options['--path'] ?? $directory);
+			$tables = $audit->inspect($db, $options['--table'] ?? null);
+			$db->rollBack();
+			if (!$tables) {
+				throw new \InvalidArgumentException('No matching tables visible.');
+			}
+			$fields = isset($options['--columns']) ? explode(',', $options['--columns']) : [];
+			$report = $this->report($tables, $fields, $audit);
+			if (isset($options['--json'])) {
+				echo json_encode($report, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
+			} else if (isset($options['--sql'])) {
+				echo "-- Review before running. Applies only to the inspected schema.\n";
+				foreach ($report['findings'] as $finding) {
+					if ('review' === $finding['action']) {
+						fwrite(STDERR, "Some findings require manual review. See --json.\n");
+						break;
+					}
+				}
+				foreach ($report['up'] as $sql) {
+					echo $sql, PHP_EOL;
+				}
+				foreach ($report['down'] as $sql) {
+					echo '-- Undo ', $sql, PHP_EOL;
+				}
+			} else {
+				$this->inventory($tables);
+				foreach ($report['findings'] as $finding) {
+					echo '  ', implode(' ', $finding), PHP_EOL;
+				}
+				echo count($report['findings']), " findings. No changes applied.\n";
+			}
+			return isset($options['--check']) && $report['findings'] ? 2 : 0;
+		} catch (\InvalidArgumentException $error) {
+			fwrite(STDERR, $error->getMessage() . PHP_EOL);
+		} catch (\Throwable) {
+			fwrite(STDERR, "Cannot inspect MySQL metadata. Check configuration and privileges.\n");
+		}
+		return 1;
+	}
+
+}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pair\Tests\Integration\MySql;
 
+use Pair\Console\IndexAudit;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
 use Pair\Orm\ActiveRecord;
@@ -57,6 +58,23 @@ final class DatabaseTest extends TestCase {
 			(new \ReflectionProperty(Database::class, 'instance'))->setValue(null, null);
 			parent::tearDown();
 		}
+	}
+
+	/** Read real ordered parts and distinguish hidden or shortened keys without changing any data. */
+	public function testIndexMetadata(): void {
+		Database::run('ALTER TABLE pair_mysql_records
+			ADD INDEX partial_name (name(12), parent_id),
+			ADD INDEX hidden_name (name, parent_id) INVISIBLE');
+		$db = (new \ReflectionProperty(Database::class, 'handler'))->getValue(Database::getInstance());
+		$audit = new IndexAudit();
+		$tables = $audit->inspect($db, 'pair_mysql_records');
+		$this->assertSame(['pair_mysql_records'], array_keys($tables));
+		$record = $tables['pair_mysql_records'];
+		$this->assertSame([['name', 12, 'A'], ['parent_id', null, 'A']], $record['indexes']['partial_name']['parts']);
+		$this->assertFalse($record['indexes']['hidden_name']['visible']);
+		$this->assertSame('review', $audit->findings('pair_mysql_records', $record, ['name', 'parent_id'])[0][0]);
+		$this->assertSame([], $audit->findings('pair_mysql_records', $record, ['name']));
+		$this->assertSame([], $audit->inspect($db, 'pair_mysql_records%'));
 	}
 
 	/** Both fresh and persistent connections negotiate utf8mb4 before any application helper. */
