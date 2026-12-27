@@ -39,10 +39,13 @@ final class IndexAudit {
 	];
 
 	/** Read column types and ordered index parts without reading application rows. */
-	public function inspect(\PDO $db, ?string $table): array {
+	public function inspect(\PDO $db, ?string $table, bool $workload = false): array {
 		$filter = null === $table ? '' : ' AND c.TABLE_NAME = ?';
 		$params = null === $table ? [] : [$table];
-		$query = $db->prepare("SELECT c.TABLE_NAME, c.COLUMN_NAME, c.DATA_TYPE, c.CHARACTER_MAXIMUM_LENGTH, t.ENGINE, t.INDEX_LENGTH
+		// Read sizing inputs with the existing metadata query only when ranking workload keys.
+		$sizing = $workload ? ', t.TABLE_ROWS, @@innodb_page_size, c.CHARACTER_OCTET_LENGTH, c.IS_NULLABLE,
+			c.NUMERIC_PRECISION, c.NUMERIC_SCALE, c.DATETIME_PRECISION, c.EXTRA' : '';
+		$query = $db->prepare("SELECT c.TABLE_NAME, c.COLUMN_NAME, c.DATA_TYPE, c.CHARACTER_MAXIMUM_LENGTH, t.ENGINE, t.INDEX_LENGTH$sizing
 			FROM information_schema.COLUMNS c JOIN information_schema.TABLES t
 			ON t.TABLE_SCHEMA=c.TABLE_SCHEMA AND t.TABLE_NAME=c.TABLE_NAME
 			WHERE c.TABLE_SCHEMA=DATABASE() AND t.TABLE_TYPE='BASE TABLE'$filter
@@ -54,6 +57,15 @@ final class IndexAudit {
 			$tables[$name]['indexBytes'] = $bytes;
 			$tables[$name]['engine'] = $engine;
 			$tables[$name]['columns'][$field] = [$type, $length];
+			if ($workload) {
+				$tables[$name]['rows'] = $row[6];
+				$tables[$name]['pageSize'] = $row[7];
+				$tables[$name]['columns'][$field] = [$type, $length, ...array_slice($row, 8, 5)];
+				// These columns may change even if they are absent from an explicit SET list.
+				if (preg_match('/on update|(?:VIRTUAL|STORED) GENERATED/i', $row[13])) {
+					$tables[$name]['implicit'][$field] = true;
+				}
+			}
 			$tables[$name]['indexes'] ??= [];
 		}
 

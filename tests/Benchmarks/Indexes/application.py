@@ -33,12 +33,13 @@ def prepare(sql):
     for schema in SCHEMAS:
         sql(f"CREATE DATABASE {schema} CHARACTER SET utf8mb4; USE {schema};"
             f"GRANT SELECT ON {schema}.* TO 'reader'@'localhost';\n"
-            + (HERE/'schema.sql').read_text() + '\n' + (HERE/'application.sql').read_text())
+            + (HERE/'schema.sql').read_text() + '\n' + (HERE/'application.sql').read_text()
+            + '\nANALYZE TABLE '+','.join(KEYS)+';')
     return password
 
 
-def review(binary, socket, password, schema, indexed, covering=False):
-    """Check that the CLI reports exactly the expected missing keys and never emits a migration."""
+def diagnose(binary, socket, password, schema, covering):
+    """Keep the CLI on a separate read-only connection for every snapshot."""
     (socket.parent/'.env').write_text(f"DB_HOST=localhost;unix_socket={socket}\nDB_NAME={schema}\n"
                                       f"DB_USER=reader\nDB_PASS={password}\n")
     extra = ['--table=orders', '--covering'] if covering else []
@@ -48,21 +49,55 @@ def review(binary, socket, password, schema, indexed, covering=False):
     if proc.returncode not in (0, 2) or password in proc.stdout+proc.stderr:
         raise RuntimeError('Workload CLI failed')
     report = json.loads(proc.stdout)
-    keys = sorted((s['table'], s['key']) for s in report['workload']['suggestions'])
+    if report['up'] or report['down'] or proc.returncode != (2 if report['workload']['suggestions'] else 0):
+        raise RuntimeError('Unexpected migration or exit status')
+    return report['workload']
+
+
+def review(binary, socket, password, schema, indexed, covering=False):
+    """Check the missing keys, priorities, cost estimates and plans before timing writes."""
+    report = diagnose(binary, socket, password, schema, covering)
+    keys = sorted((s['table'], s['key']) for s in report['suggestions'])
     expected = [('orders', 'tenant_id,status,created_at,cents')] if covering else sorted(
         (table, key) for table, (_, key) in KEYS.items())
     if indexed:
         expected = []
-    if (keys != expected or report['up'] or report['down'] or proc.returncode != (0 if indexed else 2)
-            or report['workload']['matched'] != (1 if covering else 5)):
-        raise RuntimeError(f"Unexpected CLI advice {keys}, matched {report['workload']['matched']}")
-    plans = report['workload']['plans']
-    if len(plans) != report['workload']['matched'] or not all(p['synthetic'] for p in plans):
+    if keys != expected or report['matched'] != (1 if covering else 5):
+        raise RuntimeError(f"Unexpected CLI advice {keys}, matched {report['matched']}")
+    plans = report['plans']
+    if len(plans) != report['matched'] or not all(p['synthetic'] for p in plans):
         raise RuntimeError('Missing synthetic plan evidence')
-    for item in report['workload']['suggestions']:
+    for item in report['suggestions']:
         if not any(p['id'] in item['planIds'] and p['status'] == 'estimated' for p in plans):
             raise RuntimeError('Missing plan for a suggested key')
-    return report['workload']
+        if not item['size'] or not item['size']['estimatedBytes'] or item['keyRows'] is not None:
+            raise RuntimeError('Missing sizing metadata or invented row count')
+        if item['table'] == 'user_passkeys' and (item['priority'] != 'low' or 'small-result' not in item['warnings']):
+            raise RuntimeError('Small passkey lookup should be low priority')
+        if item['avgExamined'] >= 100 and item['priority'] != 'high':
+            raise RuntimeError('Unexpected scan priority before write traffic')
+        if covering and item['comparisons'][0]['lookup']['covered'] != (schema == 'baseline'):
+            raise RuntimeError('Incorrect cost comparison with the shorter key')
+    return report
+
+
+def activity(binary, socket, sql, password, covering):
+    """Revisit the baseline once write traffic exists, including warmups and the initial bulk load."""
+    sql(f"GRANT SELECT (SUM_ROWS_AFFECTED) ON {DIGESTS} TO 'reader'@'localhost'")
+    report = diagnose(binary, socket, password, 'baseline', covering)
+    items = {s['table']: s for s in report['suggestions']}
+    orders = items['orders']
+    if not orders['keyRows'] or orders['keyWrites'] >= orders['activity']['writes']:
+        raise RuntimeError('Missing or unrelated order updates charged to key')
+    if covering:
+        comparison = orders['comparisons'][0]
+        if (comparison['extraWrites'] != 234 or comparison['extraRows'] != 3501
+                or comparison['preference'] != 'lookup'
+                or not comparison['lookup']['covered'] or comparison['lookup']['additionalBytes']):
+            raise RuntimeError('Unexpected projected amount maintenance')
+    elif 'frequent-writes' not in items['log_events']['warnings']:
+        raise RuntimeError('Missing event ingestion warning')
+    return report
 
 
 def identical(sql):
@@ -111,6 +146,7 @@ def measure(binary, covering):
             result['final'] = identical(sql)
             if result['final'] != result['initial']:
                 raise RuntimeError('Covering test changed the initial rows')
+            result['traffic'] = activity(binary, socket, sql, password, True)
             return result
         # Never execute CLI output. Only these pre-reviewed keys are installed by the fixture administrator.
         sql('USE candidate; ALTER TABLE orders ADD INDEX recent_orders (tenant_id,status,created_at);'
@@ -135,6 +171,7 @@ def measure(binary, covering):
         result['final'] = identical(sql)
         if result['final'] == result['initial']:
             raise RuntimeError('Concurrent writes missing')
+        result['traffic'] = activity(binary, socket, sql, password, False)
         return result
 
 

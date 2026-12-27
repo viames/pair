@@ -98,12 +98,44 @@ final class IndexesCommand {
 		foreach ($workload['suggestions'] as $item) {
 			$findings[] = [
 				'table' => $item['table'], 'action' => 'review', 'key' => $item['key'],
-				'reason' => sprintf('%s, %d executions, %d rows examined, %.3f ms total',
-					$item['kind'], $item['executions'], $item['examined'], $item['totalMs'])
+				'reason' => sprintf('%s priority, %s, %d executions, %d rows examined, %.3f ms total',
+					$item['priority'], $item['kind'], $item['executions'], $item['examined'], $item['totalMs'])
 					. (isset($item['planIds']) ? ', plans ' . implode(',', $item['planIds']) : '')
 			];
 		}
 		return compact('findings', 'workload') + ['up' => [], 'down' => []];
+	}
+
+	/** Format planning estimates without turning unavailable metadata into a zero cost. */
+	private function space(?int $bytes): string {
+		if (null === $bytes) {
+			return 'unknown';
+		}
+		return $bytes < 1048576 ? sprintf('%d KiB', $bytes / 1024) : sprintf('%.2f MiB', $bytes / 1048576);
+	}
+
+	/** Show observed traffic separately from estimated size and alternative key costs. */
+	private function advice(array $item): void {
+		$activity = $item['activity'];
+		$size = $item['size'];
+		echo "    Table totals   SELECTs=$activity[select]  writes=$activity[writes]  updates=$activity[update]\n",
+			"    This key       matching SELECTs=$item[reads]  potential writes=$item[keyWrites]  affected rows=",
+			$item['keyRows'] ?? 'unknown', PHP_EOL;
+		echo "    Averages       returned per SELECT=", $item['avgReturned'] ?? 'n/a',
+			"  examined per execution=$item[avgExamined]\n";
+		echo '    Estimated space ', $this->space($size['estimatedBytes'] ?? null);
+		if ($size and $size['fullWidthBytes'] !== $size['estimatedBytes']) {
+			echo ' (full width ', $this->space($size['fullWidthBytes']), ')';
+		}
+		echo $item['warnings'] ? '  [' . implode(', ', $item['warnings']) . ']' : '', PHP_EOL;
+		foreach ($item['comparisons'] ?? [] as $comparison) {
+			$base = $comparison['lookup'];
+			echo "    Lookup $base[key] ", $base['covered'] ? '(already covered)' : '(candidate)',
+				'  additional space=', $this->space($base['additionalBytes']), "  potential writes=$base[keyWrites]\n",
+				"    Covering [$comparison[preference]]  matching SELECTs=$comparison[projectionReads]  extra space=",
+				$this->space($comparison['extraBytes']), "  $comparison[extraWrites] more updates (",
+				$comparison['extraRows'] ?? 'unknown', " rows)\n";
+		}
 	}
 
 	/** Label synthetic estimates separately from observed counters and flag missing plans. */
@@ -138,6 +170,7 @@ final class IndexesCommand {
 		if (['--help'] === $args or ['-h'] === $args) {
 			echo self::USAGE, "\nRead-only metadata check. --sql prints a plan. --check exits 2 on findings.\n";
 			echo "--workload reviews Performance Schema digests without --sql or --columns.\n";
+			echo "Priorities weigh reads, writes and small results. Space is estimated. --covering compares alternative keys.\n";
 			echo "--explain adds estimated SELECT plans using synthetic values. No queries are replayed.\n";
 			return 0;
 		}
@@ -147,7 +180,8 @@ final class IndexesCommand {
 			$db = $this->connection($options['--path'] ?? $directory);
 			// Join predicates require metadata on both sides, even with a single target table.
 			$only = $options['--table'] ?? null;
-			$tables = $audit->inspect($db, isset($options['--workload']) ? null : $only);
+			$workload = isset($options['--workload']);
+			$tables = $audit->inspect($db, $workload ? null : $only, $workload);
 			if (!$tables or (isset($options['--workload'], $only) and !isset($tables[$only]))) {
 				throw new \InvalidArgumentException('No matching tables visible.');
 			}
@@ -182,10 +216,14 @@ final class IndexesCommand {
 				} else {
 					$this->inventory($tables);
 				}
-				foreach ($report['findings'] as $finding) {
+				foreach ($report['findings'] as $i => $finding) {
 					echo '  ', implode(' ', $finding), PHP_EOL;
+					if (isset($report['workload'])) {
+						$this->advice($report['workload']['suggestions'][$i]);
+					}
 				}
-				echo count($report['findings']), " findings. No changes applied.\n";
+				$count = count($report['findings']);
+				echo $count, 1 === $count ? ' finding' : ' findings', ". No changes applied.\n";
 			}
 			return isset($options['--check']) && $report['findings'] ? 2 : 0;
 		} catch (\InvalidArgumentException $error) {

@@ -58,13 +58,19 @@ dependencies, or pass `--binary /absolute/path/to/vendor/bin/pair` to test
 an installed package. The server must support Performance Schema. The
 script starts an isolated MySQL instance, generates orders and invoice
 traffic plus a LEFT JOIN on buyers and 20,000 purchases, and grants the
-CLI fixture access to nine digest columns only in Performance Schema.
+CLI fixture access to nine digest columns in Performance Schema.
 It checks missing access and empty input, scope, redaction, aggregation,
 JSON, exit codes and the optional covering recommendation. It checks the
 20-plan cap, a restricted projection, and that UPDATE and DELETE digests
 never produce probes. The full and filtered JOIN plans must refer to the
 right tables. The estimated key after migration must match the key chosen
 by EXPLAIN on the actual fixture query.
+
+The script then grants the optional `SUM_ROWS_AFFECTED` column. It runs
+20 reads on 5,000 quotes, 25 batches that change an unrelated note and
+25 batches that change the projected amount. The second update phase must
+expose 2,500 more rows to maintenance for the wider key. The `traffic`
+snapshots show how the priority and comparison change at each step.
 
 The administrator adds only fixed fixture indexes. The script verifies
 the plan, all returned rows, lower examined row counts, and that the CLI
@@ -106,6 +112,16 @@ the Bearer lookup stays covered. Only the fixture administrator applies
 fixed DDL in the candidate schema. The CLI must then report no missing
 keys there and the same four on the baseline. This is a joint comparison.
 Each target table has one added key. The regular Pair migration is unchanged.
+
+The fixture refreshes table statistics before discovery. Compare each
+`before.suggestions[].size.estimatedBytes` with `indexBytes`, measured from
+InnoDB pages after adding the keys. The estimates use the row counts
+visible to the CLI. They can differ from actual allocations. The test
+checks that the small active passkey lookup gets low priority.
+After timing, the administrator grants access to `SUM_ROWS_AFFECTED` and
+`traffic` records the updated baseline advice. These cumulative counters
+include initial imports and warmups. The ingestion profile must trigger a
+write warning for `log_events`. Concurrent counters can lose observations.
 
 ### Reading the results
 
@@ -152,4 +168,7 @@ separate comparison measures only the three order cohorts and writes on
 opportunity in the baseline and stop suggesting it in the candidate.
 `updateAmount` changes the projected amount on its own. Compare its
 additional cost with the benefit of avoiding clustered row reads.
+The final `traffic` comparison checks 234 extra updates affecting 3,501
+rows, including the two warmup cycles. `control` already has the shorter key,
+so adding the wider key there would require its entire estimated allocation.
 There is no concurrent phase in this comparison.

@@ -96,7 +96,11 @@ For application tables, `vendor/bin/pair db:indexes --workload --json` reads
 normalized statement statistics for the configured database. It requires
 MySQL Performance Schema digest collection and read access to selected
 statistics. Simple INNER and LEFT JOINs are included. Add `--table=orders`
-to focus on one table or `--covering` for narrow single-table projections.
+to focus on one table. Review `priority`, `warnings`, estimated InnoDB space
+and writes that could affect the key. Access to `SUM_ROWS_AFFECTED` is
+optional. Include `--covering` to compare a short lookup with an alternative
+that also stores projected columns. Check the observation period for imports
+or unusual write bursts before making a decision.
 
 Run `vendor/bin/pair db:indexes --workload --explain --json` before and
 after a reviewed migration on a copy. Pair reconstructs up to 20 SELECT

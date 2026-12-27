@@ -226,10 +226,11 @@ composer run pair -- make:crud order --table=orders --fields=id,customer_id,tota
 ```
 
 In the Pair 5 preview, `vendor/bin/pair db:indexes --json` inspects MySQL
-indexes without changing the database. Add `--workload` to rank possible
-indexes for application tables, including simple inner and left joins, using
-observed MySQL statement counts and timings. Add `--explain` to see estimated
-SELECT plans with synthetic values. See the [index guide](UPGRADE_V5.md#mysql-indexes).
+indexes without changing the database. Add `--workload` to prioritize indexes
+for application queries, including simple inner and left joins. Pair weighs
+rows examined against observed write activity and estimates index space.
+Use `--covering` to compare a wider key with a shorter lookup and `--explain`
+to see SELECT plans with synthetic values. See the [index guide](UPGRADE_V5.md#mysql-indexes).
 
 Choose unused module names and review generated code using the
 [generator guide](https://github.com/viames/pair/wiki/Generator).

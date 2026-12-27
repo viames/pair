@@ -1,6 +1,7 @@
 """Verify workload advice and estimated plans against actual reads on a private MySQL fixture."""
 import argparse
 import json
+import os
 from pathlib import Path
 import secrets
 import subprocess
@@ -18,7 +19,8 @@ def verify(binary):
 
         def cli(*flags, expected=0, message=""):
             proc = subprocess.run(['php', str(binary), 'db:indexes', '--path='+str(socket.parent), *flags],
-                                  capture_output=True, text=True)
+                                  capture_output=True, text=True,
+                                  env={k: v for k, v in os.environ.items() if not k.startswith('DB_')})
             for secret in [password, 'private-value', 'sensitive_alias', 'other_schema', 'SELECT * FROM', 'secret_buyer']:
                 if secret in proc.stdout + proc.stderr:
                     raise RuntimeError('Unexpected disclosure')
@@ -86,6 +88,9 @@ def verify(binary):
         candidate = before['workload']['suggestions'][0]
         if candidate['key'] != 'tenant_id,status,created_at' or candidate['executions'] != 101:
             raise RuntimeError('Incorrect workload advice')
+        if (candidate['priority'] != 'high' or candidate['activity']['insert'] != 1
+                or candidate['keyRows'] is not None or not candidate['size']['estimatedBytes']):
+            raise RuntimeError('Incorrect priority, size or restricted digest fallback')
         text = cli('--workload', '--table=invoices', '--check', expected=2)
         if 'tenant_id' not in text or '2 executions' not in text:
             raise RuntimeError('Expected UPDATE and DELETE observations')
@@ -103,6 +108,9 @@ def verify(binary):
         covering = json.loads(cli(*flags, '--covering', expected=2))
         if [x['key'] for x in covering['findings']] != ['user_id,id,cents']:
             raise RuntimeError('Missing covering option')
+        comparison = covering['workload']['suggestions'][0]['comparisons'][0]
+        if not comparison['lookup']['covered'] or comparison['lookup']['additionalBytes'] != 0:
+            raise RuntimeError('Charging for an existing lookup')
         sql("USE shop;\nALTER TABLE orders ADD INDEX owner_amount (user_id,id,cents)")
         cli(*flags, '--covering')
 
@@ -153,6 +161,41 @@ def verify(binary):
         capped = json.loads(cli('--workload', '--table=buyers', '--explain', '--json'))['workload']
         if len(capped['plans']) != 20 or capped['omittedPlans'] < 4 or capped['matched'] < 24:
             raise RuntimeError('Plan budget or observation mismatch')
+        # Add just the optional aggregate grant. The application tables remain read-only for the CLI.
+        sql(f"""
+            GRANT SELECT (SUM_ROWS_AFFECTED) ON {DIGESTS} TO 'reader'@'localhost';
+            USE shop;
+            CREATE TABLE quotes (id INT PRIMARY KEY, tenant_id INT, created_at DATETIME, cents INT, note INT);
+            INSERT INTO quotes SELECT id,tenant_id,created_at,cents,0 FROM orders WHERE id <= 5000;
+            ANALYZE TABLE quotes;
+        """)
+        query = 'SELECT id,cents FROM quotes WHERE tenant_id=5 ORDER BY created_at DESC LIMIT 20;\n'
+        sql('USE shop;\n'+query*20)
+        flags = ['--workload', '--table=quotes', '--covering', '--check']
+
+        def quote():
+            item, = json.loads(cli(*flags, '--json', expected=2))['workload']['suggestions']
+            return item
+
+        initial = quote()
+        if initial['priority'] != 'high' or initial['comparisons'][0]['preference'] != 'test-covering':
+            raise RuntimeError('Missing initial covering alternative')
+        sql('USE shop;\n'+'UPDATE quotes SET note=note+1 WHERE id BETWEEN 1 AND 100;\n'*25)
+        unrelated = quote()
+        if ('frequent-updates' not in unrelated['warnings'] or unrelated['keyWrites'] != 1
+                or unrelated['keyRows'] != 5000 or unrelated['priority'] != 'high'):
+            raise RuntimeError('Unrelated updates charged to key')
+        sql('USE shop;\n'+'UPDATE quotes SET cents=cents+1 WHERE id BETWEEN 1 AND 100;\n'*25)
+        changed = quote()
+        alt = changed['comparisons'][0]
+        if (changed['priority'] != 'medium' or changed['keyWrites'] != 26 or changed['keyRows'] != 7500
+                or changed['activity']['affectedRows'] != 10000 or 'frequent-key-writes' not in changed['warnings']
+                or alt['extraRows'] != 2500 or alt['extraWrites'] != 25 or alt['preference'] != 'lookup'):
+            raise RuntimeError('Projected updates or affected row counts do not match')
+        text = cli(*flags, expected=2)
+        if any(s not in text for s in ['Estimated space', 'frequent-updates', '25 more updates', '2500 rows', '[lookup]']):
+            raise RuntimeError('Missing human-readable comparison')
+        traffic = dict(initial=initial, unrelated=unrelated, changed=changed, text=text)
         # Visibility of filter columns does not imply SELECT permission on the full projection.
         sql("""
             REVOKE SELECT ON shop.* FROM 'reader'@'localhost';
@@ -162,7 +205,7 @@ def verify(binary):
         if not any(p['status'] == 'unavailable' and not p['steps'] for p in denied['plans']):
             raise RuntimeError('Missing redacted failure for restricted EXPLAIN')
         return dict(version=sql('SELECT VERSION()').strip(), baseline=baseline, indexed=indexed,
-                    before=before, after=after, covering=covering, join=join)
+                    before=before, after=after, covering=covering, join=join, traffic=traffic)
 
 
 if __name__ == '__main__':

@@ -52,7 +52,7 @@ Paths are relative to the framework repository, not a consuming application's
 | `src/Cache`, `src/Search` | Cache stores and search indexing contracts. |
 | `src/Services`, `src/Push` | External integrations, notification delivery and subscriptions. |
 | `src/Packages` | Installable ZIP/manifest packages, separate from runtime extensions. |
-| `src/Console` | Generators via `MakeCommand.php` and read-only MySQL diagnostics via `IndexesCommand.php`, `IndexAudit.php`, `QueryWorkload.php` and `QueryShape.php`. |
+| `src/Console` | Generators via `MakeCommand.php` and read-only MySQL diagnostics via `IndexesCommand.php`, `IndexAudit.php`, `QueryWorkload.php` and `QueryShape.php`. See `IndexAdvice.php` for priorities and `IndexSize.php` for space estimates. |
 | `src/Exceptions` | Framework exceptions and error codes. |
 | `assets`, `translations`, `migrations` | Frontend helpers, localization and framework schema migrations. |
 | PairMotion | `assets/PairMotion.js`, `assets/pair-motion.css`, and optional `assets/PairMotionBoot.js`. See the [PairMotion guide](https://github.com/viames/pair/wiki/PairMotion.js) and [interactive examples](docs/examples/pair-motion.html). |

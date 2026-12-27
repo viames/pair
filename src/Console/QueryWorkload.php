@@ -23,12 +23,22 @@ final class QueryWorkload {
 			}
 			// Stream digests and retain only aggregate candidates and a bounded set of expensive probes.
 			$db->setAttribute(\Pdo\Mysql::ATTR_USE_BUFFERED_QUERY, false);
-			$rows = $db->query("SELECT DIGEST_TEXT, COUNT_STAR, SUM_ROWS_EXAMINED, SUM_ROWS_SENT,
-					SUM_NO_INDEX_USED, SUM_SORT_ROWS, SUM_TIMER_WAIT
+			$sql = "SELECT DIGEST_TEXT, COUNT_STAR, SUM_ROWS_EXAMINED, SUM_ROWS_SENT,
+					SUM_NO_INDEX_USED, SUM_SORT_ROWS, SUM_TIMER_WAIT, SUM_ROWS_AFFECTED
 				FROM performance_schema.events_statements_summary_by_digest
 				WHERE CAST(SCHEMA_NAME AS BINARY) = CAST(DATABASE() AS BINARY) AND COUNT_STAR > 0 AND SUM_ERRORS = 0
-				AND (DIGEST_TEXT LIKE 'SELECT % FROM %' OR DIGEST_TEXT LIKE 'UPDATE %' OR DIGEST_TEXT LIKE 'DELETE %')"
-				. ($explain ? ' ORDER BY SUM_TIMER_WAIT DESC, DIGEST_TEXT' : ''));
+				AND (DIGEST_TEXT LIKE 'SELECT % FROM %' OR DIGEST_TEXT LIKE 'UPDATE %' OR DIGEST_TEXT LIKE 'DELETE %'
+					OR DIGEST_TEXT LIKE 'INSERT %' OR DIGEST_TEXT LIKE 'REPLACE %')"
+				. ($explain ? ' ORDER BY SUM_TIMER_WAIT DESC, DIGEST_TEXT' : '');
+			try {
+				$rows = $db->query($sql);
+			} catch (\PDOException $error) {
+				// Keep the original column-level grant usable. Missing row counts are not zeroes.
+				if (1143 !== ($error->errorInfo[1] ?? null)) {
+					throw $error;
+				}
+				$rows = $db->query(str_replace('SUM_ROWS_AFFECTED', 'NULL', $sql));
+			}
 			$rows->setFetchMode(\PDO::FETCH_NUM);
 			return $this->analyze($schema, $tables, $rows, $covering, $only, $explain ? $db : null);
 		} catch (\PDOException) {
@@ -38,9 +48,22 @@ final class QueryWorkload {
 
 	/** Keep only aggregate evidence and verified metadata names in the report. */
 	public function analyze(string $schema, array $tables, iterable $rows, bool $covering, ?string $only = null, ?\PDO $explain = null): array {
-		$groups = $shapes = $probes = [];
+		$advice = new IndexAdvice();
+		$groups = $shapes = $probes = $lookups = [];
 		$observed = $matched = $eligible = 0;
-		foreach ($rows as [$sql, $calls, $examined, $sent, $scans, $sorted, $time]) {
+		foreach ($rows as $row) {
+			[$sql, $calls, $examined, $sent, $scans, $sorted, $time] = $row;
+			if ($calls < 1) {
+				continue;
+			}
+			$read = str_starts_with($sql, 'SELECT ');
+			if (!$read) {
+				$advice->write($sql, $schema, $tables, $only, (int)$calls, isset($row[7]) ? (int)$row[7] : null);
+				// Inserts and replacements contribute maintenance work but have no lookup to propose.
+				if (str_starts_with($sql, 'INSERT ') or str_starts_with($sql, 'REPLACE ')) {
+					continue;
+				}
+			}
 			// Do not count this command's own metadata queries.
 			if (preg_match('/\bFROM `?(?:information_schema|performance_schema)`? *\./i', $sql)) {
 				continue;
@@ -65,6 +88,9 @@ final class QueryWorkload {
 				$probes[$plan] = [$probe, $calls, $time];
 			}
 			foreach ($paths as $table => $path) {
+				if ($read) {
+					$advice->read((string)$table, (int)$calls);
+				}
 				if (!$path) {
 					continue;
 				}
@@ -72,12 +98,27 @@ final class QueryWorkload {
 				if (!$candidate) {
 					continue;
 				}
-				[$key, $kind, $signature] = $candidate;
+				[$key, $kind, $signature, $lookup] = $candidate;
 				// Different predicates can lead to the same physical key.
 				$id = $shapes[$table . ':' . $signature] ??= $table . ':' . $key;
 				$groups[$id] ??= compact('table', 'key', 'kind') + [
-					'executions' => 0, 'examined' => 0, 'sent' => 0, 'noIndex' => 0, 'sortRows' => 0, 'totalMs' => 0
+					'executions' => 0, 'reads' => 0, 'readRows' => 0, 'examined' => 0, 'sent' => 0,
+					'noIndex' => 0, 'sortRows' => 0, 'totalMs' => 0
 				];
+				if ($lookup) {
+					// The same prefix can serve different filters and sorts. Check coverage for every use.
+					[$fields, $covered] = $lookup;
+					$length = count($fields);
+					$lookups[$id][$length] ??= ['key' => implode(',', $fields), 'covered' => true, 'reads' => 0];
+					if (!$covered) {
+						$lookups[$id][$length]['covered'] = false;
+					}
+					$lookups[$id][$length]['reads'] += $calls;
+				}
+				if ($read) {
+					$groups[$id]['reads'] += $calls;
+					$groups[$id]['readRows'] += $sent;
+				}
 				if ('lookup' === $kind) {
 					$groups[$id]['kind'] = $kind;
 				}
@@ -93,9 +134,15 @@ final class QueryWorkload {
 			}
 		}
 
-		$suggestions = array_values($groups);
+		// Rank only after consuming all writes, regardless of digest order.
+		$suggestions = [];
+		foreach ($groups as $id => $item) {
+			$suggestions[] = $advice->assess($item, $tables[$item['table']], $lookups[$id] ?? []);
+		}
+		$rank = ['low' => 0, 'medium' => 1, 'high' => 2];
 		usort($suggestions, static fn(array $a, array $b): int =>
-			($b['totalMs'] <=> $a['totalMs']) ?: ($b['examined'] <=> $a['examined'])
+			($rank[$b['priority']] <=> $rank[$a['priority']])
+				?: ($b['totalMs'] <=> $a['totalMs']) ?: ($b['examined'] <=> $a['examined'])
 				?: ([$a['table'], $a['key']] <=> [$b['table'], $b['key']]));
 		foreach ($suggestions as $i => $item) {
 			$suggestions[$i]['totalMs'] = round($item['totalMs'], 3);
@@ -151,13 +198,14 @@ final class QueryWorkload {
 		if ($this->covered($data, $equal, $tail, $extra, $nulls)) {
 			return null;
 		}
+		$lookup = $extra ? [$fields, $this->covered($data, $equal, $tail, [], $nulls)] : [];
 		$fields = array_merge($fields, $extra);
 		if (!$this->narrow($data, $fields)) {
 			return null;
 		}
 		sort($equal);
 		$signature = implode(',', $equal) . ':' . implode(',', $tail) . ':' . implode(',', $extra);
-		return [implode(',', $fields), $extra ? 'covering' : 'lookup', $signature];
+		return [implode(',', $fields), $extra ? 'covering' : 'lookup', $signature, $lookup];
 	}
 
 	/** Restrict candidates to short, conventional indexable columns. */
