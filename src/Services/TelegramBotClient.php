@@ -106,37 +106,6 @@ class TelegramBotClient implements TextMessengerInterface {
 	}
 
 	/**
-	 * Legacy convenience helper that resolves a numeric chat ID by username through recent updates.
-	 *
-	 * Returns null when the username was not seen in the retained update backlog.
-	 */
-	public function chatId(string $username): ?int {
-
-		$username = ltrim(trim($username), '@');
-
-		if ('' === $username) {
-			return null;
-		}
-
-		try {
-			$updates = $this->getUpdates();
-		} catch (PairException) {
-			return null;
-		}
-
-		foreach ($updates as $update) {
-			$chat = $this->extractChatFromUpdate(is_array($update) ? $update : []);
-
-			if (is_array($chat) and ($chat['username'] ?? null) === $username and array_key_exists('id', $chat)) {
-				return (int)$chat['id'];
-			}
-		}
-
-		return null;
-
-	}
-
-	/**
 	 * Decode a raw webhook JSON payload.
 	 *
 	 * @throws PairException
@@ -298,34 +267,6 @@ class TelegramBotClient implements TextMessengerInterface {
 		$username = $this->username($chatId);
 
 		return $username ? 'https://t.me/' . ltrim($username, '@') : '';
-
-	}
-
-	/**
-	 * Legacy convenience alias for sendMessage().
-	 *
-	 * @throws PairException
-	 */
-	public function message(int|string $chatId, string $message, ?string $parseMode = null): void {
-
-		$options = [];
-
-		if (in_array($parseMode, ['HTML', 'Markdown', 'MarkdownV2'], true)) {
-			$options['parse_mode'] = $parseMode;
-		}
-
-		$this->sendMessage($chatId, $message, $options);
-
-	}
-
-	/**
-	 * Legacy convenience alias for sendPhoto().
-	 *
-	 * @throws PairException
-	 */
-	public function photo(int|string $chatId, string $imagePath, ?string $caption = null): void {
-
-		$this->sendPhoto($chatId, $imagePath, $caption);
 
 	}
 
@@ -607,34 +548,6 @@ class TelegramBotClient implements TextMessengerInterface {
 		}
 
 		return $filteredPayload;
-
-	}
-
-	/**
-	 * Extract the most relevant chat payload from a Telegram update.
-	 */
-	private function extractChatFromUpdate(array $update): ?array {
-
-		$candidateChats = [
-			$update['message']['chat'] ?? null,
-			$update['edited_message']['chat'] ?? null,
-			$update['channel_post']['chat'] ?? null,
-			$update['edited_channel_post']['chat'] ?? null,
-			$update['callback_query']['message']['chat'] ?? null,
-			$update['my_chat_member']['chat'] ?? null,
-			$update['chat_member']['chat'] ?? null,
-			$update['chat_join_request']['chat'] ?? null,
-			$update['business_message']['chat'] ?? null,
-			$update['edited_business_message']['chat'] ?? null,
-		];
-
-		foreach ($candidateChats as $chat) {
-			if (is_array($chat)) {
-				return $chat;
-			}
-		}
-
-		return null;
 
 	}
 

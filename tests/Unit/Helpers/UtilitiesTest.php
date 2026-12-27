@@ -222,17 +222,18 @@ PHP);
 	}
 
 	/**
-	 * Verify the no-data helper switches to Bulma notification markup when configured.
+	 * Verify the no-data helper respects a renderer supplied by an application.
 	 */
-	public function testShowNoDataAlertUsesBulmaMarkupWhenConfigured(): void {
+	public function testCustomAlert(): void {
 
-		UiTheme::setCurrent('bulma');
+		UiTheme::registerRenderer(new \Pair\Tests\Fixtures\Html\LazyUiRenderer());
+		UiTheme::setCurrent('lazy-fixture');
 
 		ob_start();
 		Utilities::showNoDataAlert('Nothing to show');
 		$html = (string)ob_get_clean();
 
-		$this->assertStringContainsString('class="notification is-primary"', $html);
+		$this->assertStringContainsString('class="lazy-fixture-alert"', $html);
 		$this->assertStringContainsString('Nothing to show', $html);
 
 	}

@@ -106,27 +106,6 @@ abstract class PasskeyController extends CrudController {
 	}
 
 	/**
-	 * Returns optional JSON body for POST requests through the legacy terminate-on-error bridge.
-	 *
-	 * Empty JSON body is converted to an empty array.
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function optionalJsonPost(): array {
-
-		$result = $this->optionalJsonPostOrResponse();
-
-		// Preserve the legacy helper contract for callers that still expect immediate output.
-		if ($result instanceof ApiErrorResponse) {
-			$result->send();
-			exit();
-		}
-
-		return $result;
-
-	}
-
-	/**
 	 * Resolve an user by login identifier (username or email by config).
 	 */
 	private function getUserByLoginIdentifier(string $identifier): ?User {

@@ -69,13 +69,12 @@ unset($metadata['conflict']['viames/pair-api'], $metadata['suggest']['stripe/str
 // Retain shared runtime classes used by auth, exception handling, ORM and middleware.
 $omit = [
 	'ClaudeClient', 'GeminiClient', 'OpenAIClient', 'GoogleGeocoder', 'GoogleMapsClient',
-	'GooglePlacesService', 'MeilisearchClient', 'OneSignalNotification', 'ResendMailer',
+	'MeilisearchClient', 'ResendMailer',
 	'SocialAuth', 'StripeGateway', 'SupabaseClient'
 ];
 $excluded = array_map(static fn(string $name): string => 'src/Services/' . $name . '.php', $omit);
 // These standalone view helpers have no callers in the shared runtime.
 foreach (['Helpers/ChartJs', 'Helpers/ChartJsDataset', 'Helpers/GoogleMaps', 'Helpers/OpenStreetMap',
-	'Helpers/PwaConfig', 'Helpers/PwaManifest',
 	'Html/BootstrapMenu', 'Html/Breadcrumb', 'Html/Menu', 'Html/MenuEntry'] as $view) {
 	$excluded[] = 'src/' . $view . '.php';
 }

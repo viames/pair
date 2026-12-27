@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Pair\Tests\Analysis;
 
-use GuzzleHttp\Exception\GuzzleException;
 use Http\Discovery\Psr18ClientDiscovery;
 use Minishlink\WebPush\Subscription;
 use Pair\Services\AmazonS3;
@@ -19,15 +18,13 @@ function optionalServices(
 	AmazonS3 $s3,
 	Report $report,
 	StripeGateway $gateway,
-	PHPMailer $mailer,
-	GuzzleException $error
+	PHPMailer $mailer
 ): void {
 
 	assertType('Aws\S3\S3Client', $s3->rawClient());
 	assertType('PhpOffice\PhpSpreadsheet\Cell\Cell', $report->getSpreadsheet()->setActiveSheetIndex(0)->getCell([1, 1]));
 	assertType('Stripe\Event', $gateway->constructWebhookEvent('{}', 'example'));
 	assertType('bool', $mailer->preSend());
-	assertType('string', $error->getMessage());
 	assertType('Psr\Http\Client\ClientInterface', Psr18ClientDiscovery::find());
 	assertType('Minishlink\WebPush\Subscription', Subscription::create(['endpoint' => 'https://example.test/']));
 

@@ -7,12 +7,6 @@ parameters:
 			path: ../../src/Api/ApiResponse.php
 
 		-
-			message: '#^Method Pair\\Api\\PasskeyController\:\:optionalJsonPost\(\) is unused\.$#'
-			identifier: method.unused
-			count: 1
-			path: ../../src/Api/PasskeyController.php
-
-		-
 			message: '#^Variable \$_GET on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.variable
 			count: 2
@@ -35,18 +29,6 @@ parameters:
 			identifier: new.static
 			count: 1
 			path: ../../src/Helpers/Translator.php
-
-		-
-			message: '#^Property Pair\\Html\\SweetToast\:\:\$displayMode is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: ../../src/Html/SweetToast.php
-
-		-
-			message: '#^Property Pair\\Html\\SweetToast\:\:\$overlay is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: ../../src/Html/SweetToast.php
 
 		-
 			message: '#^Variable \$_SERVER on left side of \?\? always exists and is not nullable\.$#'

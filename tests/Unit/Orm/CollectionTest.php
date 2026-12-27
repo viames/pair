@@ -123,15 +123,25 @@ class CollectionTest extends TestCase {
 
 	}
 
-	/**
-	 * Verify chunkWhile keeps the legacy fixed-size chunk behavior through chunk().
-	 */
-	public function testChunkWhileUsesFixedSizeChunking(): void {
+	/** Fixed-size chunks preserve the final partial group. */
+	public function testChunks(): void {
 
-		$chunks = (new Collection([1, 2, 3]))->chunkWhile(2);
+		$chunks = (new Collection([1, 2, 3]))->chunk(2);
 
 		$this->assertSame([[1, 2], [3]], $chunks->all());
 
+	}
+
+	/** Verify both callback paths of the retained conditional helpers. */
+	public function testConditions(): void {
+		$yes = static fn(Collection $items): int => count($items);
+		$no = static fn(Collection $items): int => -1;
+		$empty = new Collection([]);
+		$filled = new Collection([1, 2]);
+		$this->assertSame(0, $empty->whenEmpty($yes, $no));
+		$this->assertSame(-1, $filled->whenEmpty($yes, $no));
+		$this->assertSame(2, $filled->whenNotEmpty($yes, $no));
+		$this->assertSame(-1, $empty->whenNotEmpty($yes, $no));
 	}
 
 }

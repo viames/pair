@@ -20,11 +20,6 @@ final class UiTheme {
 	public const BOOTSTRAP = 'bootstrap';
 
 	/**
-	 * Alternative Bulma theme identifier.
-	 */
-	public const BULMA = 'bulma';
-
-	/**
 	 * Built-in renderer classes loaded only when their UI framework is selected.
 	 *
 	 * @var	array<string, class-string<UiRenderer>>
@@ -32,7 +27,6 @@ final class UiTheme {
 	private const BUILT_IN_RENDERERS = [
 		self::NATIVE => 'Pair\Html\UiRenderers\NativeUiRenderer',
 		self::BOOTSTRAP => 'Pair\Html\UiRenderers\BootstrapUiRenderer',
-		self::BULMA => 'Pair\Html\UiRenderers\BulmaUiRenderer',
 	];
 
 	/**
@@ -148,15 +142,6 @@ final class UiTheme {
 	public static function isBootstrap(): bool {
 
 		return self::current() === self::BOOTSTRAP;
-
-	}
-
-	/**
-	 * Return true when the active theme is Bulma.
-	 */
-	public static function isBulma(): bool {
-
-		return self::current() === self::BULMA;
 
 	}
 

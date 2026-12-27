@@ -19,6 +19,41 @@ final class LegacyMvcTest extends TestCase {
 		}
 		$this->assertFalse(method_exists(\Pair\Web\Controller::class, 'pairJsonDataResponse'));
 		$this->assertFalse(method_exists(\Pair\Models\OAuth2Client::class, 'sendLegacyAccessTokenResponse'));
+		$this->assertFalse(method_exists(\Pair\Api\PasskeyController::class, 'optionalJsonPost'));
+	}
+
+	/** Keep each supported replacement callable while retiring old entry points in both editions. */
+	public function testLegacyHelpers(): void {
+		$this->assertFalse(defined(\Pair\Html\UiTheme::class . '::BULMA'));
+		$changes = [
+			\Pair\Helpers\Utilities::class => [
+				['arrayToPositive', 'getDatesFromRange', 'getDateTimeFromRfc', 'isUserAgentMobile', 'jsonSuccess', 'printXmlData'],
+				['arrayToInt', 'jsonResponse', 'jsonError']
+			],
+			\Pair\Html\SweetToast::class => [
+				['displayMode', 'overlay'], ['position', 'timeout', 'render']
+			],
+			\Pair\Html\UiTheme::class => [
+				['isBulma'], ['isNative', 'isBootstrap', 'registerRenderer']
+			],
+			\Pair\Orm\Collection::class => [
+				['chunkWhile', 'unlessEmpty', 'unlessNotEmpty'], ['chunk', 'whenNotEmpty', 'whenEmpty']
+			],
+			\Pair\Services\Report::class => [
+				['setOutputFormat', 'setCsvDelimiter'], ['setDownloadFormat', 'setCsvOptions', 'setBuilder']
+			],
+			\Pair\Services\TelegramBotClient::class => [
+				['message', 'photo', 'chatId'], ['sendMessage', 'sendPhoto', 'getUpdates', 'link', 'username']
+			]
+		];
+		foreach ($changes as $class => [$removed, $retained]) {
+			foreach ($removed as $method) {
+				$this->assertFalse(method_exists($class, $method), $class . '::' . $method);
+			}
+			foreach ($retained as $method) {
+				$this->assertTrue((new \ReflectionMethod($class, $method))->isPublic(), $class . '::' . $method);
+			}
+		}
 	}
 
 }

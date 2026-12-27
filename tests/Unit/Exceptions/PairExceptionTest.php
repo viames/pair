@@ -6,6 +6,7 @@ namespace Pair\Tests\Unit\Exceptions;
 
 use Pair\Core\Logger;
 use Pair\Core\Observability;
+use Pair\Exceptions\ApiException;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
 use Pair\Tests\Support\TestCase;
@@ -38,17 +39,9 @@ class PairExceptionTest extends TestCase {
 
 	}
 
-	/** Exercise both JSON reply entry points with and without an explicit code. */
-	public static function jsonExceptions(): array {
-		return [
-			'api' => [\Pair\Exceptions\ApiException::class],
-			'ajax' => [\Pair\Exceptions\AjaxException::class]
-		];
-	}
-
 	/** The optional error code must not prevent a JSON response. */
-	#[DataProvider('jsonExceptions')]
-	public function testJsonReply(string $class): void {
+	public function testJsonReply(): void {
+		$class = ApiException::class;
 		foreach (['' => '0', ', 123, 422' => '123'] as $arguments => $code) {
 			$result = $this->runPhpSnippet(<<<PHP
 \$_ENV['APP_ENV'] = 'development';
@@ -64,13 +57,12 @@ PHP);
 	}
 
 	/** Preserve exception metadata while reporting the underlying cause exactly once. */
-	#[DataProvider('jsonExceptions')]
-	public function testJsonExceptionCause(string $class): void {
+	public function testJsonExceptionCause(): void {
 		$logger = $this->createMock(Logger::class);
 		$logger->expects($this->once())->method('error')->with('Cause', ['errorCode' => 123]);
 		(new \ReflectionProperty(Logger::class, 'instance'))->setValue(null, $logger);
 		$previous = new \RuntimeException('Cause');
-		$exception = new $class('Message', 123, $previous);
+		$exception = new ApiException('Message', 123, $previous);
 		$this->assertSame('Message', $exception->getMessage());
 		$this->assertSame(123, $exception->getCode());
 		$this->assertSame($previous, $exception->getPrevious());

@@ -54,17 +54,6 @@ class Utilities {
 	}
 
 	/**
-	 * Converts an array of string|int to an array of positive integers.
-	 */
-	public static function arrayToPositive(array $array): array {
-
-		return array_map(function($value) {
-			return abs(intval($value));
-		}, $array);
-
-	}
-
-	/**
 	 * Check if passed file is one of passed MIME Content Type.
 	 *
 	 * @param	string	$file	Path to file.
@@ -380,37 +369,6 @@ class Utilities {
 	}
 
 	/**
-	 *  Returns list of dates based on date range
-	 *
-	 * @param	string	$sStartDate	Start Date
-	 * @param	string	$sEndDate	End Date
-	 * @return array
-	 */
-	public static function getDatesFromRange($sStartDate, $sEndDate) {
-
-		// Start the variable off with the start date
-		$aDays[] = $sStartDate;
-
-		// Set a 'temp' variable, sCurrentDate, with
-		// the start date - before beginning the loop
-		$sCurrentDate = $sStartDate;
-
-		// While the current date is less than the end date
-		while ($sCurrentDate < $sEndDate){
-			// Add a day to the current date
-			$sCurrentDate = date("Y-m-d", strtotime("+1 day", strtotime($sCurrentDate)));
-
-			// Add this new day to the aDays array
-			$aDays[] = $sCurrentDate;
-		}
-
-		// Once the loop has finished, return the
-		// array of days.
-		return $aDays;
-
-	}
-
-	/**
 	 * Return up to 32 caller frames with source locations and no argument values.
 	 *
 	 * @return string[]
@@ -567,38 +525,6 @@ class Utilities {
 		}
 
 		return $ret;
-
-	}
-
-	/**
-	 * Converts string date coming by email in various RFC formats to DateTime. If fails or gets
-	 * a date over current time, sets as now.
-	 *
-	 * @param	string	$date	Date in various formats.
-	 */
-	public static function getDateTimeFromRfc(string $date): ?\DateTime {
-
-		// various date formats
-		$formats = [
-				'RFC2822' => \DateTime::RFC2822,	// Fri, 06 Nov 2015 09:23:05 +0100
-				'RFC2046' => 'D, d M Y H:i:s O T',	// Fri, 06 Nov 2015 09:23:05 +0100 (CET)
-				'CUSTOM1' => 'D, j M Y H:i:s O',	// Fri, 6 Feb 2015 09:23:05 +0100
-				'CUSTOM2' => 'd M Y H:i:s O',		// 06 Nov 2015 09:23:05 +0100
-				'RSS2'    => 'D, d M Y H:i:s T'		// Tue, 10 May 2016 15:33:54 GMT
-		];
-
-		// tries each date format
-		foreach ($formats as $format) {
-
-			$datetime = \DateTime::createFromFormat($format, $date, new \DateTimeZone(BASE_TIMEZONE));
-
-			if (is_a($datetime, '\DateTime')) {
-				return $datetime;
-			}
-
-		}
-
-		return null;
 
 	}
 
@@ -1224,26 +1150,6 @@ class Utilities {
 	}
 
 	/**
-	 * Check if the server’s user agent contains a word about mobile devices and return true if found.
-	 */
-	public static function isUserAgentMobile(): bool {
-
-		$user_agent = isset($_SERVER['HTTP_USER_AGENT']) ? strtolower($_SERVER['HTTP_USER_AGENT']) : '';
-
-		$devices = ['phone', 'iphone', 'itouch', 'ipod', 'symbian', 'android', 'htc_', 'htc-',
-				'palmos', 'blackberry', 'opera mini', 'iemobile', 'windows ce', 'nokia', 'fennec',
-				'hiptop', 'kindle', 'mot ', 'mot-', 'webos\/', 'samsung', 'sonyericsson', '^sie-',
-				'nintendo'];
-
-		if (preg_match('/' . implode('|', $devices) . '/', $user_agent)) {
-			return true;
-		} else {
-			return false;
-		}
-
-	}
-
-	/**
 	 * Proxy method to print a JSON error message with the error code and message passed as parameters.
 	 *
 	 * @param	string	$errorCode	Error code to print on user.
@@ -1284,17 +1190,6 @@ class Utilities {
 	}
 
 	/**
-	 * Prints a JSON object with message property.
-	 *
-	 * @param	string	$message	Message to print on user.
-	 */
-	public static function jsonSuccess(string $message): void {
-
-		self::jsonResponse(['message' => $message]);
-
-	}
-
-	/**
 	 * Prints an alphabetical filter with links from A to Z.
 	 *
 	 * @param	string|null	$selected	Current selected list item, if any.
@@ -1320,22 +1215,6 @@ class Utilities {
 		foreach ($letters as $letter) {
 			?><a href="<?php print $letter->href ?>"<?php print ($letter->active ? ' class="active"' : '') ?>><?php print $letter->text ?></a><?php
 		}
-
-	}
-
-	/**
-	 * Forces the HTTP response as download of an XML file
-	 *
-	 * @param	string	$data		String containing XML data.
-	 * @param	string	$filename	Name of the file to be downloaded.
-	 */
-	public static function printXmlData(string $data, string $filename): void {
-
-		header('Content-type: text/xml');
-		header('Content-Disposition: attachment; filename="' . $filename . '"');
-
-		print $data;
-		die();
 
 	}
 

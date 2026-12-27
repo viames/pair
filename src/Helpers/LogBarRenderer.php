@@ -649,12 +649,11 @@ final readonly class LogBarRenderer {
 
 		$variant = $this->queryDetailToggleVariant($group, $critical);
 		$classes = $this->queryDetailToggleClasses($variant);
-		$activeClass = UiTheme::isBulma() ? 'is-active' : 'active';
 
 		return
 			'<button type="button" class="' . $this->escapeAttribute($classes) . '"' .
 				' data-logbar-query-detail-toggle="1"' .
-				' data-logbar-query-detail-active-class="' . $this->escapeAttribute($activeClass) . '"' .
+				' data-logbar-query-detail-active-class="active"' .
 				' aria-expanded="false" title="Show full query">...</button>';
 
 	}
@@ -685,14 +684,6 @@ final readonly class LogBarRenderer {
 				'danger' => 'btn btn-sm btn-danger',
 				'warning' => 'btn btn-sm btn-warning',
 				default => 'btn btn-sm btn-outline-secondary',
-			};
-		}
-
-		if (UiTheme::isBulma()) {
-			return match ($variant) {
-				'danger' => 'button is-small is-danger',
-				'warning' => 'button is-small is-warning',
-				default => 'button is-small is-light',
 			};
 		}
 

@@ -25,9 +25,10 @@ Build `viames/pair-api` with [the preview instructions](../UPGRADE_V5.md).
 The full package is the source of the API archive. The API edition retains
 the CLI, shared PHP runtime, translations and migrations. See the exact
 service and standalone view helper exclusions in `scripts/package-api.php`.
-The full edition includes the PWA manifest and service worker configuration
-helpers alongside the browser assets. Both editions retain server-side push.
-This build tool stays in Git.
+The full edition includes browser assets, geocoding, Gemini, Meilisearch,
+Resend and Supabase. Both editions retain server-side push and the
+OpenTelemetry exporter. [Retired helpers](../UPGRADE_V5.md#retired-pair-4-helpers)
+are absent from both. The build tool stays in Git.
 
 The API artifact has its own short README. The build compacts PHP under
 `src/` only in that artifact. It removes comments, including PHPDoc, and

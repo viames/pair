@@ -100,4 +100,24 @@ class ServiceContractsTest extends TestCase {
 
 	}
 
+	/** Resolve a public chat link from the known ID without polling the update backlog. */
+	public function testTelegramLink(): void {
+		$sender = $this->getMockBuilder(TelegramBotClient::class)
+			->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
+		$sender->expects($this->once())->method('call')
+			->with('getChat', ['chat_id' => -12], 'GET')
+			->willReturn(['username' => 'example_channel']);
+		$this->assertSame('https://t.me/example_channel', $sender->link(-12));
+	}
+
+	/** Photo delivery keeps the caption and target ID when using the public sendPhoto method. */
+	public function testTelegramPhoto(): void {
+		$sender = $this->getMockBuilder(TelegramBotClient::class)
+			->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
+		$sender->expects($this->once())->method('call')
+			->with('sendPhoto', ['chat_id' => -12, 'photo' => 'sample-file-id', 'caption' => 'Chart'])
+			->willReturn(['message_id' => 4]);
+		$this->assertSame(['message_id' => 4], $sender->sendPhoto(-12, 'sample-file-id', 'Chart'));
+	}
+
 }

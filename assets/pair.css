@@ -251,11 +251,6 @@ body[data-bs-theme="dark"] #logbar {
     overflow: hidden;
 }
 
-#logbar.logbar-shell-bulma {
-    box-shadow: none;
-    color: var(--pair-logbar-text);
-}
-
 #logbar.logbar-shell-native {
     margin-top: 3rem;
 }

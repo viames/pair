@@ -174,7 +174,7 @@ class NativeUiRenderer implements UiRenderer, UiLogBarRenderer {
 	/**
 	 * Normalize contextual variants between common framework names.
 	 */
-	protected function normalizeVariant(string $variant, bool $bulma = false): string {
+	protected function normalizeVariant(string $variant): string {
 
 		$variant = strtolower(trim($variant));
 
@@ -186,7 +186,7 @@ class NativeUiRenderer implements UiRenderer, UiLogBarRenderer {
 			'link' => 'link',
 			'light' => 'light',
 			'dark' => 'dark',
-			'secondary' => $bulma ? 'light' : 'secondary',
+			'secondary' => 'secondary',
 			default => 'primary',
 		};
 

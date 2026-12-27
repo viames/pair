@@ -206,62 +206,15 @@ class FormTest extends TestCase {
 	}
 
 	/**
-	 * Verify label descriptions render Bulma tooltip attributes when Bulma is selected.
-	 */
-	public function testBulmaThemeRendersBulmaLabelHelpTooltip(): void {
-
-		UiTheme::setCurrent('bulma');
-
-		$control = (new Text('email'))
-			->label('Email')
-			->description('Used for notifications.');
-
-		$html = $control->renderLabel();
-
-		$this->assertStringContainsString('class="label"', $html);
-		$this->assertStringContainsString('has-tooltip-arrow', $html);
-		$this->assertStringContainsString('data-tooltip="Used for notifications."', $html);
-		$this->assertStringContainsString('<span aria-hidden="true">?</span>', $html);
-
-	}
-
-	/**
-	 * Verify Bulma theme classes are injected automatically on supported controls.
-	 */
-	public function testBulmaThemeAddsControlAndLabelClasses(): void {
-
-		UiTheme::setCurrent('bulma');
-
-		$form = new Form();
-		$form->text('displayName')->label('Display name');
-		$form->textarea('bio')->label('Biography');
-		$form->button('save')->caption('Save');
-		$form->select('status')->options([
-			'draft' => 'Draft',
-			'live' => 'Live',
-		]);
-
-		$labelsHtml = $form->control('displayName')->renderLabel();
-		$controlsHtml = $form->renderControls();
-
-		$this->assertStringContainsString('class="label"', $labelsHtml);
-		$this->assertStringContainsString('class="input"', $controlsHtml);
-		$this->assertStringContainsString('class="textarea"', $controlsHtml);
-		$this->assertStringContainsString('class="button"', $controlsHtml);
-		$this->assertStringContainsString('<div class="select">', $controlsHtml);
-
-	}
-
-	/**
-	 * Verify standalone controls outside Form still inherit Bulma classes.
+	 * Verify standalone controls outside Form still inherit Bootstrap classes.
 	 */
 	public function testStandaloneControlRenderUsesActiveThemeDefaults(): void {
 
-		UiTheme::setCurrent('bulma');
+		UiTheme::setCurrent('bootstrap');
 
 		$control = (new Text('title'))->placeholder('Title');
 
-		$this->assertStringContainsString('class="input"', $control->render());
+		$this->assertStringContainsString('class="form-control"', $control->render());
 
 	}
 

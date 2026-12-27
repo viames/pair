@@ -1808,8 +1808,7 @@ class Application {
 	/**
 	 * Select the UI framework used by Pair HTML helpers for the current runtime.
 	 *
-	 * Native HTML rendering is the default. Supported explicit values currently
-	 * include native, bootstrap and bulma.
+	 * Native HTML is the default. Bootstrap and registered renderers can be selected explicitly.
 	 *
 	 * @param	string	$framework	UI framework identifier.
 	 * @throws	\InvalidArgumentException	If the framework is not supported.

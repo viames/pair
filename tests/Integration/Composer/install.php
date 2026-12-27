@@ -117,15 +117,22 @@ try {
 			echo 'API vendor bytes with optimized autoload ' . $bytes . PHP_EOL;
 		}
 		$package = $project . '/' . $vendorDirectory . '/viames/' . $edition;
-		// Keep standalone view helpers in the full edition and shared controls in both.
+		// Keep the full edition's standalone helpers and optional clients out of the API package.
 		foreach (['Helpers/ChartJs', 'Helpers/ChartJsDataset', 'Helpers/GoogleMaps', 'Helpers/OpenStreetMap',
-			'Helpers/PwaConfig', 'Helpers/PwaManifest',
-			'Html/BootstrapMenu', 'Html/Breadcrumb', 'Html/Menu', 'Html/MenuEntry'] as $view) {
-			installationCheck(is_file($package . '/src/' . $view . '.php') === ('pair' === $edition), 'Wrong edition for ' . $view);
+			'Html/BootstrapMenu', 'Html/Breadcrumb', 'Html/Menu', 'Html/MenuEntry', 'Services/GoogleGeocoder',
+			'Services/GoogleMapsClient', 'Services/GeminiClient', 'Services/MeilisearchClient',
+			'Services/ResendMailer', 'Services/SupabaseClient'] as $full) {
+			installationCheck(is_file($package . '/src/' . $full . '.php') === ('pair' === $edition), 'Wrong edition for ' . $full);
 		}
 		installationCheck(is_file($package . '/src/Html/Form.php') && is_file($package . '/src/Api/ApiController.php'),
 			'Missing shared runtime.');
-		foreach (['Push/PushDispatcher', 'Push/WebPushSender', 'Services/TelegramBotClient',
+		// Retired Pair 4 components must not reappear in either distribution.
+		foreach (['Exceptions/AjaxException', 'Helpers/PwaConfig', 'Helpers/PwaManifest',
+			'Html/UiRenderers/BulmaUiRenderer', 'Services/GooglePlacesService', 'Services/OneSignalNotification'] as $removed) {
+			installationCheck(!file_exists($package . '/src/' . $removed . '.php'), 'Unexpected Pair 4 class ' . $removed);
+		}
+		foreach (['Push/PushDispatcher', 'Push/WebPushSender', 'Services/TelegramBotClient', 'Services/OpenTelemetryHttpExporter',
+			'Exceptions/ApiException', 'Html/UiRenderers/NativeUiRenderer', 'Html/UiRenderers/BootstrapUiRenderer',
 			'Services/WhatsAppCloudClient', 'Services/Report'] as $shared) {
 			installationCheck(is_file($package . '/src/' . $shared . '.php'), 'Missing shared class ' . $shared);
 		}

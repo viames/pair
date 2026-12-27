@@ -497,17 +497,6 @@ abstract class Report {
 	}
 
 	/**
-	 * Set only CSV delimiter while keeping all other CSV options unchanged.
-	 */
-	public function setCsvDelimiter(string $delimiter): self {
-
-		$this->setCsvOptions($delimiter);
-
-		return $this;
-
-	}
-
-	/**
 	 * Set the output format that download() will send to the browser.
 	 */
 	public function setDownloadFormat(string $format): self {
@@ -517,17 +506,6 @@ abstract class Report {
 		if (in_array($format, [self::DOWNLOAD_FORMAT_XLSX, self::DOWNLOAD_FORMAT_CSV], true)) {
 			$this->downloadFormat = $format;
 		}
-
-		return $this;
-
-	}
-
-	/**
-	 * Set an output format alias for backward readability in child classes.
-	 */
-	public function setOutputFormat(string $format): self {
-
-		$this->setDownloadFormat($format);
 
 		return $this;
 

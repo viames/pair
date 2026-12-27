@@ -9,8 +9,6 @@ use Pair\Api\Request;
 use Pair\Cache\CacheStore;
 use Pair\Core\Application;
 use Pair\Helpers\ChartJs;
-use Pair\Helpers\PwaConfig;
-use Pair\Helpers\PwaManifest;
 use Pair\Models\Template;
 use Pair\Orm\ActiveRecord;
 use Pair\Packages\InstallablePackage;
@@ -53,24 +51,6 @@ final class PrivateCallTest extends OrmTestCase {
 	public function testChart(): void {
 		$this->assertSame(Template::defaultPaletteColor(), ChartFixture::color());
 		$this->assertSame(Template::defaultPaletteColors(2), ChartFixture::colors(2));
-	}
-
-	/** Normalization is independent of private helpers on custom manifest generators. */
-	public function testManifest(): void {
-		$manifest = new class extends PwaManifest {
-			/** Local text helper. */
-			private static function normalizeText(): void {}
-		};
-		$this->assertSame('App', $manifest::toArray(['name' => ' App '])['name']);
-	}
-
-	/** Cache entries are normalized and deduplicated inside the framework. */
-	public function testPrecache(): void {
-		$config = new class extends PwaConfig {
-			/** Local cache helper. */
-			private static function normalizePrecacheList(): void {}
-		};
-		$this->assertSame(['/a'], $config::normalize(['precache' => [' /a ', '/a']])['precache']);
 	}
 
 	/** Read a package manifest without installing anything. */

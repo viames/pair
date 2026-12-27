@@ -12,16 +12,15 @@ use Pair\Tests\Support\TestCase;
 class PairLogBarAssetTest extends TestCase {
 
 	/**
-	 * Verify framework breakpoint detection is present for Bootstrap and Bulma LogBar shells.
+	 * Verify framework breakpoint detection for Bootstrap LogBar shells.
 	 */
-	public function testBreakpointDetectionSupportsBootstrapAndBulma(): void {
+	public function testBootstrapBreakpoints(): void {
 
 		$source = $this->pairLogBarSource();
 
 		$this->assertStringContainsString('const BOOTSTRAP_BREAKPOINTS', $source);
 		$this->assertStringContainsString('{ name: "lg", min: 992 }', $source);
-		$this->assertStringContainsString('const BULMA_BREAKPOINTS', $source);
-		$this->assertStringContainsString('{ name: "desktop", min: 1024 }', $source);
+		$this->assertStringNotContainsString('BULMA_BREAKPOINTS', $source);
 		$this->assertStringContainsString('metric.querySelector(".logbar-context-value")', $source);
 		$this->assertStringContainsString('window.addEventListener("resize", scheduleBreakpointUpdate)', $source);
 		$this->assertStringContainsString('global.requestAnimationFrame ? global.requestAnimationFrame(refresh) : global.setTimeout(refresh, 16)', $source);

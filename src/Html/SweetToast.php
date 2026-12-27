@@ -28,11 +28,6 @@ class SweetToast {
 	private ?bool $closeOnEscape = null;
 
 	/**
-	 * Display mode. Kept for API compatibility.
-	 */
-	private int $displayMode = 0;
-
-	/**
 	 * Icon of the toast notification. Custom icon classes are rendered through iconHtml.
 	 */
 	private ?string $icon = null;
@@ -61,11 +56,6 @@ class SweetToast {
 	 * Enable timeout progress bar.
 	 */
 	private ?bool $progressBar = null;
-
-	/**
-	 * Enables display the overlay layer on the page. Kept for API compatibility.
-	 */
-	private ?bool $overlay = null;
 
 	/**
 	 * Theme class applied to the popup. Kept for API compatibility.
@@ -137,20 +127,6 @@ class SweetToast {
 	public function closeOnEscape(bool $flag): self {
 
 		$this->closeOnEscape = $flag;
-		return $this;
-
-	}
-
-	/**
-	 * Set the display mode. Kept for API compatibility. Chainable method.
-	 */
-	public function displayMode(int $mode): self {
-
-		if (!in_array($mode, [1, 2], true)) {
-			$mode = 0;
-		}
-
-		$this->displayMode = $mode;
 		return $this;
 
 	}
@@ -353,16 +329,6 @@ class SweetToast {
 		$script .= '}';
 
 		return $script;
-
-	}
-
-	/**
-	 * Enables display the overlay layer on the page, default is false. Chainable method.
-	 */
-	public function overlay(bool $flag): self {
-
-		$this->overlay = $flag;
-		return $this;
 
 	}
 

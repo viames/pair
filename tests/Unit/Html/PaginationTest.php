@@ -61,25 +61,6 @@ class PaginationTest extends TestCase {
 	}
 
 	/**
-	 * Verify Bulma markup is rendered when the theme configuration requests it.
-	 */
-	public function testRenderUsesBulmaMarkupWhenConfigured(): void {
-
-		UiTheme::setCurrent('bulma');
-
-		$pagination = $this->buildPaginationFixture(3, 15, 160);
-
-		$html = $pagination->render();
-
-		$this->assertStringContainsString('<nav class="pagination" role="navigation" aria-label="pagination">', $html);
-		$this->assertStringContainsString('class="pagination-previous"', $html);
-		$this->assertStringContainsString('class="pagination-next"', $html);
-		$this->assertStringContainsString('class="pagination-link is-current"', $html);
-		$this->assertStringContainsString('aria-current="page"', $html);
-
-	}
-
-	/**
 	 * Prepare a pagination instance bound to a deterministic router state.
 	 *
 	 * @param	int	$page		Current page number.

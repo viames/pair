@@ -57,7 +57,7 @@ class PasskeyControllerTest extends TestCase {
 	}
 
 	/**
-	 * Verify optionalJsonPost() converts an empty JSON body into an empty array.
+	 * Verify optionalJsonPostOrResponse() converts an empty JSON body into an empty array.
 	 */
 	public function testOptionalJsonPostReturnsEmptyArrayForEmptyJsonBody(): void {
 
@@ -69,12 +69,12 @@ class PasskeyControllerTest extends TestCase {
 
 		$this->primeController($controller, $request);
 
-		$this->assertSame([], $controller->exposeOptionalJsonPost());
+		$this->assertSame([], $controller->exposeOptionalJsonPostOrResponse());
 
 	}
 
 	/**
-	 * Verify optionalJsonPost() returns the decoded associative payload for valid JSON requests.
+	 * Verify optionalJsonPostOrResponse() returns the decoded associative payload for valid JSON requests.
 	 */
 	public function testOptionalJsonPostReturnsDecodedJsonPayload(): void {
 
@@ -92,7 +92,7 @@ class PasskeyControllerTest extends TestCase {
 		$this->assertSame([
 			'username' => 'alice@example.test',
 			'timezone' => 'Europe/Rome',
-		], $controller->exposeOptionalJsonPost());
+		], $controller->exposeOptionalJsonPostOrResponse());
 
 	}
 
@@ -131,40 +131,15 @@ class PasskeyControllerTest extends TestCase {
 	}
 
 	/**
-	 * Verify optionalJsonPost() rejects requests that do not use POST.
+	 * Verify optionalJsonPostOrResponse() rejects requests that do not use POST.
 	 */
 	public function testOptionalJsonPostRejectsNonPostRequests(): void {
 
-		$result = $this->runPhpSnippet(<<<'PHP'
-register_shutdown_function(function (): void {
-	fwrite(STDERR, 'HTTP_CODE=' . http_response_code() . PHP_EOL);
-});
-
-final class PasskeyOptionalJsonPostSnippetController extends \Pair\Api\PasskeyController {
-
-	/**
-	 * Expose the private optionalJsonPost() helper for subprocess assertions.
-	 *
-	 * @return	array<string, mixed>
-	 */
-	public function exposeOptionalJsonPost(): array {
-
-		$method = new ReflectionMethod(\Pair\Api\PasskeyController::class, 'optionalJsonPost');
-
-		return $method->invoke($this);
-
-	}
-
-}
-
+		$result = $this->rejectedPost(<<<'PHP'
 $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['CONTENT_TYPE'] = 'application/json';
 
-$controller = (new ReflectionClass(PasskeyOptionalJsonPostSnippetController::class))->newInstanceWithoutConstructor();
 $request = new \Pair\Api\Request();
-(new ReflectionProperty(\Pair\Api\ApiController::class, 'request'))->setValue($controller, $request);
-
-$controller->exposeOptionalJsonPost();
 PHP);
 
 		$this->assertSame(0, $result['exitCode']);
@@ -182,40 +157,15 @@ PHP);
 	}
 
 	/**
-	 * Verify optionalJsonPost() rejects requests that are not marked as JSON.
+	 * Verify optionalJsonPostOrResponse() rejects requests that are not marked as JSON.
 	 */
 	public function testOptionalJsonPostRejectsUnsupportedMediaType(): void {
 
-		$result = $this->runPhpSnippet(<<<'PHP'
-register_shutdown_function(function (): void {
-	fwrite(STDERR, 'HTTP_CODE=' . http_response_code() . PHP_EOL);
-});
-
-final class PasskeyOptionalJsonPostSnippetController extends \Pair\Api\PasskeyController {
-
-	/**
-	 * Expose the private optionalJsonPost() helper for subprocess assertions.
-	 *
-	 * @return	array<string, mixed>
-	 */
-	public function exposeOptionalJsonPost(): array {
-
-		$method = new ReflectionMethod(\Pair\Api\PasskeyController::class, 'optionalJsonPost');
-
-		return $method->invoke($this);
-
-	}
-
-}
-
+		$result = $this->rejectedPost(<<<'PHP'
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_SERVER['CONTENT_TYPE'] = 'text/plain';
 
-$controller = (new ReflectionClass(PasskeyOptionalJsonPostSnippetController::class))->newInstanceWithoutConstructor();
 $request = new \Pair\Api\Request();
-(new ReflectionProperty(\Pair\Api\ApiController::class, 'request'))->setValue($controller, $request);
-
-$controller->exposeOptionalJsonPost();
 PHP);
 
 		$this->assertSame(0, $result['exitCode']);
@@ -232,32 +182,11 @@ PHP);
 	}
 
 	/**
-	 * Verify optionalJsonPost() rejects scalar JSON values returned by a custom Request implementation.
+	 * Verify optionalJsonPostOrResponse() rejects scalar JSON values returned by a custom Request implementation.
 	 */
 	public function testOptionalJsonPostRejectsScalarJsonPayloads(): void {
 
-		$result = $this->runPhpSnippet(<<<'PHP'
-register_shutdown_function(function (): void {
-	fwrite(STDERR, 'HTTP_CODE=' . http_response_code() . PHP_EOL);
-});
-
-final class PasskeyOptionalJsonPostSnippetController extends \Pair\Api\PasskeyController {
-
-	/**
-	 * Expose the private optionalJsonPost() helper for subprocess assertions.
-	 *
-	 * @return	array<string, mixed>
-	 */
-	public function exposeOptionalJsonPost(): array {
-
-		$method = new ReflectionMethod(\Pair\Api\PasskeyController::class, 'optionalJsonPost');
-
-		return $method->invoke($this);
-
-	}
-
-}
-
+		$result = $this->rejectedPost(<<<'PHP'
 final class ScalarJsonRequest extends \Pair\Api\Request {
 
 	/**
@@ -289,11 +218,7 @@ final class ScalarJsonRequest extends \Pair\Api\Request {
 
 }
 
-$controller = (new ReflectionClass(PasskeyOptionalJsonPostSnippetController::class))->newInstanceWithoutConstructor();
 $request = new ScalarJsonRequest();
-(new ReflectionProperty(\Pair\Api\ApiController::class, 'request'))->setValue($controller, $request);
-
-$controller->exposeOptionalJsonPost();
 PHP);
 
 		$this->assertSame(0, $result['exitCode']);
@@ -927,7 +852,27 @@ PHP);
 	}
 
 	/**
-	 * Parse the HTTP status code emitted by the subprocess shutdown hook.
+	 * Send the validator's actual error response in isolation so headers can be checked.
+	 *
+	 * @return array{stdout:string,stderr:string,exitCode:int}
+	 */
+	private function rejectedPost(string $setup): array {
+
+		return $this->runPhpSnippet($setup . "\n" . <<<'PHP'
+final class PasskeyRequestController extends \Pair\Api\PasskeyController {}
+
+$controller = (new ReflectionClass(PasskeyRequestController::class))->newInstanceWithoutConstructor();
+(new ReflectionProperty(\Pair\Api\ApiController::class, 'request'))->setValue($controller, $request);
+$validator = new ReflectionMethod(\Pair\Api\PasskeyController::class, 'optionalJsonPostOrResponse');
+$response = $validator->invoke($controller);
+$response->send();
+fwrite(STDERR, 'HTTP_CODE=' . http_response_code() . PHP_EOL);
+PHP);
+
+	}
+
+	/**
+	 * Parse the HTTP status code reported after sending the response.
 	 *
 	 * @param	string	$stderr	Standard error captured from the subprocess.
 	 */
@@ -947,19 +892,6 @@ PHP);
  * Lightweight PasskeyController test double exposing private helpers through reflection.
  */
 final class TestPasskeyController extends PasskeyController {
-
-	/**
-	 * Expose the optionalJsonPost() helper for focused unit tests.
-	 *
-	 * @return	array<string, mixed>
-	 */
-	public function exposeOptionalJsonPost(): array {
-
-		$method = new \ReflectionMethod(PasskeyController::class, 'optionalJsonPost');
-
-		return $method->invoke($this);
-
-	}
 
 	/**
 	 * Expose the optionalJsonPostOrResponse() helper for focused unit tests.

@@ -3,7 +3,7 @@
 (function (global) {
   "use strict";
 
-  /* Bootstrap 5 and Bulma expose stable named viewport ranges that the LogBar can show without framework JavaScript. */
+  /* Display the Bootstrap 5 breakpoint without loading framework JavaScript. */
   const BOOTSTRAP_BREAKPOINTS = [
     { name: "xs", min: 0 },
     { name: "sm", min: 576 },
@@ -11,13 +11,6 @@
     { name: "lg", min: 992 },
     { name: "xl", min: 1200 },
     { name: "xxl", min: 1400 }
-  ];
-  const BULMA_BREAKPOINTS = [
-    { name: "mobile", min: 0 },
-    { name: "tablet", min: 769 },
-    { name: "desktop", min: 1024 },
-    { name: "widescreen", min: 1216 },
-    { name: "fullhd", min: 1408 }
   ];
   let breakpointFrame = 0;
 
@@ -94,10 +87,6 @@
   function breakpointForUi(ui, width) {
     if (ui === "bootstrap") {
       return breakpointForWidth(width, BOOTSTRAP_BREAKPOINTS);
-    }
-
-    if (ui === "bulma") {
-      return breakpointForWidth(width, BULMA_BREAKPOINTS);
     }
 
     return "";

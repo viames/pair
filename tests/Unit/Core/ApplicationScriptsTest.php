@@ -6,6 +6,8 @@ namespace Pair\Tests\Unit\Core;
 
 use Pair\Core\Application;
 use Pair\Core\Env;
+use Pair\Html\IziToast;
+use Pair\Html\SweetToast;
 use Pair\Tests\Support\TestCase;
 
 /**
@@ -68,6 +70,27 @@ HTML;
 		$this->assertSame('<link rel="stylesheet" href="base.css">' . "\n"
 			. '<link rel="stylesheet" href="extra.css">' . "\n"
 			. '<link rel="manifest" href="app.webmanifest">' . "\n", $app->styles());
+
+	}
+
+	/** Both drivers render common options and iziToast keeps its own display controls. */
+	public function testToastDrivers(): void {
+
+		$app = (new \ReflectionClass(Application::class))->newInstanceWithoutConstructor();
+		$app->setToastDriver('sweetalert');
+		$toast = $app->toast('Saved', 'Ready', 'success');
+		$this->assertInstanceOf(SweetToast::class, $toast);
+		$script = $toast->position('bottomLeft')->timeout(1200)->render();
+		$this->assertStringContainsString('Swal.fire(', $script);
+		$this->assertStringContainsString('position: "bottom-start"', $script);
+		$this->assertStringContainsString('timer: 1200', $script);
+
+		$app->setToastDriver('izitoast');
+		$toast = $app->toast('Saved', 'Ready', 'success');
+		$this->assertInstanceOf(IziToast::class, $toast);
+		$script = $toast->displayMode(2)->overlay(true)->render();
+		$this->assertStringContainsString('displayMode: 2', $script);
+		$this->assertStringContainsString('overlay: true', $script);
 
 	}
 

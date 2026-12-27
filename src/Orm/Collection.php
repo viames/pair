@@ -126,15 +126,6 @@ class Collection implements \ArrayAccess, \Iterator, \Countable {
 	}
 
 	/**
-	 * Compatibility alias for fixed-size chunking.
-	 */
-	public function chunkWhile(int $size): Collection {
-
-		return $this->chunk($size);
-
-	}
-
-	/**
 	 * Build fixed-size chunks after validating the requested chunk size.
 	 *
 	 * @return	array<int, array<int, mixed>>
@@ -1719,24 +1710,6 @@ class Collection implements \ArrayAccess, \Iterator, \Countable {
 		}
 
 		return $default($this, $value);
-
-	}
-
-	/**
-	 * Alias for the whenNotEmpty method.
-	 */
-	public function unlessEmpty(callable $callback, callable $default): mixed {
-
-		return $this->whenNotEmpty($callback, $default);
-
-	}
-
-	/**
-	 * Alias for the whenEmpty method.
-	 */
-	public function unlessNotEmpty(callable $callback, callable $default): mixed {
-
-		return $this->whenEmpty($callback, $default);
 
 	}
 

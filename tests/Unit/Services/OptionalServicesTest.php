@@ -6,7 +6,8 @@ namespace Pair\Tests\Unit\Services;
 
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
-use Pair\Services\OneSignalNotification;
+use Pair\Services\GoogleGeocoder;
+use Pair\Services\GoogleMapsClient;
 use Pair\Services\Report;
 use Pair\Services\StripeGateway;
 use Pair\Tests\Support\TestCase;
@@ -18,13 +19,11 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[PreserveGlobalState(false)]
 final class OptionalServicesTest extends TestCase {
 
-	/** Keep logging and provider credentials isolated in this process. */
+	/** Keep logging isolated in this process. */
 	protected function setUp(): void {
 
 		parent::setUp();
 		$_ENV['PAIR_LOGGER_DISABLED'] = true;
-		$_ENV['ONE_SIGNAL_APP_ID'] = 'example-app';
-		$_ENV['ONE_SIGNAL_REST_API_KEY'] = 'example-key';
 
 	}
 
@@ -37,45 +36,16 @@ final class OptionalServicesTest extends TestCase {
 
 	}
 
-	/** All notification entry points preserve their failure contract without Guzzle. */
-	public function testSend(): void {
-
-		$this->requireAbsent(\GuzzleHttp\Client::class);
-		$this->assertNull(OneSignalNotification::send(['user'], 'Title', 'Body'));
-		$this->assertNull(OneSignalNotification::sendToSegment('Users', 'Title', 'Body'));
-
-	}
-
-	/** Cancellation reports failure without attempting to instantiate a missing class. */
-	public function testCancel(): void {
-
-		$this->requireAbsent(\GuzzleHttp\Client::class);
-		$this->assertFalse(OneSignalNotification::cancel('notification'));
-
-	}
-
-	/** Only JSON objects satisfy the declared response contract. */
-	public function testResponseShape(): void {
-
-		$this->requireAbsent(\GuzzleHttp\Client::class);
-		$client = new class {
-			public static string $payload = '[]';
-
-			/** Return a local response without contacting any provider. */
-			public function post(string $url, array $parameters): self {
-				return $this;
-			}
-
-			/** Supply the current fixture body. */
-			public function getBody(): string {
-				return self::$payload;
-			}
-		};
-		class_alias($client::class, \GuzzleHttp\Client::class);
-		$this->assertNull(OneSignalNotification::send(['user'], 'Title', 'Body'));
-		$client::$payload = '{"id":"123"}';
-		$this->assertSame('123', OneSignalNotification::send(['user'], 'Title', 'Body')?->id);
-
+	/** Place IDs remain supported by Geocoding after removal of the server-side Places client. */
+	public function testPlaceId(): void {
+		$client = $this->createMock(GoogleMapsClient::class);
+		$client->expects($this->once())->method('geocodingGet')
+			->with('/maps/api/geocode/json', ['language' => 'it', 'place_id' => 'sample'])
+			->willReturn(['status' => 'OK', 'results' => [['formatted_address' => 'Roma']]]);
+		$result = (new GoogleGeocoder($client))->geocodePlaceId(' sample ', ['language' => 'it']);
+		$this->assertSame(['formatted_address' => 'Roma'], $result);
+		$this->assertFalse(method_exists($client, 'placesGet'));
+		$this->assertFalse(method_exists($client, 'placesPost'));
 	}
 
 	/** A certificate must be a readable regular file before any request starts. */
@@ -127,6 +97,29 @@ final class OptionalServicesTest extends TestCase {
 			}
 		}
 
+	}
+
+	/** A delimiter override must leave the default quoting and line endings intact. */
+	public function testCsvOptions(): void {
+		$report = new class extends Report {
+			/** Include the delimiter in a field to exercise CSV quoting. */
+			public function __construct() {
+				parent::__construct();
+				$this->addColumn('Name');
+				$this->addColumn('Value');
+				$this->addRow(['One;two', 2]);
+			}
+		};
+		$csv = TEMP_PATH . 'format-' . bin2hex(random_bytes(6)) . '.csv';
+		try {
+			$this->assertSame($report, $report->setBuilder('CSV')->setDownloadFormat('CSV')->setCsvOptions(delimiter: ';'));
+			$this->assertTrue($report->save($csv));
+			$this->assertSame("Name;Value\r\n\"One;two\";2\r\n", file_get_contents($csv));
+		} finally {
+			if (is_file($csv)) {
+				unlink($csv);
+			}
+		}
 	}
 
 	/** A guest export with no default locale must leave the spreadsheet locale alone. */

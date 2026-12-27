@@ -6,7 +6,6 @@ namespace Pair\Tests\Unit\Core;
 
 use Pair\Core\Application;
 use Pair\Html\UiRenderers\BootstrapUiRenderer;
-use Pair\Html\UiRenderers\BulmaUiRenderer;
 use Pair\Html\UiRenderers\NativeUiRenderer;
 use Pair\Html\UiTheme;
 use Pair\Tests\Fixtures\Html\LazyUiRenderer;
@@ -27,10 +26,7 @@ class ApplicationThemeTest extends TestCase {
 		$reflection = new \ReflectionClass(Application::class);
 		$app = $reflection->newInstanceWithoutConstructor();
 
-		$this->assertSame($app, $app->uiFramework('bulma'));
-		$this->assertSame(UiTheme::BULMA, UiTheme::current());
-
-		$app->uiFramework('bootstrap');
+		$this->assertSame($app, $app->uiFramework('bootstrap'));
 
 		$this->assertSame(UiTheme::BOOTSTRAP, UiTheme::current());
 
@@ -51,13 +47,11 @@ class ApplicationThemeTest extends TestCase {
 		UiTheme::setCurrent('native');
 
 		$this->assertFalse(class_exists(BootstrapUiRenderer::class, false));
-		$this->assertFalse(class_exists(BulmaUiRenderer::class, false));
 
 		$this->assertSame(UiTheme::NATIVE, UiTheme::current());
 
 		$this->assertTrue(class_exists(NativeUiRenderer::class, false));
 		$this->assertFalse(class_exists(BootstrapUiRenderer::class, false));
-		$this->assertFalse(class_exists(BulmaUiRenderer::class, false));
 
 	}
 
@@ -66,18 +60,27 @@ class ApplicationThemeTest extends TestCase {
 	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState(false)]
-	public function testBootstrapSelectionDoesNotLoadBulmaRenderer(): void {
+	public function testBootstrapSelection(): void {
 
 		UiTheme::reset();
+		UiTheme::registerRendererClass('lazy-fixture', LazyUiRenderer::class);
 		UiTheme::setCurrent('bootstrap');
 
 		$this->assertFalse(class_exists(BootstrapUiRenderer::class, false));
-		$this->assertFalse(class_exists(BulmaUiRenderer::class, false));
+		$this->assertFalse(class_exists(LazyUiRenderer::class, false));
 
 		$this->assertSame('alert alert-primary', UiTheme::alertClass());
 
 		$this->assertTrue(class_exists(BootstrapUiRenderer::class, false));
-		$this->assertFalse(class_exists(BulmaUiRenderer::class, false));
+		$this->assertFalse(class_exists(LazyUiRenderer::class, false));
+	}
+
+	/** Only native and Bootstrap ship with Pair 5. Unsupported themes must fail explicitly. */
+	public function testBuiltIns(): void {
+		UiTheme::reset();
+		$this->assertSame(['native', 'bootstrap'], array_keys(UiTheme::renderers()));
+		$this->expectException(\InvalidArgumentException::class);
+		UiTheme::setCurrent('bulma');
 
 	}
 

@@ -7,7 +7,6 @@ use Composer\Autoload\ClassLoader;
 // Scan signatures only for packages absent from the project's Composer loaders.
 $contracts = [
 	Aws\S3\S3Client::class => 'aws',
-	GuzzleHttp\Client::class => 'guzzle',
 	Http\Discovery\Psr18ClientDiscovery::class => 'discovery',
 	Minishlink\WebPush\WebPush::class => 'web-push',
 	PHPMailer\PHPMailer\PHPMailer::class => 'phpmailer',

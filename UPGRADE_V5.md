@@ -39,13 +39,12 @@ Initialize a new composer.json with `composer init --name=example/app --no-inter
 first if needed. Install exactly one edition. Both use the same `Pair\` namespace,
 PHP and extension requirements, routing, middleware, ORM and authentication.
 The API edition omits browser assets, distribution scripts and standalone clients
-for Claude, Gemini, OpenAI, Google Maps/Places/geocoding, Meilisearch, OneSignal,
+for Claude, Gemini, OpenAI, Google Maps/geocoding, Meilisearch,
 Resend, social sign-in, Stripe and Supabase. It retains shared HTML helpers used
 by the runtime. Use the full edition for the standalone view helpers
 `ChartJs`, `ChartJsDataset`, `GoogleMaps`, `OpenStreetMap`, `BootstrapMenu`,
 `Breadcrumb`, `Menu` and `MenuEntry`, web pages or omitted integrations.
-Applications using `PwaConfig` or `PwaManifest` also need the full edition.
-Both editions include the server-side push classes.
+Both editions include the server-side push classes and OpenTelemetry exporter.
 These preview artifacts are local and have no public update channel.
 
 ## Before leaving Pair 4
@@ -75,6 +74,28 @@ These preview artifacts are local and have no public update channel.
 5. Run v2 and v3 migration tools from their previous checkout if needed.
    Run the application tests, verify authentication and error paths, inspect
    `composer show --tree` and review the new lock before switching versions.
+
+### Retired Pair 4 helpers
+
+Check imports, callbacks, configuration and subclass overrides in your app
+before upgrading. Both Pair 5 editions omit these entry points.
+
+| Pair 4 | Migration |
+|---|---|
+| `Exceptions\AjaxException` | Use `Exceptions\ApiException` for the same JSON reply and error logging. Update catch clauses too. |
+| `Html\UiRenderers\BulmaUiRenderer`, `UiTheme::BULMA` and `isBulma()` | Choose native HTML, Bootstrap or register an application renderer through `UiTheme`. |
+| `SweetToast::displayMode()/overlay()` | Drop these calls for SweetAlert2. When switching drivers, apply them only to `IziToast` instances. |
+| `Helpers\PwaManifest`, `Helpers\PwaConfig` | Own the manifest and service worker settings in the app. The full edition keeps the PWA browser assets. |
+| `Services\OneSignalNotification` | Supply your own provider if you use OneSignal. Pair Web Push uses separate subscriptions. |
+| `Services\GooglePlacesService` and `GoogleMapsClient::placesGet()/placesPost()` | Move Places calls to your integration. Remove the fifth constructor argument. Geocoding and browser address controls remain available. |
+| `Collection::chunkWhile()/unlessEmpty()/unlessNotEmpty()` | Use `chunk()`, `whenNotEmpty()` and `whenEmpty()` respectively. |
+| `Report::setCsvDelimiter()/setOutputFormat()` | Use `setCsvOptions(delimiter: ...)` and `setDownloadFormat()`. |
+| `TelegramBotClient::chatId()/message()/photo()` | Store the chat ID. Use `sendMessage()` with a `parse_mode` option if needed, or `sendPhoto()`. |
+| `Utilities::arrayToPositive()/getDatesFromRange()/getDateTimeFromRfc()` | Map absolute integers explicitly. Choose inclusive date bounds and explicit input formats in the app. |
+| `Utilities::isUserAgentMobile()/jsonSuccess()/printXmlData()` | Prefer feature detection, `jsonResponse(['message' => $message])` and explicit XML responses with download headers. |
+
+See the [Pair 5 migration notes](https://github.com/viames/pair/wiki/Pair-5-preview#retired-helpers)
+for configuration changes and verification steps.
 
 ## MySQL indexes
 

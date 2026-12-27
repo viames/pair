@@ -560,11 +560,6 @@ PHP);
 		$this->assertStringContainsString('class="btn btn-sm btn-outline-secondary"', $bootstrapHtml);
 		$this->assertStringContainsString('data-logbar-query-detail-active-class="active"', $bootstrapHtml);
 
-		UiTheme::setCurrent('bulma');
-		$bulmaHtml = $renderer->render($data, 'sample/index', 'test-correlation-id', true, true);
-		$this->assertStringContainsString('class="button is-small is-light"', $bulmaHtml);
-		$this->assertStringContainsString('data-logbar-query-detail-active-class="is-active"', $bulmaHtml);
-
 		UiTheme::setCurrent('native');
 		$nativeHtml = $renderer->render($data, 'sample/index', 'test-correlation-id', true, true);
 		$this->assertStringContainsString('class="logbar-query-detail-toggle"', $nativeHtml);
@@ -661,22 +656,13 @@ PHP);
 	}
 
 	/**
-	 * Verify non-Bootstrap UI frameworks get matching outer LogBar chrome.
+	 * Verify the native renderer supplies the outer LogBar chrome.
 	 */
 	public function testRendererUsesActiveUiFrameworkChrome(): void {
 
 		$inspector = new LogBarInspector(250, 20, 30, 3, 80.0);
 		$renderer = new LogBarRenderer($inspector);
 		$data = $inspector->collect([$this->noticeEvent(0.010)], 0.010, 1048576, 134217728);
-
-		UiTheme::setCurrent('bulma');
-		$bulmaHtml = $renderer->render($data, 'sample/index', 'test-correlation-id', false, false);
-		$this->assertStringContainsString('class="card logbar logbar-shell logbar-shell-bulma"', $bulmaHtml);
-		$this->assertStringContainsString('class="card-header logbar-header"', $bulmaHtml);
-		$this->assertStringContainsString('class="card-content logbar-body hidden"', $bulmaHtml);
-		$this->assertStringContainsString('data-logbar-ui="bulma"', $bulmaHtml);
-		$this->assertStringContainsString('data-logbar-breakpoint="1" aria-live="polite"', $bulmaHtml);
-		$this->assertStringContainsString('<span class="logbar-context-label">UI</span><strong class="logbar-context-value">Bulma</strong>', $bulmaHtml);
 
 		UiTheme::setCurrent('native');
 		$nativeHtml = $renderer->render($data, 'sample/index', 'test-correlation-id', false, false);
