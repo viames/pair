@@ -19,8 +19,11 @@ Pair 5 **5.0.0-alpha.2** is a development preview for server-rendered apps and A
 [See the results and reproduce the benchmark](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md)
 comparing Pair 5 with Laravel, Symfony, Slim, CodeIgniter and CakePHP.
 
-The speed test used the earlier `1e92f7f` build. Its recorded sizes remain
-in the chart. The smaller API package ships with alpha.2.
+The Apple M4 results use the earlier `1e92f7f` build. A fresh Packagist
+install of [Pair 5 API](https://packagist.org/packages/viames/pair-api)
+alpha.2 measured **890.7 KiB**. In the [Linux comparison with Slim](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md#linux-http-results-for-alpha2)
+at 32, 64 and 128 clients, both editions led on public JSON. Slim served more
+authenticated orders per second than Pair 5 API at all three client counts.
 
 ## Try Pair 5
 

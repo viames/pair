@@ -5,6 +5,8 @@ The full Pair 5 preview served **25,046 public JSON requests per second** in a
 on an Apple M4. The clients verified all 1,502,810 responses. Median latency was
 0.627 ms and the 95th percentile was 0.760 ms.
 
+[Explore the interactive comparison](https://viames.github.io/pair/docs/benchmarks/pair-5/) ·
+[Linux results for alpha.2](#linux-http-results-for-alpha2) ·
 [Download the reproduction kit](pair-5-http.zip?raw=1) ·
 [Results and percentiles](summary.csv) · [Individual runs](runs.csv)
 
@@ -69,11 +71,55 @@ network latency and database load will affect production throughput.
 
 ## Package size and dependencies
 
-In the recorded install, `viames/pair-api` and its generated Composer files
+In the original Apple M4 run, `viames/pair-api` and its generated Composer files
 occupied **1,032,822 bytes** of the 1,048,576-byte budget. This sums regular
 files in `vendor/`, excluding symlinks. Composer metadata can vary by version
 and installation path. Both editions installed with zero additional Composer
 packages. [PHP extensions](../../../README.md#requirements) are still required.
+
+A fresh Packagist install of `viames/pair-api:5.0.0-alpha.2` on PHP 8.5.12
+and Composer 2.11.3 measured **912,093 bytes (890.7 KiB)** across 205 files,
+including Composer and the CLI. Reproduce in an empty directory with
+`composer require viames/pair-api:5.0.0-alpha.2 --prefer-dist --no-plugins --no-scripts`
+and `composer install --no-dev -o --no-plugins --no-scripts`. Then run
+
+```sh
+php -r '$bytes = 0; foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("vendor")) as $f) if ($f->isFile() && !$f->isLink()) $bytes += $f->getSize(); echo $bytes, PHP_EOL;'
+```
+
+## Linux HTTP results for alpha.2
+
+The benchmark of the [tagged source](https://github.com/viames/pair/tree/5.0.0-alpha.2)
+(`a4bfb09`) recorded **3,293,436 checked responses** across all 27 cases
+including Slim. Each cell shows requests per second in one 30-second window
+after warm-up. [Filter these results](https://viames.github.io/pair/docs/benchmarks/pair-5/?mode=linux)
+or [download all samples](linux.csv) including p50, p95 and p99 in microseconds.
+
+| Clients | Workload | Pair 5 | Pair 5 API | Slim 4.16.3 |
+| ---: | --- | ---: | ---: | ---: |
+| 32 | JSON | 9,029 | 9,067 | 7,106 |
+| 32 | Bearer profile | 3,216 | 3,180 | 3,221 |
+| 32 | 20 orders with Bearer | 1,955 | 1,930 | 1,949 |
+| 64 | JSON | 6,848 | 6,871 | 5,729 |
+| 64 | Bearer profile | 2,713 | 2,717 | 2,723 |
+| 64 | 20 orders with Bearer | 1,783 | 1,777 | 1,857 |
+| 128 | JSON | 8,199 | 8,282 | 6,005 |
+| 128 | Bearer profile | 2,753 | 2,737 | 2,686 |
+| 128 | 20 orders with Bearer | 1,759 | 1,773 | 1,806 |
+
+Both Pair editions led on public JSON at every concurrency level. For Bearer
+profiles the API edition ranged from 1.3% behind to 1.9% ahead of Slim. On
+authenticated orders it trailed by 1.0–4.3%. Small gaps can reflect run-to-run
+variation. Pair loaded its user with the ORM while Slim used the PDO fixture
+described above. Login, token creation, throttling and writes were excluded.
+
+The [Linux run](https://github.com/viames/pair/actions/runs/52237164726) used
+Ubuntu 24.04, Apache 2.4.58, four PHP 8.5.13 FPM workers and MySQL 8.0.46.
+Each client count ran on its own four-vCPU host (Xeon 8370C at 32, EPYC 7763
+at 64, Xeon 8573C at 128). Compare within a row. The three hosts cannot
+establish how a single server scales. The CSV keeps the [earlier run](https://github.com/viames/pair/actions/runs/52236093477)
+(`1e1413a`) separate by revision. Both runs measured local Composer mirrors
+of the source, so metadata sizes differ slightly from Packagist.
 
 ## Compare a checkout under load
 
