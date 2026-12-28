@@ -113,7 +113,7 @@ try {
 					$bytes += $file->getSize();
 				}
 			}
-			installationCheck($bytes < 1024 * 1024, 'API vendor tree must stay below 1 MiB, got ' . $bytes . ' bytes.');
+			installationCheck($bytes < 900 * 1024, 'API vendor tree must stay below 900 KiB, got ' . $bytes . ' bytes.');
 			echo 'API vendor bytes with optimized autoload ' . $bytes . PHP_EOL;
 		}
 		$package = $project . '/' . $vendorDirectory . '/viames/' . $edition;
@@ -121,10 +121,11 @@ try {
 		foreach (['Helpers/ChartJs', 'Helpers/ChartJsDataset', 'Helpers/GoogleMaps', 'Helpers/OpenStreetMap',
 			'Html/BootstrapMenu', 'Html/Breadcrumb', 'Html/Menu', 'Html/MenuEntry', 'Services/GoogleGeocoder',
 			'Services/GoogleMapsClient', 'Services/GeminiClient', 'Services/MeilisearchClient',
-			'Services/ResendMailer', 'Services/SupabaseClient'] as $full) {
+			'Services/ResendMailer', 'Services/SupabaseClient', 'Html/Form', 'Html/FormControl', 'Html/FormControls/Text',
+			'Html/FormValidationPreset', 'Html/RecordForm', 'Helpers/LogBarInspector', 'Helpers/LogBarRenderer', 'Helpers/Markdown'] as $full) {
 			installationCheck(is_file($package . '/src/' . $full . '.php') === ('pair' === $edition), 'Wrong edition for ' . $full);
 		}
-		installationCheck(is_file($package . '/src/Html/Form.php') && is_file($package . '/src/Api/ApiController.php'),
+		installationCheck(is_file($package . '/src/Html/Escape.php') && is_file($package . '/src/Api/ApiController.php'),
 			'Missing shared runtime.');
 		// Retired Pair 4 components must not reappear in either distribution.
 		foreach (['Exceptions/AjaxException', 'Helpers/PwaConfig', 'Helpers/PwaManifest',
@@ -134,7 +135,7 @@ try {
 		foreach (['Push/PushDispatcher', 'Push/WebPushSender', 'Services/TelegramBotClient', 'Services/OpenTelemetryHttpExporter',
 			'Helpers/Base64Url', 'Helpers/Uuid', 'Html/Escape', 'Orm/MigrationFile',
 			'Exceptions/ApiException', 'Html/UiRenderers/NativeUiRenderer', 'Html/UiRenderers/BootstrapUiRenderer',
-			'Services/WhatsAppCloudClient', 'Services/Report', 'Models/ErrorLog', 'Models/LogEvent'] as $shared) {
+			'Services/WhatsAppCloudClient', 'Services/Report', 'Api/OpenApi/SpecGenerator', 'Services/PasskeyAuth', 'Models/ErrorLog', 'Models/LogEvent'] as $shared) {
 			installationCheck(is_file($package . '/src/' . $shared . '.php'), 'Missing shared class ' . $shared);
 		}
 		installationCheck(!is_dir($package . '/vendor'), 'The package must not ship its own vendor tree.');
@@ -148,6 +149,10 @@ try {
 			&& is_file($package . '/src/Console/IndexSize.php')
 			&& str_contains($help, '--explain') && is_file($package . '/src/Console/QueryShape.php')
 			&& str_contains($help, '--check') && is_file($package . '/migrations/optional/20261227_pair_indexes.sql'), 'Missing index diagnostics or migration.');
+		mkdir($project . '/scan');
+		file_put_contents($project . '/scan/clean.php', '<?php use Pair\Web\Controller;');
+		$scan = installationRun([PHP_BINARY, $project . '/' . $binDirectory . '/pair', 'upgrade:check', '--path=scan', '--json'], $project, $environment);
+		installationCheck(1 === json_decode($scan, true, flags: JSON_THROW_ON_ERROR)['files'], 'Check application files only.');
 		$lock = json_decode(file_get_contents($project . '/composer.lock'), true, flags: JSON_THROW_ON_ERROR);
 		installationCheck(['viames/' . $edition] === array_column($lock['packages'], 'name'), 'Unexpected runtime dependency.');
 		installationRun([PHP_BINARY, '-r', <<<'PHP'
@@ -163,6 +168,17 @@ PHP, $vendorDirectory], $project, $environment);
 			installationCheck(!file_exists($package . '/scripts/' . $file), 'Unexpected tool in dist: ' . $file);
 		}
 		if ('pair-api' === $edition) {
+			installationRun([PHP_BINARY, '-r', <<<'PHP'
+require $argv[1] . '/autoload.php';
+try {
+	(new ReflectionClass(Pair\Models\User::class))->newInstanceWithoutConstructor()->getForm();
+	throw new RuntimeException('Unexpected forms in API edition.');
+} catch (LogicException $error) {
+	if (!str_contains($error->getMessage(), 'viames/pair')) {
+		throw $error;
+	}
+}
+PHP, $vendorDirectory], $project, $environment);
 			installationCheck(!is_dir($package . '/assets') && !is_dir($package . '/scripts'), 'Unexpected assets or tooling.');
 			installationCheck(!is_file($package . '/src/Services/StripeGateway.php'), 'Unexpected optional client.');
 			installationRun([PHP_BINARY, $project . '/' . $binDirectory . '/pair', 'make:api', 'catalogapi'], $project, $environment);

@@ -1174,6 +1174,11 @@ abstract class ActiveRecord implements \JsonSerializable {
 	 */
 	public function getForm(): Form {
 
+		// API-only installations intentionally omit server-rendered controls.
+		if (!class_exists(Form::class)) {
+			throw new \LogicException('HTML forms require the full viames/pair edition.');
+		}
+
 		$form = new Form();
 
 		foreach ($this->getAllProperties() as $property => $value) {
@@ -2244,8 +2249,11 @@ abstract class ActiveRecord implements \JsonSerializable {
 
 			foreach ($varFields as $objProperty => $dbField) {
 
-				// assign database values directly to avoid the mutation-tracking setter path.
-				$this->assignHydratedProperty($objProperty, $dbRow->$dbField);
+				// Preserve nullable empty strings, explicit casts and mutation tracking hooks.
+				$value = $dbRow->$dbField;
+				$this->$objProperty = ('' !== $value and !isset($this->typeList[$objProperty]))
+					? $value
+					: RecordValues::cast($this, $objProperty, $value);
 
 			}
 
@@ -2256,15 +2264,6 @@ abstract class ActiveRecord implements \JsonSerializable {
 		}
 
 		$this->afterPopulate();
-
-	}
-
-	/**
-	 * Assign a database value during hydration while preserving Pair type casting.
-	 */
-	private function assignHydratedProperty(string $name, mixed $value): void {
-
-		$this->$name = RecordValues::cast($this, $name, $value);
 
 	}
 

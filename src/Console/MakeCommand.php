@@ -53,6 +53,9 @@ final class MakeCommand {
 		try {
 			$command = array_shift($arguments);
 			// Support both the Composer binary and applications that call MakeCommand directly.
+			if ('upgrade:check' === $command) {
+				return (new UpgradeCheck())->run($arguments, $workingDirectory);
+			}
 			if ('db:indexes' === $command) {
 				return (new IndexesCommand())->run($arguments, $workingDirectory);
 			}
@@ -199,7 +202,7 @@ use Pair\Api\CrudController;
 use Pair\Http\ResponseInterface;
 
 /**
- * Generated Pair v4 API controller.
+ * Generated Pair API controller.
  */
 final class {$classPrefix}Controller extends CrudController {
 
@@ -493,7 +496,7 @@ use Pair\Web\PageResponse;
 require_once __DIR__ . '/classes/{$classPrefix}DefaultPageState.php';
 
 /**
- * Generated Pair v4 controller for the {$name} module.
+ * Generated Pair controller for the {$name} module.
  */
 final class {$classPrefix}Controller extends Controller {
 
@@ -730,6 +733,7 @@ PHP . "\n";
 
 		print "Pair CLI\n";
 		print "Usage:\n";
+		print "  pair upgrade:check [--path=/app] [--json]  (read-only Pair 4 migration review)\n";
 		print "  pair db:indexes --help  (read-only MySQL diagnostics)\n";
 		print "  pair make:module <name> [--path=/app] [--with-js] [--with-test] [--force]\n";
 		print "  pair make:api <name> [--path=/app] [--with-test] [--force]\n";

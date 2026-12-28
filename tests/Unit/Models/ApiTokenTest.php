@@ -90,6 +90,23 @@ class ApiTokenTest extends TestCase {
 
 	}
 
+	/** Logout must not affect another owner, rotated token or previously revoked session. */
+	public function testAccessLogout(): void {
+
+		$this->seedAccount();
+		$issued = ApiToken::issueForUser($this->newLoadedUser(7), true);
+		$this->assertFalse(ApiToken::revokeAccess($issued['accessToken'], 8));
+		$next = ApiToken::refresh((string)$issued['refreshToken']);
+		$this->assertNotNull($next);
+		$this->assertFalse(ApiToken::revokeAccess($issued['accessToken'], 7));
+		$this->assertNotNull(ApiToken::getActiveByAccessToken($next['accessToken']));
+		$this->assertTrue(ApiToken::revokeAccess($next['accessToken'], 7));
+		$this->assertFalse(ApiToken::revokeAccess($next['accessToken'], 7));
+		$this->assertNull(ApiToken::getActiveByAccessToken($next['accessToken']));
+		$this->assertNull(ApiToken::refresh((string)$next['refreshToken']));
+
+	}
+
 	/**
 	 * Resolve current account state on each request, retaining an orphan for revocation.
 	 */

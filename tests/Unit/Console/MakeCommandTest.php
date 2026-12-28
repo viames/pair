@@ -12,6 +12,35 @@ use Pair\Tests\Support\TestCase;
  */
 class MakeCommandTest extends TestCase {
 
+	/** Flag qualified and grouped imports and calls, ignoring comments, strings and dependencies. */
+	public function testUpgradeCheck(): void {
+
+		$path = $this->fixturePath();
+		mkdir($path . '/vendor', 0700, true);
+		file_put_contents($path . '/vendor/ignore.php', '<?php new Pair\Core\View();');
+		$input = <<<'PHP'
+<?php
+use Pair\Core\{Controller as Old, View};
+use Pair\Exceptions\AjaxException;
+use Pair\Web\Controller;
+// $query->skip(1);
+throw new RuntimeException('Pair\Core\View');
+$query?->skip(1);
+\Pair\Helpers\Utilities::pairJsonSuccess();
+PHP;
+		file_put_contents($path . '/module.php', $input);
+		$result = $this->runMakeCommand(['upgrade:check', '--path=' . $path, '--json']);
+		$this->assertSame(1, $result['exitCode']);
+		$report = json_decode($result['stdout'], true, flags: JSON_THROW_ON_ERROR);
+		$this->assertSame(1, $report['files']);
+		$this->assertSame([2, 2, 3, 7, 8], array_column($report['issues'], 'line'));
+		$this->assertSame('possible-call', $report['issues'][3]['kind']);
+		$this->assertSame($input, file_get_contents($path . '/module.php'));
+		file_put_contents($path . '/module.php', '<?php class Invalid {');
+		$this->assertSame(2, $this->runMakeCommand(['upgrade:check', '--path=' . $path])['exitCode']);
+
+	}
+
 	/**
 	 * Remove generated fixture files after each test.
 	 */
@@ -24,7 +53,7 @@ class MakeCommandTest extends TestCase {
 	}
 
 	/**
-	 * Verify make:module creates a Pair v4 web module with typed state and mostly-HTML layout.
+	 * Verify make:module creates a Pair web module with typed state and mostly-HTML layout.
 	 */
 	public function testMakeModuleCreatesExplicitWebModule(): void {
 

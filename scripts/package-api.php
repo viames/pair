@@ -43,7 +43,7 @@ function compactSource(string $source, string $name): string {
 }
 
 /** Build the API edition from the same Composer dist as the full framework. */
-if (PHP_SAPI !== 'cli' or 4 !== $argc or !preg_match('/^5\.\d+\.\d+(?:-(?:dev|alpha\d+|beta\d+|RC\d+))?$/D', $argv[3])) {
+if (PHP_SAPI !== 'cli' or 4 !== $argc or !preg_match('/^5\.\d+\.\d+(?:-(?:dev|(?:alpha|beta|rc|RC)\.?\d+))?$/D', $argv[3])) {
 	fwrite(STDERR, "Usage: php scripts/package-api.php FULL.zip API.zip 5.0.0-dev\n");
 	exit(1);
 }
@@ -59,8 +59,10 @@ if ('viames/pair' !== $metadata['name'] or !isset($metadata['extra']['branch-ali
 }
 
 $metadata['name'] = 'viames/pair-api';
+$metadata['support']['source'] = 'https://github.com/viames/pair-api';
+$metadata['support']['docs'] = 'https://github.com/viames/pair/blob/v5/UPGRADE_V5.md';
 $metadata['version'] = $argv[3];
-$metadata['description'] = 'Pair API edition for PHP services.';
+$metadata['description'] = 'Build blazing-fast PHP APIs with coding agents. Auth, ORM, OpenAPI and CLI included.';
 $metadata['conflict']['viames/pair'] = '*';
 unset($metadata['conflict']['viames/pair-api'], $metadata['suggest']['stripe/stripe-php'],
 	$metadata['require-dev'], $metadata['autoload-dev'], $metadata['scripts'], $metadata['extra'],
@@ -73,8 +75,10 @@ $omit = [
 	'SocialAuth', 'StripeGateway', 'SupabaseClient'
 ];
 $excluded = array_map(static fn(string $name): string => 'src/Services/' . $name . '.php', $omit);
-// These standalone view helpers have no callers in the shared runtime.
+// Browser forms, the visual debugger and document renderers belong to the full edition.
 foreach (['Helpers/ChartJs', 'Helpers/ChartJsDataset', 'Helpers/GoogleMaps', 'Helpers/OpenStreetMap',
+	'Html/Form', 'Html/FormControl', 'Html/RecordForm', 'Html/FormValidationPreset',
+	'Helpers/LogBarInspector', 'Helpers/LogBarRenderer', 'Helpers/Markdown',
 	'Html/BootstrapMenu', 'Html/Breadcrumb', 'Html/Menu', 'Html/MenuEntry'] as $view) {
 	$excluded[] = 'src/' . $view . '.php';
 }
@@ -93,29 +97,33 @@ for ($i = 0; $i < $full->numFiles; $i++) {
 	if (str_contains($name, '\\') or in_array('..', explode('/', $name), true)) {
 		throw new RuntimeException('Unexpected archive path.');
 	}
-	if (str_ends_with($name, '/') or in_array($name, $excluded, true)) {
+	if (str_starts_with($name, 'src/Html/FormControls/') or str_ends_with($name, '/') or in_array($name, $excluded, true)) {
 		continue;
 	}
-	if (!preg_match('~^(?:src/|migrations/|translations/|bin/pair$|LICENSE$|SECURITY\.md$|UPGRADE_V5\.md$|README\.md$)~D', $name)) {
+	if (!preg_match('~^(?:src/|migrations/|translations/|bin/pair$|LICENSE$|SECURITY\.md$|README\.md$)~D', $name)) {
 		continue;
 	}
 	$content = $full->getFromIndex($i);
 	if ('README.md' === $name) {
 		// The full README describes browser assets and the stable web starter.
-		$content = <<<'MARKDOWN'
+		$content = str_replace('@VERSION@', $argv[3], <<<'MARKDOWN'
 # Pair 5 API preview
 
-Build fast PHP APIs with coding agents. This package includes the Pair CLI,
+Build blazing-fast PHP APIs with coding agents. This package includes the Pair CLI,
 middleware, authentication, ORM, migrations and translations. Run
 `vendor/bin/pair make:api catalogapi` to scaffold a controller.
 
-See [installation and migration](UPGRADE_V5.md) for requirements, optional
+Install the preview with `composer require viames/pair-api:@VERSION@`.
+Use `viames/pair` instead for forms, the visual LogBar and Markdown.
+Run `vendor/bin/pair upgrade:check --json` on a copy before migrating.
+
+See [installation and migration](https://github.com/viames/pair/blob/v5/UPGRADE_V5.md) for requirements, optional
 clients, PSR-3 support and differences from the full edition. PHP sources
 in this distribution are compacted. Consult the matching framework checkout
 for comments, original line numbers and static analysis annotations.
 
 [Documentation](https://github.com/viames/pair/wiki) · [Security](SECURITY.md)
-MARKDOWN;
+MARKDOWN);
 	}
 	if (false !== $content and str_starts_with($name, 'src/') and str_ends_with($name, '.php')) {
 		$content = compactSource($content, $name);

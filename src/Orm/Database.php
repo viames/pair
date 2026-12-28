@@ -1025,6 +1025,12 @@ class Database {
 	 */
 	public function setTableDescription(string $tableName, $tableDesc): void {
 
+		// Repeated hydration must not append duplicate column objects for every record.
+		if (!$tableDesc or ($this->definitions[$tableName]['declared'] ?? null) === $tableDesc) {
+			return;
+		}
+
+		$columns = [];
 		foreach ($tableDesc as $name => $properties) {
 
 			$column = new \stdClass();
@@ -1035,9 +1041,12 @@ class Database {
 			$column->Default = $properties[3];
 			$column->Extra = $properties[4];
 
-			$this->definitions[$tableName]['describe'][] = $column;
+			$columns[] = $column;
 
 		}
+
+		$this->definitions[$tableName]['describe'] = $columns;
+		$this->definitions[$tableName]['declared'] = $tableDesc;
 
 	}
 

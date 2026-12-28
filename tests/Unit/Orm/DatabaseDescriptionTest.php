@@ -25,6 +25,22 @@ final class DatabaseDescriptionTest extends TestCase {
 		return $database;
 	}
 
+	/** Reusing a declared schema must keep one object per column until the schema changes. */
+	public function testDeclaredColumns(): void {
+		$db = $this->database(0);
+		$schema = ['id' => ['int', 'NO', 'PRI', null, '']];
+		$db->setTableDescription('fixture', $schema);
+		$first = $db->describeTable('fixture');
+		for ($i = 0; $i < 100; $i++) {
+			$db->setTableDescription('fixture', $schema);
+		}
+		$this->assertSame($first, $db->describeTable('fixture'));
+		$schema['id'][0] = 'bigint';
+		$db->setTableDescription('fixture', $schema);
+		$this->assertCount(1, $db->describeTable('fixture'));
+		$this->assertSame('bigint', $db->describeTable('fixture')[0]->Type);
+	}
+
 	/** Shared descriptions survive the request-local reset and preserve column types and defaults. */
 	public function testSharedDescription(): void {
 		$_ENV['PAIR_SCHEMA_CACHE_VERSION'] = 'description-fixture';

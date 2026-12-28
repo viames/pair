@@ -55,6 +55,40 @@ class MobileAuthControllerTest extends TestCase {
 
 	}
 
+	/** Logout uses one conditional write and must not read the lazy token after rotation. */
+	public function testBearerLogout(): void {
+
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$this->setSqliteDatabase([
+			$this->usersSchema(),
+			$this->apiTokensSchema(),
+			"INSERT INTO users (id, group_id, locale_id, username, hash, name, surname, email, super, enabled, last_login, faults, pw_reset)
+			 VALUES (31, 1, 1, 'user', 'unused', 'User', 'Test', 'user@example.test', 0, 1, NULL, 0, NULL)",
+		]);
+		$user = new User(31);
+		$this->setApplicationState($user);
+		foreach ([true, false] as $rotate) {
+			$issued = ApiToken::issueForUser($user, true);
+			[$token] = ApiToken::resolveBearer($issued['accessToken'], User::class);
+			$this->assertInstanceOf(ApiToken::class, $token);
+			$controller = $this->newController();
+			$this->primeController($controller, new Request(), [0 => 'logout']);
+			$controller->setApiToken($token);
+			$controller->setBearerToken($issued['accessToken']);
+			if ($rotate) {
+				$next = ApiToken::refresh((string)$issued['refreshToken']);
+				$this->assertNotNull($next);
+				$this->assertInstanceOf(ApiErrorResponse::class, $controller->authAction());
+				$this->assertNotNull(ApiToken::getActiveByAccessToken($next['accessToken']));
+			} else {
+				$this->assertInstanceOf(JsonResponse::class, $controller->authAction());
+				$this->assertNull(ApiToken::getActiveByAccessToken($issued['accessToken']));
+			}
+			$this->assertTrue((new \ReflectionClass($token))->isUninitializedLazyObject($token));
+		}
+
+	}
+
 	/**
 	 * Verify /auth/me returns a Pair data envelope with user snapshot and optional context.
 	 */

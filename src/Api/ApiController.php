@@ -583,7 +583,15 @@ abstract class ApiController extends Controller {
 		}
 
 		if ($this->apiToken) {
-			$this->apiToken->revoke();
+			// A logout needs the verified owner and token hash, not the full device row.
+			$user = $this->getUser();
+			if ($this->bearerToken and $user and User::class === $user::class) {
+				if (!ApiToken::revokeAccess($this->bearerToken, (int)$user->id)) {
+					return $this->errorResponse('UNAUTHORIZED');
+				}
+			} else {
+				$this->apiToken->revoke();
+			}
 		}
 
 		$refreshToken = trim((string)($body['refresh_token'] ?? ''));

@@ -175,7 +175,8 @@ class LogBar {
 			return self::$requestCanBeShown;
 		}
 
-		if ('cli' == php_sapi_name() or !self::runtimeEnabled()) {
+		// The API edition retains SQL diagnostics without the browser renderer.
+		if ('cli' == php_sapi_name() or !self::runtimeEnabled() or !class_exists(LogBarRenderer::class) or !class_exists(LogBarInspector::class)) {
 			self::$requestCanBeShown = false;
 			return false;
 		}
@@ -314,7 +315,8 @@ class LogBar {
 	 */
 	final public static function isRuntimeAvailable(): bool {
 
-		if ('cli' == php_sapi_name() or !self::runtimeEnabled()) {
+		// The API edition retains SQL diagnostics without the browser renderer.
+		if ('cli' == php_sapi_name() or !self::runtimeEnabled() or !class_exists(LogBarRenderer::class) or !class_exists(LogBarInspector::class)) {
 			return false;
 		}
 

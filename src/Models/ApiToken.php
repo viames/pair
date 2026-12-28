@@ -403,6 +403,22 @@ class ApiToken extends ActiveRecord {
 	}
 
 	/**
+	 * Revoke only the verified owner's live access token without loading device metadata.
+	 * A concurrent refresh changes the hash and must never revoke the replacement session.
+	 * @internal
+	 */
+	public static function revokeAccess(string $accessToken, int $userId): bool {
+
+		$now = self::nowString();
+		return (bool)Database::run(
+			'UPDATE api_tokens SET revoked_at = ?, updated_at = ?
+			WHERE access_token_hash = ? AND user_id = ? AND access_expires_at > ? AND revoked_at IS NULL',
+			[$now, $now, self::hashToken($accessToken), $userId, $now]
+		);
+
+	}
+
+	/**
 	 * Revoke the active row matching a refresh token.
 	 */
 	public static function revokeByRefreshToken(string $refreshToken): bool {
