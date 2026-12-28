@@ -43,10 +43,13 @@ AI-assisted workflows.
 [Quick start](#quick-start) · [Coding agents](#pair-for-coding-agents) · [Application development](#application-development) · [Requirements](#requirements) ·
 [Documentation](#documentation) · [Development](#development)
 
+<!-- website-guide -->
+
 ## Status
 
 | Line | Status | Use |
 | --- | --- | --- |
+| Pair 5 `v5` | Development preview | Try in a separate project |
 | Pair 4 releases | Stable | New and current applications |
 | Pair 4 `main` | Unreleased | Framework development and upcoming changes |
 | Pair 3 | Maintenance | Existing applications awaiting migration |
