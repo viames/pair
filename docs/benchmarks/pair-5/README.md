@@ -9,6 +9,7 @@ Apple M4 · 4 PHP-FPM workers · 16 concurrent clients\
 [**Explore the interactive comparison**](https://viames.github.io/pair/docs/benchmarks/pair-5/)
 
 [Apple M4 comparison](#http-requests-per-second-with-16-clients) ·
+[Profile and orders](profiles.md) ·
 [Authenticated reads](#authenticated-reads-on-linux) ·
 [Linux alpha.2](#linux-http-results-for-alpha2) ·
 [Methodology](#how-we-measured) ·
@@ -43,6 +44,13 @@ database load will affect production throughput.
 
 The summary includes 1- and 4-client results, separate FastCGI measurements,
 latency percentiles in microseconds and installed sizes.
+
+## Orders with a public profile
+
+[Compare the full profile, display name and plain orders](profiles.md) on
+the `37b613e` development build. The report includes both v5 editions,
+their alpha.2 controls and Slim 4.16.3, with matched results at 32, 64
+and 128 clients, latency percentiles and a [GET example](profiles.md#how-to-use-the-profile).
 
 ## Authenticated reads on Linux
 
@@ -139,7 +147,7 @@ profile loading alone ([`8664c1a`](https://github.com/viames/pair/actions/runs/5
 Pair API ranged from 0.66% behind Slim to 0.36% ahead on orders. Combining
 charset setup and the identity query on compatible connections
 ([`4819413`](https://github.com/viames/pair/actions/runs/52241157337)) gave
-−2.16%, +2.45% and +0.93% at 32, 64 and 128 clients. The latest checkout
+−2.16%, +2.45% and +0.93% at 32, 64 and 128 clients. The `1d4741f` checkout
 also trims request setup and avoids transferring the same owner ID twice.
 Each run has its own pinned alpha.2 controls. Hosts vary across runs.
 
@@ -316,7 +324,9 @@ measurements. Series A is `matrix` and B is `orders`. Codes `pair` and `api`
 are the two checkout builds. Codes `alpha` and `alphaapi` are the corresponding
 Packagist controls. Percentages use the ratio of the two median rates.
 
-To reproduce the separate 32-client test with the owner's name, run the
+For the newer opt-in GET profile and name cases, use the [profile commands](profiles.md#reproduce).
+
+To reproduce the separate 32-client test with deferred name loading, run the
 following from the repository root. The [runner](profile_cost.py) adapts
 a temporary copy of the kit and checks the additional SQL statement.
 Use a new output name for each run.
