@@ -110,6 +110,8 @@ For documentation-only work, check links, source references and example syntax.
 Run `node --test tests/js/*.test.cjs` to check the JavaScript assets. For a focused
 run, pass the matching test file, such as `tests/js/pair-motion.test.cjs`.
 
+Run `vendor/bin/pair upgrade:check --path=/path/to/app --json` from an isolated Pair 5 project to flag possible v4 incompatibilities without executing target code.
+
 Run generators from a consuming application with Pair installed. Use the full
 edition for the web module example.
 

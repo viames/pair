@@ -1,12 +1,15 @@
 {
 	"name": "viames/pair",
-	"description": "Lightweight PHP framework for maintainable business applications, with explicit architecture and companion skills for coding agents.",
+	"description": "Build blazing-fast PHP apps with coding agents. Server-rendered pages, APIs, ORM and authentication with zero required third-party Composer packages.",
 	"type": "library",
 	"license": "MIT",
 	"keywords": [
 		"pair",
 		"php",
 		"php-framework",
+		"coding-agents",
+		"claude-code",
+		"codex",
 		"framework",
 		"mvc",
 		"orm",
@@ -31,7 +34,7 @@
 		"issues": "https://github.com/viames/pair/issues",
 		"docs": "https://viames.github.io/pair/",
 		"wiki": "https://github.com/viames/pair/wiki",
-		"source": "https://github.com/viames/pair/tree/main/src",
+		"source": "https://github.com/viames/pair/tree/v5/src",
 		"security": "https://github.com/viames/pair/security/policy"
 	},
 	"authors": [
@@ -132,6 +135,7 @@
 			"/mobile",
 			"/phpstan.neon.dist",
 			"/tools/phpstan",
+			"/tools/release",
 			"/phpunit.xml.dist",
 			"/scripts/update-version-from-release.php",
 			"/tests",

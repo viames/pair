@@ -1,7 +1,7 @@
 # Composer Dist Contents
 
 This guide describes the full Pair 5 package at `vendor/viames/pair` and the
-API package at `vendor/viames/pair-api` for the local preview.
+API package at `vendor/viames/pair-api` for the 5.0.0-alpha.2 preview.
 
 ## Include In Composer Dist
 
@@ -27,9 +27,13 @@ Composer dist archives must include the files that a Pair web application can us
 
 Build `viames/pair-api` with [the preview instructions](../UPGRADE_V5.md).
 The full package is the source of the API archive. The API edition retains
-the CLI, shared PHP runtime, translations, migrations, `UPGRADE_V5.md`,
+the CLI, shared PHP runtime, translations, migrations,
 license and security policy. The build omits the `assets/` and `scripts/` trees
-and `UPGRADE_V4.md`. See [the build script](../scripts/package-api.php) for the
+and the long upgrade guides. It links to the migration guide online.
+HTML forms and controls, the visual LogBar inspector and renderer, and
+Markdown rendering ship only in the full package. API calls to
+`ActiveRecord::getForm()` throw a descriptive `LogicException`.
+The API package retains SQL diagnostics, the built-in logger and reports. See [the build script](../scripts/package-api.php) for the
 exact service and standalone view helper exclusions.
 The full edition includes browser assets, geocoding, Gemini, Meilisearch,
 Resend and Supabase. Both editions retain server-side push and the
@@ -47,7 +51,7 @@ reflection needs the full edition.
 
 `composer test:install` installs the API edition in a clean consumer with
 optimized autoloading and checks that all regular files under `vendor/`,
-including Composer metadata and the CLI proxy, total less than 1,048,576 bytes.
+including Composer metadata and the CLI proxy, total less than 921,600 bytes (900 KiB).
 This measures logical file lengths. Allocated filesystem blocks, developer
 tools, PHP extensions and application dependencies are outside that budget.
 
@@ -63,7 +67,7 @@ Repository-only material should stay in Git but not be copied into `vendor/viame
 - `mobile/`, including `PairMobileKit` and `PairMobileAndroid`.
 - `vendor/`, because Composer installs Pair dependencies in the consuming project.
 - internal planning files such as `PAIR_*`, `RELEASING.md`, and agent/tool instructions.
-- release-maintenance scripts such as `scripts/update-version-from-release.php`.
+- `tools/release/` and release-maintenance scripts such as `scripts/update-version-from-release.php`.
 - local editor, environment, and generated files.
 
 Consume the iOS and Android stacks from the matching Pair source checkout.

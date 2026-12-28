@@ -10,8 +10,26 @@ Use PHP 8.4.1 or later within PHP 8, Composer 2.2 or newer and the PHP
 extensions `curl`, `intl`, `json`, `mbstring`, `pdo` and `pdo_mysql`.
 The full edition includes browser assets, web page helpers, the CLI and
 optional service adapters. Both editions provide the API and index CLI.
-The stable starter currently requires Pair 4. Use a disposable project or
-an existing application copy for the preview.
+The [new starter](https://github.com/viames/pair-starter) runs a local demo
+without a database. The stable `viames/pair_boilerplate` still targets Pair 4.
+
+```sh
+composer create-project viames/pair-starter my-app 5.0.0-alpha.2
+cd my-app
+php pair serve
+```
+
+For an existing sandbox, install exactly one edition.
+
+| Package | Command |
+| --- | --- |
+| [Full](https://github.com/viames/pair/tree/v5) | `composer require viames/pair:5.0.0-alpha.2` |
+| [API](https://github.com/viames/pair-api) | `composer require viames/pair-api:5.0.0-alpha.2` |
+
+If the public registry has not indexed the API tag yet, first run
+`composer config repositories.pair-api vcs https://github.com/viames/pair-api`
+in the new project. Keep the application lock file. The following build
+steps are for contributors testing an unreleased checkout.
 
 ### Build the API artifact
 
@@ -23,7 +41,7 @@ composer archive --format=zip --dir="$dist" --file=pair
 php scripts/package-api.php "$dist/pair.zip" "$dist/pair-api.zip" 5.0.0-dev
 ```
 
-### Install the full edition
+### Install a local full build
 
 In a disposable application, point a Composer path repository at the absolute
 Pair 5 checkout path. Set `symlink` to `false` so bootstrap resolves the
@@ -37,7 +55,7 @@ composer require viames/pair:5.0.0-dev
 vendor/bin/pair make:module welcome
 ```
 
-### Install the API edition
+### Install a local API build
 
 From a separate empty app, copy only the API ZIP built above into
 `artifacts/`. Keep the same shell so `$dist` still points to the build output.
@@ -63,7 +81,33 @@ by the runtime. Use the full edition for the standalone view helpers
 `ChartJs`, `ChartJsDataset`, `GoogleMaps`, `OpenStreetMap`, `BootstrapMenu`,
 `Breadcrumb`, `Menu` and `MenuEntry`, web pages or omitted integrations.
 Both editions include the server-side push classes and OpenTelemetry exporter.
-These preview artifacts are local and have no public update channel.
+From alpha.2, HTML forms, controls, visual LogBar rendering and inspection,
+and Markdown rendering require the full package. `ActiveRecord::getForm()`
+throws a `LogicException` in the API edition. The API edition retains
+`Html\Escape`, SQL diagnostics, authentication, server-side push, reports
+and logging. Use the full edition for PHPDoc reflection.
+
+## Check a Pair 4 application
+
+Run the Pair 5 binary from an isolated installation, before replacing the
+target application's dependencies. Use PHP with `tokenizer` enabled.
+
+```sh
+vendor/bin/pair upgrade:check --path=/path/to/app-copy
+vendor/bin/pair upgrade:check --path=/path/to/app-copy --json
+```
+
+The scanner tokenizes PHP, INC and PHTML source without executing it or
+reading the app's `.env`. It reports relative paths, lines, removed classes
+and possible legacy calls, plus a migration hint for each match. Exit code
+0 means no matches, 1 means review findings and 2 means incomplete scan or
+incorrect invocation. The JSON fields are `files`, `issues` and `errors`.
+Symlinks, hidden paths, vendor, node_modules, cache, storage, temp and
+uploads are skipped. Unreadable PHP files, parse errors and files over
+2 MiB are reported as incomplete. Review dynamic calls, application aliases,
+unrelated methods with the same name, stored configuration, view-only
+routes and installed dependencies manually. A clean report cannot establish
+compatibility.
 
 ## Shared helpers
 
@@ -117,7 +161,9 @@ Bearer dispatch skips web session cleanup. Session-based requests still run
 their expiry checks and cleanup schedule.
 
 Call `Translator::getInstance()` before relying on PHP’s process locale. Pair
-applies the user’s locale on first translator access. Reading token metadata
+applies the user’s locale on first translator access. Built-in Bearer logout revokes the active token in one conditional write,
+checking the authenticated owner, token hash, expiry and revocation state.
+Reading token metadata
 after rotation, expiry or revocation returns HTTP 401. On an application copy,
 check login, logout, disabled users and a request overlapping a token refresh.
 

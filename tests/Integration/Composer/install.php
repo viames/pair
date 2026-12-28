@@ -140,7 +140,7 @@ try {
 		}
 		installationCheck(!is_dir($package . '/vendor'), 'The package must not ship its own vendor tree.');
 		installationCheck(!is_dir($package . '/tests'), 'Composer dist must exclude framework tests.');
-		foreach (['.git', 'phpstan.neon.dist', 'tools/phpstan', '.phpstan.cache'] as $entry) {
+		foreach (['.git', 'phpstan.neon.dist', 'tools/phpstan', 'tools/release', '.phpstan.cache'] as $entry) {
 			installationCheck(!file_exists($package . '/' . $entry), 'Unexpected development file in archive: ' . $entry);
 		}
 		$help = installationRun([PHP_BINARY, $project . '/' . $binDirectory . '/pair', 'db:indexes', '--help'], $project, $environment);

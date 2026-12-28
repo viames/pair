@@ -1,13 +1,13 @@
 # Releasing Pair
 
-This document covers the Pair 5 local preview, the stable Pair 4 release
+This document covers the Pair 5 preview, the stable Pair 4 release
 workflow and the Pair 3 maintenance line.
 
 ## Branch strategy
 
 - `main`: development branch for Pair v4. Published tags identify stable releases.
 - `v5`: Pair 5 preview development. The full package metadata
-  declares `dev-v5` as `5.x-dev`. The preview install uses the explicit
+  declares `dev-v5` as `5.x-dev`. Local development builds use the explicit
   local version `5.0.0-dev`.
 - `v3`: Pair v3 maintenance branch.
 - Short-lived work branches should start from the target maintenance branch or from `main`.
@@ -39,8 +39,40 @@ the local editions. Check both installations and the optimized API size through
 [the Composer suite](tests/Integration/Composer/README.md). A coordinated
 starter check requires a checkout that accepts Pair 5.
 
-The preview follows the local distribution workflow. Any public release needs
-its own versioned Composer instructions and corresponding wiki links.
+## Coordinated Pair 5 prereleases
+
+Keep clean sibling checkouts of `viames/pair` on `v5` and
+`viames/pair-starter` and `viames/pair-api` on their own `main` branches.
+Set the starter dependency and docs to the same unused prerelease version.
+After reviewing and committing the source changes, run the dry build.
+
+```sh
+python3 tools/release/preview.py "$VERSION" ../pair-starter "$NEW_OUTPUT"
+```
+
+The script archives the two source commits, builds the API variant, validates
+Composer metadata, installs the starter offline, exercises the HTTP contract
+and checks the API vendor budget. Inspect `archives/SHA256SUMS` and synchronize
+the generated `mirror/` tree into the API checkout. Review the diff and commit
+only the generated files. The mirror has no version field. Its Git tag supplies
+the version, while the downloadable ZIP has a version for artifact repositories.
+
+After the source checks pass, publish the reviewed commits using another new
+output directory. This is the only mode that writes tags or publishes.
+
+```sh
+python3 tools/release/preview.py "$VERSION" ../pair-starter "$NEW_RELEASE_OUTPUT" --publish ../pair-api
+```
+
+This preflights the remote names, branches, clean trees, tags and API mirror,
+then pushes each branch and tag atomically within its repository and creates
+three GitHub prereleases with Composer ZIPs. Publication across repositories
+is sequential. If interrupted, inspect the remote references and complete
+only missing steps on the reviewed commits. Never replace published tags.
+Register the two repositories on Packagist once. Verify all three registry
+references, a new create-project, the public API install size and tests
+before advertising the release. Pair 4 stays the stable default. Restore the
+previous application and lock together to roll back a trial.
 
 ## Tagging rules
 

@@ -1,10 +1,10 @@
-[![Pair 5 — Build blazing-fast PHP apps with coding agents](.github/assets/cover-pair-5.jpg)](docs/benchmarks/pair-5/README.md)
+[![Pair 5 — Build blazing-fast PHP apps with coding agents](https://raw.githubusercontent.com/viames/pair/v5/.github/assets/cover-pair-5.jpg)](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md)
 
 # Pair 5
 
 **Build blazing-fast PHP apps with coding agents**
 
-Pair 5 is a development preview for server-rendered apps and APIs. Use the same
+Pair 5 **5.0.0-alpha.2** is a development preview for server-rendered apps and APIs. Use the same
 [Pair skills](#pair-for-coding-agents) with Claude Code, Codex or another coding agent.
 
 - **25K+ JSON requests/s.** The full edition served 25,046 requests per second
@@ -12,28 +12,47 @@ Pair 5 is a development preview for server-rendered apps and APIs. Use the same
   four PHP-FPM workers and 16 concurrent clients.
 - **Zero third-party Composer packages required at runtime.** Both editions
   use PHP extensions. Install `psr/log` 2 or 3 for optional PSR-3 support.
-- **Under 1 MiB for Pair 5 API.** The optimized `vendor/` directory measured
-  1,032,822 bytes, including Composer's autoloader and the Pair CLI.
+- **Under 900 KiB for Pair 5 API.** The [installation test](https://github.com/viames/pair/blob/v5/tests/Integration/Composer/README.md)
+  counts all regular files in an optimized `vendor/`, including the autoloader and CLI.
 
-[See the results and reproduce the benchmark](docs/benchmarks/pair-5/README.md)
+[Explore the interactive comparison](https://viames.github.io/pair/docs/benchmarks/pair-5/) ·
+[See the results and reproduce the benchmark](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md)
 comparing Pair 5 with Laravel, Symfony, Slim, CodeIgniter and CakePHP.
 
-See [Pair 5 installation and migration](UPGRADE_V5.md) to try either
-edition locally. Existing applications can stay on the stable Pair 4 line.
+The speed test used the earlier `1e92f7f` build. Its recorded sizes remain
+in the chart. The smaller API package ships with alpha.2.
+
+## Try Pair 5
+
+With [PHP and Composer](#requirements), start a local app without a running database.
+
+```sh
+composer create-project viames/pair-starter my-app 5.0.0-alpha.2
+cd my-app
+php pair serve
+```
+
+Open [the welcome page](http://127.0.0.1:8080/) and try [GET /api/health](http://127.0.0.1:8080/api/health).
+Expect `{"ok":true}`. Run `composer test` in a second terminal for the
+authenticated customers example. See the [starter](https://github.com/viames/pair-starter)
+for the Git fallback and local-only scope.
+
+For an existing test project, [choose full or API](UPGRADE_V5.md#installation).
+Use [Pair 4](#quick-start-for-stable-pair-4) for the stable line.
 
 [Website](https://viames.github.io/pair/) ·
 [Packagist](https://packagist.org/packages/viames/pair) ·
 [Documentation](https://github.com/viames/pair/wiki) ·
-[Starter project](https://github.com/viames/pair_boilerplate) ·
+[Pair 5 starter](https://github.com/viames/pair-starter) ·
 [Pair plugin for coding agents](#pair-for-coding-agents) ·
 [Releases](https://github.com/viames/pair/releases) ·
 [Security](https://github.com/viames/pair/blob/main/SECURITY.md)
 
-[![CI](https://github.com/viames/pair/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/viames/pair/actions/workflows/ci.yml?query=branch%3Amain)
+[![CI](https://github.com/viames/pair/actions/workflows/ci.yml/badge.svg?branch=v5)](https://github.com/viames/pair/actions/workflows/ci.yml?query=branch%3Av5)
 [![Total downloads](https://poser.pugx.org/viames/pair/downloads)](https://packagist.org/packages/viames/pair)
-[![Latest release](https://img.shields.io/packagist/v/viames/pair)](https://packagist.org/packages/viames/pair)
+[![Pair 5 preview](https://img.shields.io/badge/preview-5.0.0--alpha.2-2854cf)](https://github.com/viames/pair/releases/tag/5.0.0-alpha.2)
 [![License](https://poser.pugx.org/viames/pair/license)](https://packagist.org/packages/viames/pair)
-[![PHP requirement](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fviames%2Fpair%2Fmain%2Fcomposer.json&query=%24.require.php&label=PHP&color=777BB4)](https://github.com/viames/pair/blob/main/composer.json)
+[![PHP requirement](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fviames%2Fpair%2Fv5%2Fcomposer.json&query=%24.require.php&label=PHP&color=777BB4)](https://github.com/viames/pair/blob/v5/composer.json)
 
 > The optional [Pair plugin](https://github.com/viames/pair-plugin) provides the
 > same six version-aware skills for Claude Code, Codex and other coding agents.
@@ -49,7 +68,7 @@ tooling, progressive enhancement, authentication helpers and conservative
 upgrade tooling in a codebase intended to remain inspectable by both people and
 AI-assisted workflows.
 
-[Try Pair 5](UPGRADE_V5.md#installation) · [Stable Pair 4 quick start](#quick-start-for-stable-pair-4) · [Coding agents](#pair-for-coding-agents) · [Application development](#application-development) · [Requirements](#requirements) ·
+[Try Pair 5](#try-pair-5) · [Stable Pair 4 quick start](#quick-start-for-stable-pair-4) · [Coding agents](#pair-for-coding-agents) · [Application development](#application-development) · [Requirements](#requirements) ·
 [Documentation](#documentation) · [Development](#development)
 
 ## Status
@@ -142,10 +161,24 @@ codex plugin add pair@viames-pair
 
 Start a new Codex chat in your Pair project and invoke `@Pair`.
 
-### Example request
+### Build the same API with Claude Code or Codex
 
-> Review the orders API's validation and access checks using the installed
-> Pair version, and run the relevant tests.
+Start from the [clean exercise](https://github.com/viames/pair-starter#agent-exercise)
+and give either tool the same task.
+
+> Build an authenticated read-only customers API with Pair 5. Check the
+> API key before validating pagination. Document the endpoint in OpenAPI,
+> keep the health route working and run the HTTP tests.
+
+Compare your changes with the [reference controller](https://github.com/viames/pair-starter/blob/main/modules/api/controller.php),
+[contract](https://github.com/viames/pair-starter/blob/main/openapi.json) and
+[tests](https://github.com/viames/pair-starter/blob/main/tests/http.php).
+Without a key the endpoint returns HTTP 401. With a valid demo key,
+`GET /api/customers?page=2` returns the second page.
+
+```json
+{"data":[{"id":3,"name":"Kai"}],"page":2,"total":3}
+```
 
 The plugin supplies instructions and references. It uses the agent's existing tools
 and permissions. Your application's PHP/Composer environment is still required,
@@ -237,6 +270,9 @@ vendor/bin/pair make:api catalogapi
 vendor/bin/pair make:crud order --table=orders --fields=id,customer_id,total_amount
 ```
 
+Before upgrading an app, run [`vendor/bin/pair upgrade:check --json`](UPGRADE_V5.md#check-a-pair-4-application)
+on a copy to get file names, line numbers and migration suggestions.
+
 In the Pair 5 preview, `vendor/bin/pair db:indexes --json` inspects MySQL
 indexes without changing the database. Add `--workload` to prioritize indexes
 for application queries, including joins, correlated existence checks,
@@ -299,7 +335,7 @@ Provision a disposable schema and a restricted account using the
 The configured CI matrix targets PHP 8.4/8.5 with MySQL 8.0, 8.4 and 26.10;
 the unit suite does not require a MySQL server.
 
-See the [reproducible HTTP comparison](docs/benchmarks/pair-5/README.md) for
+See the [reproducible HTTP comparison](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md) for
 cross-framework results. Run `composer benchmark` for internal measurements or
 `composer run benchmark-v4` for the original migration table. The
 [quality guide](docs/QUALITY.md)
@@ -317,7 +353,7 @@ Choose a guide by task:
 | Task | Guide |
 | --- | --- |
 | Try Pair 5 | [Install the full or API preview](UPGRADE_V5.md#installation) |
-| Start a stable Pair 4 application | [Starter project](https://github.com/viames/pair_boilerplate), [bootstrap](https://github.com/viames/pair/wiki/index), [configuration](https://github.com/viames/pair/wiki/Configuration-file) |
+| Start a stable Pair 4 application | [Pair 5 starter](https://github.com/viames/pair-starter), [bootstrap](https://github.com/viames/pair/wiki/index), [configuration](https://github.com/viames/pair/wiki/Configuration-file) |
 | Work on Pair with a coding agent | [Companion plugin](#pair-for-coding-agents), [installation by agent](https://github.com/viames/pair-plugin#install), [six skills](https://github.com/viames/pair-plugin#skills) |
 | Build modules and APIs | [Wiki learning paths and class reference](https://github.com/viames/pair/wiki), [generator](https://github.com/viames/pair/wiki/Generator) |
 | Enhance server-rendered pages | [PairUI](https://github.com/viames/pair/wiki/PairUI.js), [PairMotion](https://github.com/viames/pair/wiki/PairMotion.js), [PWA and service worker](https://github.com/viames/pair/wiki/PWA) |

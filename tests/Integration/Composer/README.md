@@ -12,7 +12,7 @@ into disposable consuming projects and runs the generated Composer proxy plus
 the direct package executable. It verifies normal/custom vendor directories,
 a separate bin directory, all three generators, PHP syntax and dist exclusions.
 An additional API consumer uses the standard `vendor/` and `vendor/bin/` directories,
-optimized autoloading and a strict size budget below 1 MiB. The size check
+optimized autoloading and a strict size budget below 900 KiB. The size check
 runs before any code generation. See [the distribution guide](../../../docs/COMPOSER_DIST_CONTENTS.md#api-edition).
 The installation check leaves application environment files untouched.
 

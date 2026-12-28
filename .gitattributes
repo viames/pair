@@ -13,6 +13,8 @@
 /.phpstan.cache export-ignore
 /.phpstan.cache/** export-ignore
 /phpstan.neon.dist export-ignore
+/tools/release export-ignore
+/tools/release/** export-ignore
 /tools/phpstan export-ignore
 /tools/phpstan/** export-ignore
 /.phpunit.cache export-ignore
