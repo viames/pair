@@ -135,6 +135,23 @@ class ApiTokenTest extends TestCase {
 
 	}
 
+	/** An orphaned credential still carries its own key for conditional revocation, never a user. */
+	public function testDeferredOrphan(): void {
+
+		$this->seedAccount();
+		$key = ApiToken::issueForUser($this->newLoadedUser(7), false)['accessToken'];
+		$other = ApiToken::issueForUser($this->newLoadedUser(7), false)['accessToken'];
+		Database::run('DELETE FROM users');
+		[$token, $user] = ApiToken::resolveBearer($key, User::class, true);
+
+		$this->assertNull($user);
+		$this->assertInstanceOf(ApiToken::class, $token);
+		$this->assertTrue(ApiToken::revokeAccess($token));
+		$this->assertNull(ApiToken::getActiveByAccessToken($key));
+		$this->assertNotNull(ApiToken::getActiveByAccessToken($other));
+
+	}
+
 	/** A late read must never hydrate a replaced session, deleted owner or different authorization policy. */
 	public function testStaleProfile(): void {
 

@@ -212,35 +212,28 @@ class Env {
 
 		foreach ($lines as $line) {
 
-			// ignore comments and empty lines
-			if (!str_contains($line, '=') or str_starts_with(ltrim($line), '#')) {
+			// Find the first separator once. Values can contain additional equals signs.
+			$separator = \strpos($line, '=');
+			if (false === $separator) {
 				continue;
 			}
 
-			list($key, $value) = explode('=', $line, 2);
-
-			$key = trim($key);
-			$value = trim($value);
-
-			// strip surrounding quotes but preserve quoted values as strings
-			$wasQuoted = false;
-			if (strlen($value) >= 2) {
-				$firstChar = $value[0];
-				$lastChar = $value[strlen($value) - 1];
-				if (($firstChar === '"' && $lastChar === '"') || ($firstChar === "'" && $lastChar === "'")) {
-					$wasQuoted = true;
-					$value = substr($value, 1, -1);
-				}
+			$key = \trim(\substr($line, 0, $separator));
+			if (\str_starts_with($key, '#')) {
+				continue;
 			}
 
-			// cast to the correct type
-			if (!$wasQuoted) {
-				$lower = strtolower($value);
-				if ('true' === $lower or 'false' === $lower) {
-					$value = 'true' === $lower;
-				} else if (is_numeric($value)) {
-					$value = (int)$value == $value ? (int)$value : (float)$value;
-				}
+			// Explicit quotes always mean a string, including empty and numeric values.
+			$value = \trim(\substr($line, $separator + 1));
+			$length = \strlen($value);
+			if ($length >= 2 and ('"' === $value[0] or "'" === $value[0]) and $value[0] === $value[-1]) {
+				$value = \substr($value, 1, -1);
+			} else if (4 === $length and 0 === \strcasecmp('true', $value)) {
+				$value = true;
+			} else if (5 === $length and 0 === \strcasecmp('false', $value)) {
+				$value = false;
+			} else if (\is_numeric($value)) {
+				$value = (int)$value == $value ? (int)$value : (float)$value;
 			}
 
 			$_ENV[$key] = $value;

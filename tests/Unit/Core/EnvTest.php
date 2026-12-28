@@ -126,6 +126,37 @@ class EnvTest extends TestCase {
 
 	}
 
+	/** Preserve the original value syntax for credentials, flags and empty settings. */
+	public function testAssignmentSyntax(): void {
+
+		$this->writeEnvFile(implode("\n", [
+			'  # APP_DEBUG = true',
+			'APP_DEBUG = fAlSe ',
+			'PAIR_API_RATE_LIMIT_ENABLED = TRUE',
+			"FLAG = 'true'",
+			'EMPTY = ',
+			'VALUE = a=b=c',
+			'QUOTED = " a=b "',
+			'INCOMPLETE = "',
+			'EXPONENT = 2e3',
+			'   # SKIP = 1',
+			'UNSET',
+		]));
+		Env::load();
+
+		$this->assertFalse(Env::get('APP_DEBUG'));
+		$this->assertTrue(Env::get('PAIR_API_RATE_LIMIT_ENABLED'));
+		$this->assertSame('true', Env::get('FLAG'));
+		$this->assertSame('', Env::get('EMPTY'));
+		$this->assertSame('a=b=c', Env::get('VALUE'));
+		$this->assertSame(' a=b ', Env::get('QUOTED'));
+		$this->assertSame('"', Env::get('INCOMPLETE'));
+		$this->assertSame(2000, Env::get('EXPONENT'));
+		$this->assertNull(Env::get('# SKIP'));
+		$this->assertNull(Env::get('UNSET'));
+
+	}
+
 	/**
 	 * Verify repeated loads reuse cached values until a forced reload is requested.
 	 */

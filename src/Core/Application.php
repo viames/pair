@@ -242,8 +242,8 @@ class Application {
 			return;
 		}
 
-		// application folder without trailing slash
-		define('APPLICATION_PATH', dirname(dirname(dirname(dirname(dirname(dirname(__FILE__)))))));
+		// Resolve the application root from its Composer installation in a single pass.
+		define('APPLICATION_PATH', \dirname(__DIR__, 5));
 
 		// check .env file or start installation
 		if (!Env::fileExists() and file_exists(APPLICATION_PATH . '/installer/start.php')) {
@@ -412,9 +412,9 @@ class Application {
 	 */
 	private function defineConstants(): void {
 
-		// Pair folder
+		// Keep the framework path relative to the application root.
 		if (!defined('PAIR_FOLDER')) {
-			define('PAIR_FOLDER', substr(dirname(dirname(__FILE__)), strlen(APPLICATION_PATH)+1));
+			define('PAIR_FOLDER', \substr(\dirname(__DIR__), \strlen(APPLICATION_PATH) + 1));
 		}
 
 		// path to temporary folder

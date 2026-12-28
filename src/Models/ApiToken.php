@@ -290,7 +290,8 @@ class ApiToken extends ActiveRecord {
 
 		// Always read ownership, account eligibility, ACL and locale from the live join.
 		// Keep the token aliases last so custom columns cannot shadow them.
-		$columns = $deferProfile ? 'u.id, u.enabled, u.faults, u.locale_id, u.group_id, u.super' : 'u.*';
+		// The token carries the key even when the owner is missing. In that case all user fields are NULL.
+		$columns = $deferProfile ? 'u.enabled, u.faults, u.locale_id, u.group_id, u.super' : 'u.*';
 		$query = 'SELECT ' . $columns . ', t.id AS bearer_id, t.user_id AS bearer_owner
 			FROM api_tokens t LEFT JOIN users u ON u.id = t.user_id
 			WHERE t.access_token_hash = ? AND t.access_expires_at > ? AND t.revoked_at IS NULL
@@ -326,7 +327,10 @@ class ApiToken extends ActiveRecord {
 		self::$verified ??= new \WeakMap();
 		self::$verified[$token] = [$id, $owner, $hash];
 		// Incomplete policy fields must never become an enabled account through scalar casts.
-		if (null === $row->id or ($deferProfile and !isset($row->enabled, $row->faults, $row->locale_id, $row->group_id, $row->super))) {
+		$missing = $deferProfile
+			? !isset($row->bearer_owner, $row->enabled, $row->faults, $row->locale_id, $row->group_id, $row->super)
+			: !isset($row->id);
+		if ($missing) {
 			return [$token, null];
 		}
 
@@ -351,7 +355,7 @@ class ApiToken extends ActiveRecord {
 
 		// These are the only fields needed by dispatch, requireAuth() and owner-scoped reads.
 		$fields = [
-			'id' => (int)$row->id, 'enabled' => (bool)$row->enabled, 'faults' => (int)$row->faults,
+			'id' => (int)$row->bearer_owner, 'enabled' => (bool)$row->enabled, 'faults' => (int)$row->faults,
 			'localeId' => (int)$row->locale_id, 'groupId' => (int)$row->group_id, 'super' => (bool)$row->super
 		];
 		foreach ($fields as $property => $value) {
@@ -622,11 +626,11 @@ class ApiToken extends ActiveRecord {
 	}
 
 	/**
-	 * Return a database-comparable current timestamp.
+	 * Format the current second in the application timezone without allocating a date object.
 	 */
 	private static function nowString(): string {
 
-		return (new \DateTime())->format('Y-m-d H:i:s');
+		return \date('Y-m-d H:i:s');
 
 	}
 

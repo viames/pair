@@ -113,7 +113,7 @@ def schedule(apps, n, rounds):
                 yield index + 1, app, route
 
 
-def compare(dest, n, duration, rounds):
+def compare(dest, n, duration, rounds, orders_only=False):
     """Alternate identities and verify each response before reporting a nearest-rank percentile."""
     import run as bench
     with bench.ExitStack() as stack:
@@ -136,6 +136,8 @@ def compare(dest, n, duration, rounds):
             writer = csv.writer(out, lineterminator='\n')
             writer.writerow(['os','php','workers','clients','app','route','seconds','responses','rps','p50_us','p95_us','p99_us','sql','peak_php_bytes','vendor_bytes','round'])
             for sample, app, route in cases:
+                if orders_only and route != 'orders':
+                    continue
                 reqs = bench.pair_of_calls(app, route, tokens, 'http')
                 for i, conn in enumerate(pool):
                     conn.send(('http', reqs if i % 2 == 0 else reqs[::-1]))
@@ -165,6 +167,7 @@ def main():
     parser.add_argument('--seconds', type=int, choices=range(1, 46), default=30)
     parser.add_argument('--rounds', type=int, choices=range(1, 11), default=1)
     parser.add_argument('--with-alpha', action='store_true', help='Include both published alpha.2 controls')
+    parser.add_argument('--orders-only', action='store_true', help='Time only orders after all policy and SQL checks')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if not __debug__ or os.getuid() == 0 or args.output.exists():
@@ -174,7 +177,7 @@ def main():
         os.environ['COMPOSER_HOME'] = str(work/'.composer')
         try:
             prepare(work, args.with_alpha)
-            compare(args.output, args.clients, args.seconds, args.rounds)
+            compare(args.output, args.clients, args.seconds, args.rounds, args.orders_only)
         except Exception:
             for log in ['init.log', 'mysql.log', 'php.log', 'apache.log', 'gateway.log', 'current/slim.log']:
                 if (work/log).is_file():
