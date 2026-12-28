@@ -15,7 +15,7 @@ details{margin-top:14px;padding:15px 20px;font-size:14px}summary{cursor:pointer;
 @media print{body{background:white}main{width:100%}.right,details{display:none}.hero,.ink,.track{print-color-adjust:exact;-webkit-print-color-adjust:exact}.hero{padding:18px}.row{min-height:43px}.toolbar{padding:13px 0}.paper{break-inside:avoid}.stat strong{font-size:22px}h1{font-size:30px}}
 
 .toolbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
-.toolbar.has-series{grid-template-columns:1.35fr .85fr 1.2fr .95fr 1.05fr 1.1fr}
+.toolbar.has-series{grid-template-columns:1.35fr .85fr 1.45fr .95fr 1.05fr 1.1fr}
 .toolbar label,.toolbar select{width:100%;min-width:0}
 .toolbar label[hidden]{display:none}
 .source{display:flex;flex-wrap:wrap;gap:16px;margin:18px 0}
@@ -23,4 +23,4 @@ details{margin-top:14px;padding:15px 20px;font-size:14px}summary{cursor:pointer;
 #runData{overflow-x:auto}
 @media(max-width:1050px){.toolbar.has-series{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:850px){.toolbar,.toolbar.has-series{grid-template-columns:1fr 1fr}.toolbar:not(.has-series) label:last-child{grid-column:span 2}}
-@media(max-width:450px){.toolbar select{font-size:13px;padding:8px}.version{display:none}.row .bar label{width:69px}.right{gap:4px}}
+@media(max-width:450px){.toolbar select{font-size:13px;padding:8px}.toolbar.has-series #channel-field,.toolbar.has-series label:last-child{grid-column:span 2}.version{display:none}.row .bar label{width:69px}.right{gap:4px}}

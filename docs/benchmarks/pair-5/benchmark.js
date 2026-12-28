@@ -17,7 +17,7 @@ async function readResults(file) {
 
 const by=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
-const previewGuide=by('guide').href;
+const previewGuide='https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md';
 const releaseFiles={
  json:'alpha2-m4',
  orders:'alpha2-m4-orders',
@@ -52,14 +52,14 @@ function draw(){
  by('tCompare').textContent=txt('Confronta con','Compare with');
  by('tSort').textContent=txt('Ordina per','Rank by');
  const modes={
+  alpha2:'Apple M4 · 5.0.0-alpha.2',
   http:'Apple M4 · HTTP',
-  alpha2:'Apple M4 · alpha.2',
   linux:'Linux · HTTP · 30 s',
   sustained:'Apple M4 · HTTP · 5 s',
   fpm:'Apple M4 · FastCGI'
  };
  const requestedMode=query.get('mode');
- opts('channel',modes,Object.hasOwn(modes,requestedMode)?requestedMode:'http');
+ opts('channel',modes,Object.hasOwn(modes,requestedMode)?requestedMode:'alpha2');
  const mode=by('channel').value, main=mode==='http', single=mode==='sustained', linux=mode==='linux';
  const alpha2=mode==='alpha2';
  by('series-field').hidden=!alpha2;

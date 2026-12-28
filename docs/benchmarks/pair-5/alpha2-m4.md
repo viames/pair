@@ -6,7 +6,8 @@ permalink: /docs/benchmarks/pair-5/alpha2-m4/
 ---
 
 Measured on 28 December 2026. Each workload has a main and a confirmation
-series of five independent starts.
+series of five independent starts. The interactive chart opens on
+**Apple M4 · 5.0.0-alpha.2** with Public JSON and the main series selected.
 
 ## Public JSON
 
