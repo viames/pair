@@ -17,6 +17,9 @@ use Pair\Helpers\LogBar;
  */
 class Database {
 
+	/** Session collation, also negotiated as utf8mb4 by the PDO client. */
+	private const CHARSET_SQL = 'SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci';
+
 	/**
 	 * Number of single table checks before loading the full table list becomes cheaper.
 	 */
@@ -884,40 +887,81 @@ class Database {
 
 	}
 
-	/**
-	 * Connects to DBMS with params only if PDO handler property is null, so not connected.
-	 *
-	 * @param	bool	$persistent	Flag to open a persistent connection (true). Default is false.
-	 * @throws	CriticalException
-	 */
-	private function openConnection(bool $persistent = false): void {
-
-		// continue only if not already connected
-		if (is_a($this->handler, 'PDO')) {
-			return;
-		}
+	/** Create a handle privately. Only expose it to other queries after session initialization. */
+	private static function newConnection(bool $persistent): \PDO {
 
 		// Declare the client charset to PDO as well as MySQL so quoting uses the same encoding.
 		$dsn = 'mysql:host=' . Env::get('DB_HOST') . ';dbname=' . Env::get('DB_NAME') . ';charset=utf8mb4';
 		$options = [
-			\Pdo\Mysql::ATTR_PERSISTENT		=> $persistent,
-			\Pdo\Mysql::ATTR_FOUND_ROWS		=> true
+			\Pdo\Mysql::ATTR_PERSISTENT => $persistent,
+			\Pdo\Mysql::ATTR_FOUND_ROWS => true,
+			\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION
 		];
 
 		try {
-			$this->handler = new \PDO($dsn, Env::get('DB_USER'), Env::get('DB_PASS'), $options);
-			// PDO init commands are not replayed when a persistent connection is reused.
-			$this->handler->exec('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci');
+			return new \PDO($dsn, Env::get('DB_USER'), Env::get('DB_PASS'), $options);
 		} catch (\PDOException $e) {
-			$this->handler = null;
 			throw new CriticalException($e->getMessage(), ErrorCodes::DB_CONNECTION_FAILED, $e);
 		}
 
-		if (!is_a($this->handler, 'PDO')) {
-			throw new CriticalException('PDO connection failed', ErrorCodes::DB_CONNECTION_FAILED);
+	}
+
+	/** Initialize a fresh or reused connection, including on persistent pool checkout. */
+	private function openConnection(bool $persistent = false): void {
+
+		if (null !== $this->handler) {
+			return;
 		}
 
-		$this->handler->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+		$handler = self::newConnection($persistent);
+		try {
+			$handler->exec(self::CHARSET_SQL);
+		} catch (\PDOException $e) {
+			throw new CriticalException($e->getMessage(), ErrorCodes::DB_CONNECTION_FAILED, $e);
+		}
+		$this->handler = $handler;
+
+	}
+
+	/**
+	 * Send session setup and a fixed first read in one round trip. Never enable extra driver features.
+	 * @internal For framework-owned, single, parameterized SELECT statements only.
+	 * @param literal-string $query
+	 */
+	public static function initialRow(string $query, array $params): ?\stdClass {
+
+		if (!str_starts_with($query, 'SELECT ') or str_contains($query, ';')) {
+			throw new \InvalidArgumentException('Expected a single framework SELECT.');
+		}
+
+		$db = self::getInstance();
+		if (null === $db->handler and !Observability::traceRecordingConfigured() and !LogBar::isRuntimeAvailable()) {
+			$handler = self::newConnection(false);
+			// Native server-side prepares support a single statement. Respect the driver's mode.
+			if ($handler->getAttribute(\PDO::ATTR_EMULATE_PREPARES)) {
+				$db->castParams($params);
+				try {
+					$statement = $handler->prepare(self::CHARSET_SQL . '; ' . $query);
+					$statement->execute($params);
+					if ($statement->nextRowset()) {
+						$row = $statement->fetch(\PDO::FETCH_OBJ);
+						$statement->closeCursor();
+						$db->handler = $handler;
+						return $row ?: null;
+					}
+				} catch (\PDOException $e) {
+					// Drivers or proxies rejecting the combined syntax can use the normal path.
+					if (1064 !== self::pdoDriverCode($e)) {
+						self::throwQueryException($e);
+					}
+				}
+			}
+			unset($statement, $handler);
+		}
+
+		// Respect existing transactions, alternate drivers and query instrumentation.
+		$row = self::load($query, $params, self::OBJECT);
+		return $row instanceof \stdClass ? $row : null;
 
 	}
 
@@ -1007,7 +1051,7 @@ class Database {
 		try {
 
 			// SET NAMES changes only the client, connection and result character sets.
-			$this->handler->exec('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci');
+			$this->handler->exec(self::CHARSET_SQL);
 
 		} catch (\PDOException $e) {
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Pair\Tests\Integration\MySql;
 
 use Pair\Console\IndexAudit;
+use Pair\Core\Observability;
 use Pair\Exceptions\ErrorCodes;
 use Pair\Exceptions\PairException;
 use Pair\Orm\ActiveRecord;
@@ -75,6 +76,57 @@ final class DatabaseTest extends TestCase {
 		$this->assertSame('review', $audit->findings('pair_mysql_records', $record, ['name', 'parent_id'])[0][0]);
 		$this->assertSame([], $audit->findings('pair_mysql_records', $record, ['name']));
 		$this->assertSame([], $audit->inspect($db, 'pair_mysql_records%'));
+	}
+
+	/** The first bound read and its successor must observe the same initialized connection. */
+	public function testInitialRead(): void {
+
+		$db = Database::getInstance();
+		$db->disconnect();
+		$name = "L'été 🚀; città";
+		$row = Database::initialRow(
+			'SELECT CONNECTION_ID() AS session_id, @@collation_connection AS collation_name, ? AS name',
+			[$name]
+		);
+		$this->assertSame($name, $row->name);
+		$this->assertSame('utf8mb4_unicode_ci', $row->collation_name);
+		$this->assertSame($row->session_id, Database::value('SELECT CONNECTION_ID()'));
+		$this->assertCharset();
+		$this->assertNull(Database::initialRow('SELECT id FROM pair_mysql_records WHERE id = ?', [10]));
+
+		$db->disconnect();
+		$this->assertNull(Database::initialRow('SELECT id FROM pair_mysql_records WHERE id = ?', [10]));
+		$this->assertCharset();
+		$this->assertSame(1, Database::value('SELECT 1'));
+
+	}
+
+	/** Query tracing retains the normal bound read even on a new connection. */
+	public function testInitialTrace(): void {
+
+		Database::getInstance()->disconnect();
+		Observability::enable();
+		$row = Database::initialRow('SELECT ? AS name', ['example']);
+		$this->assertSame('example', $row->name);
+		$spans = Observability::spans();
+		$this->assertSame('db.query', end($spans)->name());
+		$this->assertCharset();
+
+	}
+
+	/** Errors in the first read must not leave a half-initialized session behind. */
+	public function testInitialFailure(): void {
+
+		$db = Database::getInstance();
+		$db->disconnect();
+		try {
+			Database::initialRow('SELECT missing_column FROM pair_mysql_records WHERE id = ?', [1]);
+			$this->fail('Invalid initial read should fail.');
+		} catch (PairException $e) {
+			$this->assertSame(ErrorCodes::DB_QUERY_FAILED, $e->getCode());
+		}
+		$this->assertCharset();
+
 	}
 
 	/** Both fresh and persistent connections negotiate utf8mb4 before any application helper. */

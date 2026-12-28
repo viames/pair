@@ -84,6 +84,11 @@ For mobile Bearer requests, `Application` skips web session housekeeping.
 and joins the built-in user in one read. A missing, disabled or locked owner
 triggers revocation and denial. User subclasses retain their own loading path.
 
+On a fresh MySQL connection the built-in lookup can send session charset
+setup and the bound SELECT in one client round trip. Both SQL statements
+still execute. Pair preserves the PDO driver settings. Existing connections,
+traced queries and drivers without emulated prepares use the ordinary read.
+
 On GET requests outside `auth` and `signup`, the built-in application and
 user read only the owner's ID, eligibility, locale, group and superuser flag
 alongside the token identity. `requireAuth()->id` uses that same snapshot.

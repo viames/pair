@@ -127,6 +127,10 @@ def compare(dest, n, duration, rounds):
         # Keep contention runs comparable even when reusing the harness on a different host.
         if sql('SELECT @@global.general_log').strip() != '0':
             raise RuntimeError('Query tracing is still active')
+        # Counts are SQL statements, independent of how many client round trips they use.
+        for app in bench.apps:
+            if probes[app + '/orders']['sql'] != ['SET', 'SELECT api_tokens', 'SELECT orders']:
+                raise RuntimeError('Authenticated read no longer matches the reference workload')
         cases = schedule(bench.apps, n, rounds)
         with bench.clients(path, port, n) as pool, dest.open('x') as out:
             writer = csv.writer(out, lineterminator='\n')

@@ -12,6 +12,18 @@ use Pair\Tests\Support\TestCase;
 /** Covers the legacy charset helper without database administration privileges. */
 final class DatabaseCharsetTest extends TestCase {
 
+	/** Framework startup only accepts a single read, including on an already connected handler. */
+	public function testInitialStatement(): void {
+
+		$pdo = $this->createMock(\PDO::class);
+		$pdo->expects($this->never())->method('prepare');
+		$this->setInaccessibleProperty(Database::getInstance(), 'handler', $pdo);
+
+		$this->expectException(\InvalidArgumentException::class);
+		Database::initialRow('SELECT 1; SELECT 2', []);
+
+	}
+
 	/** A runtime account needs only a session command, even when the helper is called twice. */
 	public function testSessionCharset(): void {
 		$pdo = $this->createMock(\PDO::class);

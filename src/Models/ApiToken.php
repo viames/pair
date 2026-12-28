@@ -297,7 +297,7 @@ class ApiToken extends ActiveRecord {
 			LIMIT 1';
 		$hash = self::hashToken($accessToken);
 		try {
-			$row = Database::load($query, [$hash, self::nowString()], Database::OBJECT);
+			$row = Database::initialRow($query, [$hash, self::nowString()]);
 		} catch (\Throwable $e) {
 			// Older schemas may support only the original lookup or OAuth2.
 			$token = self::getActiveByAccessToken($accessToken);
