@@ -80,7 +80,7 @@ def verify(bench, app, session, keys):
     print(app, 'passed 14 authenticated HTTP and denial checks')
 
 
-def main():
+def main(configured=False):
     """Use disposable local services, independent of application or production databases."""
     if not __debug__ or os.getuid() == 0:
         raise SystemExit('Run as an ordinary user with assertions enabled')
@@ -89,6 +89,8 @@ def main():
         os.environ['COMPOSER_HOME'] = str(work / '.composer')
         scale.prepare(work)
         fixture(work)
+        if configured:
+            scale.configured(work)
         import run as bench
         with bench.ExitStack() as stack:
             path, sql = bench.services(stack, workers=4)
@@ -102,4 +104,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--configured', action='store_true', help='Exercise the explicit application configuration')
+    main(parser.parse_args().configured)

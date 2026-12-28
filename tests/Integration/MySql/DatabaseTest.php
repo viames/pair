@@ -101,6 +101,28 @@ final class DatabaseTest extends TestCase {
 
 	}
 
+	/** A fresh login must not inherit session variables or an open transaction from an earlier request. */
+	public function testFreshSession(): void {
+
+		$db = Database::getInstance();
+		$first = Database::value('SELECT CONNECTION_ID()');
+		Database::run('SET @pair_test_owner = 73');
+		Database::run('START TRANSACTION');
+		Database::run('INSERT INTO pair_mysql_records (name) VALUES (?)', ['uncommitted']);
+		$db->disconnect();
+
+		$row = Database::initialRow(
+			'SELECT CONNECTION_ID() AS session_id, @pair_test_owner AS owner, COUNT(*) AS n FROM pair_mysql_records WHERE name = ?',
+			['uncommitted']
+		);
+		$this->assertNotSame($first, $row->session_id);
+		$this->assertNull($row->owner);
+		$this->assertSame(0, $row->n);
+		$this->assertSame($row->session_id, Database::value('SELECT CONNECTION_ID()'));
+		$this->assertCharset();
+
+	}
+
 	/** Query tracing retains the normal bound read even on a new connection. */
 	public function testInitialTrace(): void {
 

@@ -13,7 +13,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
+    timeout-minutes: 32
     strategy:
       fail-fast: false
       matrix:
@@ -48,7 +48,9 @@ jobs:
         if: matrix.clients == 'orders'
         env:
           HTTPD_MODULES: /usr/lib/apache2/modules
-        run: python3 -B docs/benchmarks/pair-5/check_auth.py
+        run: |
+          python3 -B docs/benchmarks/pair-5/check_auth.py
+          python3 -B docs/benchmarks/pair-5/check_auth.py --configured
       - name: Run five checked six-second windows per case
         env:
           HTTPD_MODULES: /usr/lib/apache2/modules
@@ -63,6 +65,10 @@ jobs:
               for n in 32 64 128; do
                 args=(--orders-only)
                 if [ "$CASE" != orders ]; then args=(--orders-payload "$CASE"); fi
+                # Reverse the order of the two profile runs relative to series A.
+                if [ "$CASE" = profile ]; then
+                  measure --clients "$n" --orders-payload profile --configured --output "scale-$n-configured.csv"
+                fi
                 measure --clients "$n" "${args[@]}" --output "scale-$n.csv"
               done ;;
             *)
@@ -70,6 +76,7 @@ jobs:
               for payload in names profile; do
                 measure --clients "$CASE" --orders-payload "$payload" --output "scale-$CASE-$payload.csv"
               done
+              measure --clients "$CASE" --orders-payload profile --configured --output "scale-$CASE-configured.csv"
               measure --clients "$CASE" --output "scale-$CASE.csv" ;;
           esac
       - uses: actions/upload-artifact@v4

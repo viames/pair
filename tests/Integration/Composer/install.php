@@ -116,6 +116,8 @@ try {
 			installationCheck($bytes < 900 * 1024, 'API vendor tree must stay below 900 KiB, got ' . $bytes . ' bytes.');
 			echo 'API vendor bytes with optimized autoload ' . $bytes . PHP_EOL;
 		}
+		// Exercise the real packaged bootstrap without the test suite's predefined APPLICATION_PATH.
+		installationRun([PHP_BINARY, __DIR__ . '/configured.php', $project . '/' . $vendorDirectory], $project, $environment);
 		$package = $project . '/' . $vendorDirectory . '/viames/' . $edition;
 		// Keep the full edition's standalone helpers and optional clients out of the API package.
 		foreach (['Helpers/ChartJs', 'Helpers/ChartJsDataset', 'Helpers/GoogleMaps', 'Helpers/OpenStreetMap',

@@ -229,9 +229,37 @@ class Application {
 	}
 
 	/**
-	 * Private constructor called by getInstance(). No LogBar calls here.
+	 * Start the built-in application from trusted, typed deployment settings instead of a file.
+	 * @param array<array-key,mixed> $settings
 	 */
-	private function __construct() {
+	public static function fromConfig(#[\SensitiveParameter] array $settings): self {
+
+		if (self::class !== static::class or isset(self::$instance) or \defined('APPLICATION_PATH')) {
+			throw new \LogicException('Supply configuration once, before application startup.');
+		}
+
+		if (empty($settings['APP_ENV']) or !\is_string($settings['APP_ENV'])) {
+			throw new \InvalidArgumentException('A deployment configuration requires APP_ENV.');
+		}
+
+		// Validate the whole map before changing any setting. In particular, "false" is truthy in PHP.
+		foreach ($settings as $key => $value) {
+			if (!\is_string($key) or '' === $key or !\is_scalar($value)
+				or (\in_array($key, ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS'], true) and !\is_string($value))
+				or (\is_bool(Env::DEFAULTS[$key] ?? null) and !\is_bool($value))) {
+				throw new \InvalidArgumentException('Invalid configuration key or value type.');
+			}
+		}
+
+		return self::$instance = new self($settings);
+
+	}
+
+	/**
+	 * Use the same bootstrap and security headers for both configuration sources.
+	 * @param array<string,scalar>|null $settings
+	 */
+	private function __construct(#[\SensitiveParameter] ?array $settings = null) {
 
 		// override error settings on server
 		ini_set('error_reporting',	E_ALL);
@@ -245,18 +273,21 @@ class Application {
 		// Resolve the application root from its Composer installation in a single pass.
 		define('APPLICATION_PATH', \dirname(__DIR__, 5));
 
-		// check .env file or start installation
-		if (!Env::fileExists() and file_exists(APPLICATION_PATH . '/installer/start.php')) {
-			include APPLICATION_PATH . '/installer/start.php';
-			die();
+		if (null !== $settings) {
+			Env::configure($settings);
+		} else {
+			// Only the file-based bootstrap can enter the installer.
+			if (!Env::fileExists() and file_exists(APPLICATION_PATH . '/installer/start.php')) {
+				include APPLICATION_PATH . '/installer/start.php';
+				die();
+			}
+			Env::load();
 		}
-
-		Env::load();
 
 		$this->defineConstants();
 		self::sendSecurityHeaders();
 
-		if (!Env::fileExists()) {
+		if (null === $settings and !Env::fileExists()) {
 			CriticalException::terminate('Configuration file not found, check .env file', ErrorCodes::LOADING_ENV_FILE);
 		}
 

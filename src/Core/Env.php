@@ -148,6 +148,24 @@ class Env {
 	 */
 	private static bool $loaded = false;
 
+	/** @var array<string,scalar>|null Request-local, retained for explicit reloads only. */
+	private static ?array $settings = null;
+
+	/**
+	 * Accept a complete deployment configuration before the first load. Never derive it from request headers.
+	 * @internal Called by Application::fromConfig() after resolving APPLICATION_PATH.
+	 * @param array<string,scalar> $settings
+	 */
+	public static function configure(#[\SensitiveParameter] array $settings): void {
+
+		if (self::$loaded or null !== self::$settings) {
+			throw new \LogicException('The application configuration is already loaded.');
+		}
+		self::$settings = $settings;
+		self::load();
+
+	}
+
 	/**
 	 * Returns true if the .env file exists.
 	 */
@@ -158,12 +176,14 @@ class Env {
 	}
 
 	/**
-	 * Clear cached environment metadata so the next load can inspect the filesystem again.
+	 * Invalidate the current load without switching configuration sources.
 	 */
 	public static function clearCache(): void {
 
 		self::$loaded = false;
-		FilesystemMetadata::clear(self::FILE);
+		if (null === self::$settings) {
+			FilesystemMetadata::clear(self::FILE);
+		}
 
 	}
 
@@ -195,6 +215,13 @@ class Env {
 			return;
 		}
 
+		// A forced reload must not import a stale .env into a configured application.
+		if (null !== self::$settings) {
+			$_ENV = self::$settings + $_ENV;
+			self::$loaded = true;
+			return;
+		}
+
 		if (!self::fileExists()) {
 
 			// Load all defaults as fallback.
@@ -208,7 +235,7 @@ class Env {
 
 		}
 
-		$lines = file(self::FILE, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+		$lines = \file(self::FILE, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 
 		foreach ($lines as $line) {
 

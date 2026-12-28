@@ -20,6 +20,12 @@ class Database {
 	/** Session collation, also negotiated as utf8mb4 by the PDO client. */
 	private const CHARSET_SQL = 'SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci';
 
+	/** Share the immutable connection options, never the session or credentials. */
+	private const OPTIONS = [
+		\Pdo\Mysql::ATTR_FOUND_ROWS => true,
+		\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION
+	];
+
 	/**
 	 * Number of single table checks before loading the full table list becomes cheaper.
 	 */
@@ -123,10 +129,8 @@ class Database {
 	private function castParams(&$params): void {
 
 		foreach ($params as $key=>$value) {
-			if (is_bool($value)) {
+			if (\is_bool($value)) {
 				$params[$key] = $value ? 1 : 0;
-			} else if (is_null($value)) {
-				$params[$key] = null;
 			} else if ($value instanceof \DateTimeInterface) {
 				$params[$key] = $value->format('Y-m-d H:i:s');
 			}
@@ -295,15 +299,11 @@ class Database {
 	}
 
 	/**
-	 * Connects to db just the first time, returns singleton object everytime.
+	 * Return the request-local database wrapper without opening a connection.
 	 */
 	public static function getInstance(): self {
 
-		if (is_null(self::$instance)) {
-			self::$instance = new self();
-		}
-
-		return self::$instance;
+		return self::$instance ??= new self();
 
 	}
 
@@ -892,11 +892,7 @@ class Database {
 
 		// Declare the client charset to PDO as well as MySQL so quoting uses the same encoding.
 		$dsn = 'mysql:host=' . Env::get('DB_HOST') . ';dbname=' . Env::get('DB_NAME') . ';charset=utf8mb4';
-		$options = [
-			\Pdo\Mysql::ATTR_PERSISTENT => $persistent,
-			\Pdo\Mysql::ATTR_FOUND_ROWS => true,
-			\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION
-		];
+		$options = $persistent ? self::OPTIONS + [\PDO::ATTR_PERSISTENT => true] : self::OPTIONS;
 
 		try {
 			return new \PDO($dsn, Env::get('DB_USER'), Env::get('DB_PASS'), $options);
@@ -913,7 +909,13 @@ class Database {
 			return;
 		}
 
-		$handler = self::newConnection($persistent);
+		$this->initializeConnection(self::newConnection($persistent));
+
+	}
+
+	/** Publish a private handle only after charset setup succeeds. */
+	private function initializeConnection(\PDO $handler): void {
+
 		try {
 			$handler->exec(self::CHARSET_SQL);
 		} catch (\PDOException $e) {
@@ -930,7 +932,7 @@ class Database {
 	 */
 	public static function initialRow(string $query, array $params): ?\stdClass {
 
-		if (!str_starts_with($query, 'SELECT ') or str_contains($query, ';')) {
+		if (!\str_starts_with($query, 'SELECT ') or \str_contains($query, ';')) {
 			throw new \InvalidArgumentException('Expected a single framework SELECT.');
 		}
 
@@ -956,7 +958,9 @@ class Database {
 					}
 				}
 			}
-			unset($statement, $handler);
+			// Native prepares and drivers rejecting a batch can keep their already authenticated socket.
+			unset($statement);
+			$db->initializeConnection($handler);
 		}
 
 		// Respect existing transactions, alternate drivers and query instrumentation.

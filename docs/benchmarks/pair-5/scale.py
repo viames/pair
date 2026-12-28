@@ -98,6 +98,28 @@ def prepare(work, with_alpha=False):
     sys.path.insert(0, str(work))
 
 
+def configured(work):
+    """Compile only the synthetic settings for the two checkouts. Never include machine secrets."""
+    server = work / 'server.py'
+    marker = "            (dest/'fixture.env').replace(dest/'.env')"
+    source = server.read_text()
+    if source.count(marker) != 1:
+        raise ValueError('Unexpected fixture setup')
+    # Parse the kit's own .env with Pair before FPM starts. The controls retain their original bootstrap.
+    code = r"""
+            if name in ('pair','api'):
+                settings = subprocess.check_output(['php','-r',r"require 'vendor/autoload.php'; "
+                    r"define('APPLICATION_PATH', getcwd()); $_ENV = []; "
+                    r"\Pair\Core\Env::load(); echo var_export($_ENV, true);"], cwd=dest, text=True)
+                entry = dest/'index.php'
+                old = 'Application::getInstance()'
+                assert entry.read_text().count(old) == 1
+                entry.write_text(entry.read_text().replace(old, 'Application::fromConfig(' + settings + ')'))
+                (dest/'.env').unlink()
+"""
+    server.write_text(source.replace(marker, marker + code))
+
+
 def schedule(apps, n, rounds):
     """Shuffle route blocks. Rotate first position so no app always runs on a colder host."""
     rng = random.Random(351 + n)
@@ -113,7 +135,7 @@ def schedule(apps, n, rounds):
                 yield index + 1, app, route
 
 
-def compare(dest, n, duration, rounds, orders_only=False, payload=None):
+def compare(dest, n, duration, rounds, orders_only=False, payload=None, preloaded=False):
     """Alternate identities and verify each response before reporting a nearest-rank percentile."""
     import run as bench
     with bench.ExitStack() as stack:
@@ -159,7 +181,7 @@ def compare(dest, n, duration, rounds, orders_only=False, payload=None):
                 row = [platform.system(),probe['php'],4,n,app,route,round(seconds,5),count,
                        round(count / seconds,2),*percentiles,len(probe['sql']),probe['peak'],probes[app]['vendor_bytes'],sample]
                 if payload:
-                    row.append({'names': 'display', 'profile': 'public', 'deferred': 'names'}[payload])
+                    row.append('configured' if preloaded else {'names': 'display', 'profile': 'public', 'deferred': 'names'}[payload])
                 writer.writerow(row)
                 out.flush()
                 print(row, flush=True)
@@ -176,7 +198,10 @@ def main():
     parser.add_argument('--orders-payload', choices=['names', 'profile', 'deferred'],
                         help='Time only orders with display name, all public profile fields or the prior name control')
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--configured', action='store_true', help='Use prepared Pair settings on the full profile workload')
     args = parser.parse_args()
+    if args.configured and args.orders_payload != 'profile':
+        parser.error('--configured requires --orders-payload profile')
     if not __debug__ or os.getuid() == 0 or args.output.exists():
         parser.error('Run as an ordinary user with assertions and a new CSV filename')
     with tempfile.TemporaryDirectory(prefix='pair-load-') as tmp:
@@ -187,7 +212,9 @@ def main():
             if args.orders_payload:
                 from profile_cost import fixture
                 fixture(work, args.orders_payload)
-            compare(args.output, args.clients, args.seconds, args.rounds, args.orders_only, args.orders_payload)
+            if args.configured:
+                configured(work)
+            compare(args.output, args.clients, args.seconds, args.rounds, args.orders_only, args.orders_payload, args.configured)
         except Exception:
             for log in ['init.log', 'mysql.log', 'php.log', 'apache.log', 'gateway.log', 'current/slim.log']:
                 if (work/log).is_file():

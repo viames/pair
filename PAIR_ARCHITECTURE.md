@@ -72,6 +72,17 @@ and writes `start_time` when its DATETIME second changes. Repeated calls in the
 same second avoid redundant writes; session lifetime, expiration checks, logout
 and revocation stay unchanged. Expired-session cleanup is still request-local.
 
+## Configured startup
+
+The built-in application can start once from trusted PHP settings through
+`Application::fromConfig($settings)->run()`. Supply a string `APP_ENV`, real
+booleans for flags and strings for database settings. It validates the map
+before startup. Explicit values take precedence over `$_ENV` and a forced
+reload reuses that source. This mode skips the installer and `.env`. It
+keeps the normal security headers, router, middleware and authentication.
+Use server-side secrets outside the document root. Never pass request fields.
+`Application::getInstance()->run()` remains the file-based entry point.
+
 ## API request flow
 
 [ApiController](src/Api/ApiController.php) extends the explicit web controller
@@ -88,6 +99,9 @@ On a fresh MySQL connection the built-in lookup can send session charset
 setup and the bound SELECT in one client round trip. Both SQL statements
 still execute. Pair preserves the PDO driver settings. Existing connections,
 traced queries and drivers without emulated prepares use the ordinary read.
+When a new connection requires separate statements, Pair initializes the
+same private handle before publishing it. Ordinary requests still get
+fresh sessions. Only an explicit `connectPersistent()` requests persistence.
 
 On GET requests outside `auth` and `signup`, the built-in application and
 user read only the owner's ID, eligibility, locale, group and superuser flag
