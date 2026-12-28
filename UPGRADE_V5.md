@@ -91,6 +91,41 @@ throws a `LogicException` in the API edition. The API edition retains
 `Html\Escape`, SQL diagnostics, authentication, server-side push, reports
 and logging. Use the full edition for PHPDoc reflection.
 
+### Prepared configuration
+
+On the [development branch](https://github.com/viames/pair/tree/v5) after
+alpha.2, both editions can start with typed settings from a trusted source.
+This is optional. The usual `Application::getInstance()->run()` reads `.env`.
+
+Call `Application::fromConfig()` once in the front controller after loading
+Composer, before resolving the application or defining `APPLICATION_PATH`.
+Use the built-in `Application` class. For example, an application with a
+private `config` directory outside its public web root can use this entry point.
+
+```php
+use Pair\Core\Application;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+$settings = require dirname(__DIR__) . '/config/runtime.php';
+Application::fromConfig($settings)->run();
+```
+
+Have `runtime.php` return an array with the application settings, including
+a nonempty string `APP_ENV`. Use string keys and scalar values. Supply PHP
+booleans for flags such as `APP_DEBUG` and `PAIR_API_RATE_LIMIT_ENABLED`.
+Keep database settings as strings, including numeric-looking passwords.
+Fetch secrets from a trusted deployment source. Keep them out of source
+control and logs. Never pass request input or headers to `fromConfig()`.
+
+- Pass all settings your app needs. The file installer and `.env` are skipped.
+  Supplied values override existing `$_ENV` entries. Other entries and
+  `Env::DEFAULTS` still apply. `Env::load(true)` reapplies the supplied values.
+- The router, security headers, middleware, rate limits and authorization
+  checks run as usual. The database opens on first use. Normal connections
+  still use a fresh MySQL session. No schema or PHP extension changes are needed.
+- To revert, restore the application's complete `.env` and the ordinary entry
+  point together. Keep the original entry point for custom application classes.
+
 ## Check a Pair 4 application
 
 Run the Pair 5 binary from an isolated installation, before replacing the

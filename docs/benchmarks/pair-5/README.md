@@ -9,6 +9,7 @@ Apple M4 · 4 PHP-FPM workers · 16 concurrent clients\
 [**Explore the interactive comparison**](https://viames.github.io/pair/docs/benchmarks/pair-5/)
 
 [Apple M4 comparison](#http-requests-per-second-with-16-clients) ·
+[Prepared configuration](startup.md) ·
 [Profile and orders](profiles.md) ·
 [Authenticated reads](#authenticated-reads-on-linux) ·
 [Linux alpha.2](#linux-http-results-for-alpha2) ·
@@ -44,6 +45,14 @@ database load will affect production throughput.
 
 The summary includes 1- and 4-client results, separate FastCGI measurements,
 latency percentiles in microseconds and installed sizes.
+
+## Prepared configuration and MySQL
+
+[Compare the two startup paths](startup.md) on the `7da8195` development
+build. The same authenticated GET returns all five public profile fields
+and 20 orders. Each comparison includes Slim 4.16.3 and both Pair alpha.2
+packages. The report includes all six Linux comparisons per configuration,
+tail latency, installation size and [commands to repeat the run](startup.md#reproduce).
 
 ## Orders with a public profile
 
@@ -324,7 +333,9 @@ measurements. Series A is `matrix` and B is `orders`. Codes `pair` and `api`
 are the two checkout builds. Codes `alpha` and `alphaapi` are the corresponding
 Packagist controls. Percentages use the ratio of the two median rates.
 
-For the newer opt-in GET profile and name cases, use the [profile commands](profiles.md#reproduce).
+For the opt-in GET profile and name cases, use the [profile commands](profiles.md#reproduce).
+To measure both `.env` and `Application::fromConfig()`, use the
+[configuration comparison](startup.md#reproduce).
 
 To reproduce the separate 32-client test with deferred name loading, run the
 following from the repository root. The [runner](profile_cost.py) adapts
