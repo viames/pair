@@ -275,11 +275,12 @@ class ApiToken extends ActiveRecord {
 	}
 
 	/**
-	 * Resolve the live bearer and its owner in a single database snapshot.
+	 * Resolve the live bearer and owner policy in one database snapshot.
+	 * A read-only API dispatch can defer profile fields until the first use.
 	 * @internal
 	 * @return array{?self, ?User} A missing owner must still allow revocation of the matching token.
 	 */
-	public static function resolveBearer(string $accessToken, string $userClass): array {
+	public static function resolveBearer(string $accessToken, string $userClass, bool $deferProfile = false): array {
 
 		// Preserve application-specific table names, loading hooks and account policies.
 		if (User::class !== $userClass) {
@@ -287,8 +288,10 @@ class ApiToken extends ActiveRecord {
 			return [$token, $token?->getUser()];
 		}
 
-		// Put the token aliases last so extra user columns cannot shadow them.
-		$query = 'SELECT u.*, t.id AS bearer_id, t.user_id AS bearer_owner
+		// Always read ownership, account eligibility, ACL and locale from the live join.
+		// Keep the token aliases last so custom columns cannot shadow them.
+		$columns = $deferProfile ? 'u.id, u.enabled, u.faults, u.locale_id, u.group_id, u.super' : 'u.*';
+		$query = 'SELECT ' . $columns . ', t.id AS bearer_id, t.user_id AS bearer_owner
 			FROM api_tokens t LEFT JOIN users u ON u.id = t.user_id
 			WHERE t.access_token_hash = ? AND t.access_expires_at > ? AND t.revoked_at IS NULL
 			LIMIT 1';
@@ -322,7 +325,57 @@ class ApiToken extends ActiveRecord {
 		// Keep the exact row identity for conditional revocation without forcing metadata hydration.
 		self::$verified ??= new \WeakMap();
 		self::$verified[$token] = [$id, $owner, $hash];
-		return [$token, null === $row->id ? null : User::hydrateFromRow($row)];
+		// Incomplete policy fields must never become an enabled account through scalar casts.
+		if (null === $row->id or ($deferProfile and !isset($row->enabled, $row->faults, $row->locale_id, $row->group_id, $row->super))) {
+			return [$token, null];
+		}
+
+		$user = $deferProfile ? self::deferProfile($row, $hash) : User::hydrateFromRow($row);
+		return [$token, $user];
+
+	}
+
+	/** Keep the authenticated identity ready without transferring password and profile data on every read. */
+	private static function deferProfile(\stdClass $row, string $hash): User {
+
+		$class = new \ReflectionClass(User::class);
+		$user = $class->newLazyGhost(static function (User $user) use ($row, $hash): void {
+			// A later profile read must still belong to this exact live session and account policy.
+			$profile = self::loadProfile($row, $hash);
+			if (!$profile) {
+				OAuth2Token::unauthorized(\Pair\Api\ApiResponse::localizedMessage('AUTHENTICATION_FAILED'));
+				return;
+			}
+			$user->__construct($profile);
+		});
+
+		// These are the only fields needed by dispatch, requireAuth() and owner-scoped reads.
+		$fields = [
+			'id' => (int)$row->id, 'enabled' => (bool)$row->enabled, 'faults' => (int)$row->faults,
+			'localeId' => (int)$row->locale_id, 'groupId' => (int)$row->group_id, 'super' => (bool)$row->super
+		];
+		foreach ($fields as $property => $value) {
+			$class->getProperty($property)->setRawValueWithoutLazyInitialization($user, $value);
+		}
+		(new \ReflectionProperty(ActiveRecord::class, 'loadedFromDb'))->setRawValueWithoutLazyInitialization($user, true);
+		return $user;
+
+	}
+
+	/** Reject stale credentials and policy changes before exposing any additional user fields. */
+	private static function loadProfile(\stdClass $row, string $hash): ?\stdClass {
+
+		$user = Database::load(
+			'SELECT u.* FROM api_tokens t INNER JOIN users u ON u.id = t.user_id
+			WHERE t.id = ? AND t.user_id = ? AND t.access_token_hash = ?
+				AND t.access_expires_at > ? AND t.revoked_at IS NULL
+				AND u.enabled = 1 AND u.faults < 10 AND u.faults = ?
+				AND u.group_id = ? AND u.super = ? AND u.locale_id = ? LIMIT 1',
+			[$row->bearer_id, $row->bearer_owner, $hash, self::nowString(),
+				$row->faults, $row->group_id, $row->super, $row->locale_id],
+			Database::OBJECT
+		);
+		return $user instanceof \stdClass ? $user : null;
 
 	}
 

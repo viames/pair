@@ -42,10 +42,10 @@ jobs:
           mysql --version
           apache2 -v
           lscpu | head -25
-      - name: Run checked 30-second HTTP windows
+      - name: Run five checked six-second windows per case
         env:
           HTTPD_MODULES: /usr/lib/apache2/modules
-        run: python3 -B docs/benchmarks/pair-5/scale.py --clients ${{ matrix.clients }} --output scale-${{ matrix.clients }}.csv
+        run: python3 -B docs/benchmarks/pair-5/scale.py --clients ${{ matrix.clients }} --with-alpha --rounds 5 --seconds 6 --output scale-${{ matrix.clients }}.csv
       - uses: actions/upload-artifact@v4
         with:
           name: scale-${{ matrix.clients }}

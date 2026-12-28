@@ -1073,7 +1073,10 @@ class Application {
 		// check for Oauth2 Bearer token via http header
 		if (null !== $bearerToken) {
 
-			[$apiToken, $user] = ApiToken::resolveBearer($bearerToken, $this->userClass);
+			// Account operations, writes and application-specific hooks retain eager hydration.
+			$deferProfile = (self::class === static::class and 'GET' === $request->method()
+				and !in_array($routeAction, ['auth', 'signup'], true));
+			[$apiToken, $user] = ApiToken::resolveBearer($bearerToken, $this->userClass, $deferProfile);
 
 			if ($apiToken) {
 

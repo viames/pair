@@ -23,7 +23,25 @@ def execute(*command, cwd=PROJECT):
     subprocess.run(command, cwd=cwd, check=True)
 
 
-def prepare(work):
+def install_alpha(work):
+    """Install the published controls from Packagist. Refuse a different version or source."""
+    pins = {
+        'alpha': ('viames/pair', 'a4bfb09648b7e6557818d75dd330ae53a340023e'),
+        'alphaapi': ('viames/pair-api', 'acada309a4a0439964d20b2c77a779e76f235b39'),
+    }
+    for app, (name, ref) in pins.items():
+        dest = work / 'current' / app
+        dest.mkdir()
+        (dest / 'composer.json').write_text(json.dumps({'require': {name: '5.0.0-alpha.2'}}))
+        execute('composer', 'update', '--no-dev', '--no-progress', '--no-plugins', '--no-scripts',
+                '--prefer-dist', '--optimize-autoloader', '--no-interaction', '--no-audit', cwd=dest)
+        packages = json.loads((dest / 'composer.lock').read_text())['packages']
+        if [(p['name'], p['version'], p['source']['reference']) for p in packages] != [(name, '5.0.0-alpha.2', ref)]:
+            raise RuntimeError('Unexpected reference build')
+    return pins
+
+
+def prepare(work, with_alpha=False):
     """Reuse the pinned fixtures and client, rebuilding only Pair in disposable storage."""
     with zipfile.ZipFile(HERE / 'pair-5-http.zip') as archive:
         archive.extractall(work)
@@ -31,7 +49,10 @@ def prepare(work):
         checksum, name = line.split(None, 1)
         if hashlib.sha256((work / name).read_bytes()).hexdigest() != checksum:
             raise RuntimeError('Fixture checksum mismatch')
-    (work / 'releases.json').write_text(json.dumps(APPS))
+    apps = dict(APPS)
+    if with_alpha:
+        apps.update({app: name + ' 5.0.0-alpha.2' for app, (name, _) in install_alpha(work).items()})
+    (work / 'releases.json').write_text(json.dumps(apps))
     archives = work / 'archives'
     for name in ['pair', 'pair-api']:
         (archives / (name + '.zip')).unlink()
@@ -55,6 +76,12 @@ def prepare(work):
     # Linux loads the PDO driver from the installed FPM ini files. All databases use private sockets.
     server = work / 'server.py'
     source = server.read_text()
+    if with_alpha:
+        # Reuse the exact same controller and all negative checks, including orphan revocation.
+        source = source.replace("name=='api'", "name in ('api','alpha','alphaapi')")
+        source = source.replace("name in ['pair','api']", "name in ['pair','api','alpha','alphaapi']")
+        checks = work / 'checks.py'
+        checks.write_text(checks.read_text().replace("app in ('pair','api')", "app in ('pair','api','alpha','alphaapi')"))
     if sys.platform.startswith('linux'):
         source = source.replace("'php-fpm','-n',", "'php-fpm',")
     server.write_text(source)
@@ -71,7 +98,22 @@ def prepare(work):
     sys.path.insert(0, str(work))
 
 
-def compare(dest, n, duration):
+def schedule(apps, n, rounds):
+    """Shuffle route blocks. Rotate first position so no app always runs on a colder host."""
+    rng = random.Random(351 + n)
+    order = list(apps)
+    rng.shuffle(order)
+    routes = ['json', 'profile', 'orders']
+    offsets = {route: i for i, route in enumerate(routes)}
+    for index in range(rounds):
+        rng.shuffle(routes)
+        for route in routes:
+            start = (index + offsets[route]) % len(order)
+            for app in order[start:] + order[:start]:
+                yield index + 1, app, route
+
+
+def compare(dest, n, duration, rounds):
     """Alternate identities and verify each response before reporting a nearest-rank percentile."""
     import run as bench
     with bench.ExitStack() as stack:
@@ -85,12 +127,11 @@ def compare(dest, n, duration):
         # Keep contention runs comparable even when reusing the harness on a different host.
         if sql('SELECT @@global.general_log').strip() != '0':
             raise RuntimeError('Query tracing is still active')
-        cases = [(app, route) for app in APPS for route in ['json', 'profile', 'orders']]
-        random.Random(351 + n).shuffle(cases)
+        cases = schedule(bench.apps, n, rounds)
         with bench.clients(path, port, n) as pool, dest.open('x') as out:
             writer = csv.writer(out, lineterminator='\n')
-            writer.writerow(['os','php','workers','clients','app','route','seconds','responses','rps','p50_us','p95_us','p99_us','sql','peak_php_bytes','vendor_bytes'])
-            for app, route in cases:
+            writer.writerow(['os','php','workers','clients','app','route','seconds','responses','rps','p50_us','p95_us','p99_us','sql','peak_php_bytes','vendor_bytes','round'])
+            for sample, app, route in cases:
                 reqs = bench.pair_of_calls(app, route, tokens, 'http')
                 for i, conn in enumerate(pool):
                     conn.send(('http', reqs if i % 2 == 0 else reqs[::-1]))
@@ -107,7 +148,7 @@ def compare(dest, n, duration):
                 percentiles = [values[math.ceil(q * count) - 1] for q in [.5,.95,.99]]
                 probe = probes[app + '/' + route]
                 row = [platform.system(),probe['php'],4,n,app,route,round(seconds,5),count,
-                       round(count / seconds,2),*percentiles,len(probe['sql']),probe['peak'],probes[app]['vendor_bytes']]
+                       round(count / seconds,2),*percentiles,len(probe['sql']),probe['peak'],probes[app]['vendor_bytes'],sample]
                 writer.writerow(row)
                 out.flush()
                 print(row, flush=True)
@@ -118,6 +159,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--clients', type=int, choices=[4, 16, 32, 64, 128], required=True)
     parser.add_argument('--seconds', type=int, choices=range(1, 46), default=30)
+    parser.add_argument('--rounds', type=int, choices=range(1, 11), default=1)
+    parser.add_argument('--with-alpha', action='store_true', help='Include both published alpha.2 controls')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if not __debug__ or os.getuid() == 0 or args.output.exists():
@@ -126,8 +169,8 @@ def main():
         work = Path(tmp).resolve()
         os.environ['COMPOSER_HOME'] = str(work/'.composer')
         try:
-            prepare(work)
-            compare(args.output, args.clients, args.seconds)
+            prepare(work, args.with_alpha)
+            compare(args.output, args.clients, args.seconds, args.rounds)
         except Exception:
             for log in ['init.log', 'mysql.log', 'php.log', 'apache.log', 'gateway.log', 'current/slim.log']:
                 if (work/log).is_file():

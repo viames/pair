@@ -90,6 +90,100 @@ class ApiTokenTest extends TestCase {
 
 	}
 
+	/** Owner and policy reads use the original join. Read additional fields once with normal ORM casts. */
+	public function testDeferredProfile(): void {
+
+		$this->seedAccount();
+		$key = ApiToken::issueForUser($this->newLoadedUser(7), true)['accessToken'];
+		[$token, $user] = ApiToken::resolveBearer($key, User::class, true);
+
+		$this->assertInstanceOf(User::class, $user);
+		$this->assertInstanceOf(ApiToken::class, $token);
+		$this->assertTrue($user->isLoaded());
+		$this->assertSame(7, $user->id);
+		$this->assertTrue($user->enabled);
+		$this->assertSame(9, $user->faults);
+		$this->assertSame(52, $user->localeId);
+		$this->assertSame(1, $user->groupId);
+		$this->assertFalse($user->super);
+		$reflection = new \ReflectionClass(User::class);
+		$this->assertTrue($reflection->isUninitializedLazyObject($user));
+
+		Database::run("UPDATE users SET name = 'Current', last_login = '2026-04-04 12:00:00'");
+		$this->assertSame('Current User', $user->fullName);
+		$this->assertFalse($reflection->isUninitializedLazyObject($user));
+		$this->assertInstanceOf(\DateTime::class, $user->lastLogin);
+		$this->assertSame([], $user->updatedProperties);
+		$this->assertTrue($user->isLoaded());
+		$this->assertTrue((new \ReflectionClass($token))->isUninitializedLazyObject($token));
+		Database::run("UPDATE users SET name = 'Next'");
+		$this->assertSame('Current', $user->name);
+
+	}
+
+	/** A missing failed-attempt count must never be treated as zero by the projected read. */
+	public function testIncompletePolicy(): void {
+
+		$this->seedAccount();
+		$key = ApiToken::issueForUser($this->newLoadedUser(7), false)['accessToken'];
+		Database::run('UPDATE users SET faults = NULL');
+		[$token, $user] = ApiToken::resolveBearer($key, User::class, true);
+
+		$this->assertNull($user);
+		$this->assertInstanceOf(ApiToken::class, $token);
+		$this->assertTrue(ApiToken::revokeAccess($token));
+
+	}
+
+	/** A late read must never hydrate a replaced session, deleted owner or different authorization policy. */
+	public function testStaleProfile(): void {
+
+		// The production denial handler terminates dispatch. Run each case in its own PHP process.
+		$script = <<<'PHP'
+use Pair\Models\ApiToken;
+use Pair\Models\User;
+use Pair\Orm\Database;
+
+define('BASE_TIMEZONE', 'UTC');
+$pdo = new PDO('sqlite::memory:');
+(new ReflectionProperty(Database::class, 'handler'))->setValue(Database::getInstance(), $pdo);
+$pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, enabled INTEGER, faults INTEGER,
+	locale_id INTEGER, group_id INTEGER, super INTEGER, name TEXT)');
+$pdo->exec("INSERT INTO users VALUES (7,1,0,52,1,0,'Private')");
+$pdo->exec('CREATE TABLE api_tokens (id INTEGER PRIMARY KEY, user_id INTEGER, access_token_hash TEXT,
+	access_expires_at TEXT, revoked_at TEXT)');
+$key = ApiToken::generateToken();
+Database::run("INSERT INTO api_tokens VALUES (3,7,?,'2099-01-01 00:00:00',NULL)", [ApiToken::hashToken($key)]);
+[, $user] = ApiToken::resolveBearer($key, User::class, true);
+if (7 !== $user?->id) {
+	exit(2);
+}
+$pdo->exec($change);
+echo $user->name;
+exit(3);
+PHP;
+
+		foreach ([
+			'UPDATE api_tokens SET id = 4',
+			'UPDATE api_tokens SET user_id = 8',
+			"UPDATE api_tokens SET access_token_hash = 'rotated'",
+			"UPDATE api_tokens SET access_expires_at = '2000-01-01'",
+			"UPDATE api_tokens SET revoked_at = '2026-01-01'",
+			'UPDATE users SET enabled = 0',
+			'UPDATE users SET faults = 10',
+			'UPDATE users SET group_id = 8',
+			'UPDATE users SET super = 1',
+			'UPDATE users SET locale_id = 9',
+			'DELETE FROM users'
+		] as $change) {
+			$result = $this->runPhpSnippet('$change = ' . var_export($change, true) . ";\n" . $script);
+			$this->assertSame(0, $result['exitCode'], $change . ': ' . $result['stderr']);
+			$this->assertSame(401, json_decode($result['stdout'], true)['status'] ?? null, $change);
+			$this->assertStringNotContainsString('Private', $result['stdout']);
+		}
+
+	}
+
 	/** Logout must not affect another owner, rotated token or previously revoked session. */
 	public function testAccessLogout(): void {
 
@@ -155,7 +249,7 @@ class ApiTokenTest extends TestCase {
 		$app = \Pair\Core\Application::getInstance();
 		$app->setUserClass(BearerOwnerFixture::class);
 		$issued = ApiToken::issueForUser($this->newLoadedUser(7), false);
-		[$token, $user] = ApiToken::resolveBearer($issued['accessToken'], $app->userClass);
+		[$token, $user] = ApiToken::resolveBearer($issued['accessToken'], $app->userClass, true);
 
 		$this->assertInstanceOf(BearerOwnerFixture::class, $user);
 		$this->assertSame(7, $user->id);

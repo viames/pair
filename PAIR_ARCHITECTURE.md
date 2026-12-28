@@ -83,6 +83,14 @@ For mobile Bearer requests, `Application` skips web session housekeeping.
 `ApiToken::resolveBearer()` checks the access digest, expiration and revocation
 and joins the built-in user in one read. A missing, disabled or locked owner
 triggers revocation and denial. User subclasses retain their own loading path.
+
+On GET requests outside `auth` and `signup`, the built-in application and
+user read only the owner's ID, eligibility, locale, group and superuser flag
+alongside the token identity. `requireAuth()->id` uses that same snapshot.
+Reading another user field triggers one extra join, guarded by token ID,
+owner, digest, expiry, revocation and the original account policy. A mismatch
+returns HTTP 401. Account routes, writes and custom hooks retain eager loading.
+
 Authorization runs on each request. Token metadata loads only when accessed,
 with a second check of the token ID, owner, digest, expiration and revocation.
 A concurrent rotation therefore cannot expose the replacement token.

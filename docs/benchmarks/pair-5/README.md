@@ -134,6 +134,16 @@ count, peak PHP memory and installed bytes. These measurements rebuild Pair and
 Pair API from the checkout and preserve the original Slim lock. They are separate
 from the published 16-client snapshot.
 
+For paired comparisons, include the two pinned Packagist alpha.2 controls.
+The workflow now alternates five six-second windows per case. Every app
+occupies each position once within each workload. The same fixture, live
+account checks, order query, two identities and response checks apply to
+both Pair revisions. Keep each client count on its own host.
+
+```sh
+python3 -B docs/benchmarks/pair-5/scale.py --clients 32 --with-alpha --rounds 5 --seconds 6 --output paired-32.csv
+```
+
 ## Reproduce the comparison
 
 The [kit](pair-5-http.zip?raw=1) contains both measured Pair packages,
