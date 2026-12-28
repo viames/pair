@@ -37,6 +37,7 @@ jobs:
           ln -s /usr/sbin/php-fpm8.5 "$RUNNER_TEMP/php-fpm"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
           /usr/sbin/php-fpm8.5 -m | grep -i pdo_mysql
+          git rev-parse HEAD
           php -v
           mysql --version
           apache2 -v

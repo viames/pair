@@ -86,6 +86,9 @@ triggers revocation and denial. User subclasses retain their own loading path.
 Authorization runs on each request. Token metadata loads only when accessed,
 with a second check of the token ID, owner, digest, expiration and revocation.
 A concurrent rotation therefore cannot expose the replacement token.
+For built-in Bearer logout and rejected accounts, a weak reference associates
+each lazy token with its verified ID, owner and digest. A conditional update
+checks those values, expiry and revocation without a metadata read.
 A Bearer credential takes precedence over a supplied web session ID. The
 built-in user locale is bound immediately and resolved on translator use.
 

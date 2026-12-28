@@ -95,13 +95,20 @@ class ApiTokenTest extends TestCase {
 
 		$this->seedAccount();
 		$issued = ApiToken::issueForUser($this->newLoadedUser(7), true);
-		$this->assertFalse(ApiToken::revokeAccess($issued['accessToken'], 8));
+		[$token] = ApiToken::resolveBearer($issued['accessToken'], User::class);
+		$this->assertInstanceOf(ApiToken::class, $token);
+		Database::run('UPDATE api_tokens SET user_id = 8');
+		$this->assertFalse(ApiToken::revokeAccess($token));
+		Database::run('UPDATE api_tokens SET user_id = 7, id = 2');
+		$this->assertFalse(ApiToken::revokeAccess($token));
+		Database::run('UPDATE api_tokens SET id = 1');
 		$next = ApiToken::refresh((string)$issued['refreshToken']);
 		$this->assertNotNull($next);
-		$this->assertFalse(ApiToken::revokeAccess($issued['accessToken'], 7));
-		$this->assertNotNull(ApiToken::getActiveByAccessToken($next['accessToken']));
-		$this->assertTrue(ApiToken::revokeAccess($next['accessToken'], 7));
-		$this->assertFalse(ApiToken::revokeAccess($next['accessToken'], 7));
+		$this->assertFalse(ApiToken::revokeAccess($token));
+		[$live] = ApiToken::resolveBearer($next['accessToken'], User::class);
+		$this->assertInstanceOf(ApiToken::class, $live);
+		$this->assertTrue(ApiToken::revokeAccess($live));
+		$this->assertFalse(ApiToken::revokeAccess($live));
 		$this->assertNull(ApiToken::getActiveByAccessToken($next['accessToken']));
 		$this->assertNull(ApiToken::refresh((string)$next['refreshToken']));
 

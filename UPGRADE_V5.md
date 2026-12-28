@@ -161,10 +161,10 @@ Bearer dispatch skips web session cleanup. Session-based requests still run
 their expiry checks and cleanup schedule.
 
 Call `Translator::getInstance()` before relying on PHP’s process locale. Pair
-applies the user’s locale on first translator access. Built-in Bearer logout revokes the active token in one conditional write,
-checking the authenticated owner, token hash, expiry and revocation state.
-Reading token metadata
-after rotation, expiry or revocation returns HTTP 401. On an application copy,
+applies the user’s locale on first translator access. Built-in Bearer logout
+uses one conditional write checking the token ID, owner, hash, expiry and
+revocation state. Reading token metadata after rotation, expiry or revocation
+returns HTTP 401. On an application copy,
 check login, logout, disabled users and a request overlapping a token refresh.
 
 ### Retired Pair 4 helpers

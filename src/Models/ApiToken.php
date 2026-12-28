@@ -39,6 +39,9 @@ use Pair\Orm\Database;
  */
 class ApiToken extends ActiveRecord {
 
+	/** @var \WeakMap<self,array{int, int, string}>|null Identity captured by the verified join, without keeping sessions alive. */
+	private static ?\WeakMap $verified = null;
+
 	/**
 	 * Token row identifier.
 	 */
@@ -316,6 +319,9 @@ class ApiToken extends ActiveRecord {
 			}
 			return $record;
 		});
+		// Keep the exact row identity for conditional revocation without forcing metadata hydration.
+		self::$verified ??= new \WeakMap();
+		self::$verified[$token] = [$id, $owner, $hash];
 		return [$token, null === $row->id ? null : User::hydrateFromRow($row)];
 
 	}
@@ -407,13 +413,18 @@ class ApiToken extends ActiveRecord {
 	 * A concurrent refresh changes the hash and must never revoke the replacement session.
 	 * @internal
 	 */
-	public static function revokeAccess(string $accessToken, int $userId): bool {
+	public static function revokeAccess(self $token): bool {
 
+		// Explicit token objects and custom user models retain their original hooks.
+		if (!isset(self::$verified[$token])) {
+			return $token->revoke();
+		}
+		[$id, $owner, $hash] = self::$verified[$token];
 		$now = self::nowString();
 		return (bool)Database::run(
 			'UPDATE api_tokens SET revoked_at = ?, updated_at = ?
-			WHERE access_token_hash = ? AND user_id = ? AND access_expires_at > ? AND revoked_at IS NULL',
-			[$now, $now, self::hashToken($accessToken), $userId, $now]
+			WHERE id = ? AND user_id = ? AND access_token_hash = ? AND access_expires_at > ? AND revoked_at IS NULL',
+			[$now, $now, $id, $owner, $hash, $now]
 		);
 
 	}

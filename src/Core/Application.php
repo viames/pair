@@ -1078,7 +1078,7 @@ class Application {
 			if ($apiToken) {
 
 				if (!$user or !(bool)$user->enabled or (int)$user->faults > 9) {
-					$apiToken->revoke();
+					ApiToken::revokeAccess($apiToken);
 					OAuth2Token::unauthorized(ApiResponse::localizedMessage('AUTHENTICATION_FAILED'));
 				}
 

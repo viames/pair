@@ -582,16 +582,9 @@ abstract class ApiController extends Controller {
 			$body = is_array($decoded) ? $decoded : [];
 		}
 
-		if ($this->apiToken) {
-			// A logout needs the verified owner and token hash, not the full device row.
-			$user = $this->getUser();
-			if ($this->bearerToken and $user and User::class === $user::class) {
-				if (!ApiToken::revokeAccess($this->bearerToken, (int)$user->id)) {
-					return $this->errorResponse('UNAUTHORIZED');
-				}
-			} else {
-				$this->apiToken->revoke();
-			}
+		// Reject a rotated, expired or replaced session before processing a refresh token.
+		if ($this->apiToken and !ApiToken::revokeAccess($this->apiToken)) {
+			return $this->errorResponse('UNAUTHORIZED');
 		}
 
 		$refreshToken = trim((string)($body['refresh_token'] ?? ''));

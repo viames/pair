@@ -82,6 +82,9 @@ def compare(dest, n, duration):
         probes = bench.check(path, sql, tokens)
         if probes['api']['vendor_bytes'] >= 900 * 1024:
             raise RuntimeError('API size budget exceeded')
+        # Keep contention runs comparable even when reusing the harness on a different host.
+        if sql('SELECT @@global.general_log').strip() != '0':
+            raise RuntimeError('Query tracing is still active')
         cases = [(app, route) for app in APPS for route in ['json', 'profile', 'orders']]
         random.Random(351 + n).shuffle(cases)
         with bench.clients(path, port, n) as pool, dest.open('x') as out:
