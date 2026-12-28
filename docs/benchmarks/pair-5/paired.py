@@ -49,35 +49,45 @@ def samples(files, orders_only=False, profile_cost=False):
     return groups
 
 
-def summarize(group):
-    """Return medians of per-window metrics and the paired throughput win count against Slim."""
+def summarize(group, p99=False):
+    """Return medians and paired wins. Higher throughput and lower latency win. Ties never count."""
     rounds = range(1, 6)
     if set(group) != {(app, i) for app in APPS for i in rounds}:
         raise ValueError('Expected five complete rounds including both alpha.2 controls')
     # Row order within a case records execution order. Each app must occupy each position once.
     if len({(app, i % len(APPS)) for i, (app, _) in enumerate(group)}) != len(group):
         raise ValueError('Unbalanced execution order')
+    baseline = [float(group['slim', i]['rps']) for i in rounds]
+    if p99:
+        reference = [float(group['slim', i]['p99_us']) for i in rounds]
     for app in APPS:
         rows = [group[app, i] for i in rounds]
         rates = [float(row['rps']) for row in rows]
-        baseline = [float(group['slim', i]['rps']) for i in rounds]
         wins = sum(r > other for r, other in zip(rates, baseline))
         times = [median(float(row[k]) for row in rows) / 1000 for k in ('p50_us', 'p95_us', 'p99_us')]
-        yield [app, f'{median(rates):.2f}', f'{100 * (median(rates) / median(baseline) - 1):+.2f}',
-               wins if app != 'slim' else '-', *(f'{t:.3f}' for t in times), sum(int(row['responses']) for row in rows)]
+        result = [app, f'{median(rates):.2f}', f'{100 * (median(rates) / median(baseline) - 1):+.2f}',
+                  wins if app != 'slim' else '-', *(f'{t:.3f}' for t in times), sum(int(row['responses']) for row in rows)]
+        if p99:
+            # Compare unrounded window percentiles. Pair rounds by number, independent of execution order.
+            tails = [float(row['p99_us']) for row in rows]
+            faster = sum(t < s for t, s in zip(tails, reference))
+            result.extend([f'{100 * (median(tails) / median(reference) - 1):+.2f}', faster if app != 'slim' else '-'])
+        yield result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('files', nargs='*', type=Path, default=[Path(__file__).with_name('paired.csv')])
+    parser.add_argument('--p99', action='store_true', help='Append p99 vs Slim (negative is faster) and lower-p99 rounds')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--orders-only', action='store_true', help='Read fresh orders-only files')
     mode.add_argument('--profile-cost', action='store_true', help='Read the separate orders-with-names measurement')
     args = parser.parse_args()
     groups = samples(args.files, args.orders_only, args.profile_cost)
-    print('revision\tseries\tclients\troute\tapp\trps\tvs_slim_pct\twins\tp50_ms\tp95_ms\tp99_ms\tresponses')
+    header = 'revision\tseries\tclients\troute\tapp\trps\tvs_slim_pct\twins\tp50_ms\tp95_ms\tp99_ms\tresponses'
+    print(header + ('\tp99_vs_slim_pct\tp99_wins' if args.p99 else ''))
     for key in sorted(groups):
-        for result in summarize(groups[key]):
+        for result in summarize(groups[key], p99=args.p99):
             print(*key, *result, sep='\t')
 
 

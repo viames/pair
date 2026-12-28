@@ -111,6 +111,20 @@ PHP);
 
 	}
 
+	/** Decode the action and each remaining parameter once, keeping the empty action separator. */
+	public function testActionParameters(): void {
+
+		$result = $this->runRouterSnippet(<<<'PHP'
+$router = \Pair\Core\Router::getInstance();
+(new \ReflectionProperty($router, 'url'))->setValue($router, '/catalog//page-3/%252F/noLog/0');
+$router->parseRoutes();
+echo json_encode([$router->getAction(), $router->getPage(), $router->sendLog(), $router->getParam(0), $router->getParam(1)]);
+PHP);
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame(['', 3, false, '%2F', '0'], $this->decodeJson($result['stdout']));
+
+	}
+
 	/**
 	 * Verify repeated path separators cannot produce an empty module while query values remain unchanged.
 	 */

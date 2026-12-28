@@ -21,11 +21,8 @@ final class FilesystemMetadata {
 	 */
 	public static function fileExists(string $path): bool {
 
-		if (!array_key_exists($path, self::$fileExists)) {
-			self::$fileExists[$path] = file_exists($path);
-		}
-
-		return self::$fileExists[$path];
+		// Negative lookups are cached too. A missing route must stay missing until invalidation.
+		return self::$fileExists[$path] ??= \file_exists($path);
 
 	}
 

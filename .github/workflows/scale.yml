@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/scale.yml'
       - 'docs/benchmarks/pair-5/scale.py'
+      - 'docs/benchmarks/pair-5/paired.py'
       - 'docs/benchmarks/pair-5/check_auth.py'
       - 'docs/benchmarks/pair-5/profile_cost.py'
 permissions:
@@ -79,6 +80,16 @@ jobs:
               measure --clients "$CASE" --orders-payload profile --configured --output "scale-$CASE-configured.csv"
               measure --clients "$CASE" --output "scale-$CASE.csv" ;;
           esac
+      - name: Compare unrounded p99 values against Slim
+        if: matrix.clients != 'orders' && matrix.clients != 'names'
+        run: |
+          {
+            echo '### Full profile and 20 orders with prepared settings'
+            echo 'Lower p99 is better. A negative p99 difference favors Pair.'
+            echo '```'
+            python3 -B docs/benchmarks/pair-5/paired.py --p99 scale-*-configured.csv
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: scale-${{ matrix.clients }}

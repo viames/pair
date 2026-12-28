@@ -337,6 +337,16 @@ For the opt-in GET profile and name cases, use the [profile commands](profiles.m
 To measure both `.env` and `Application::fromConfig()`, use the
 [configuration comparison](startup.md#reproduce).
 
+Add `--p99` to `paired.py` to see the percentage difference between
+median p99 latencies and how many of the five rounds beat Slim on p99.
+A negative difference means lower latency. Run each series separately.
+
+```sh
+bench=docs/benchmarks/pair-5
+python3 -B "$bench/paired.py" --p99 "$bench/startup-linux-a.csv"
+python3 -B "$bench/paired.py" --p99 "$bench/startup-linux-b.csv"
+```
+
 To reproduce the separate 32-client test with deferred name loading, run the
 following from the repository root. The [runner](profile_cost.py) adapts
 a temporary copy of the kit and checks the additional SQL statement.

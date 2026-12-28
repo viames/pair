@@ -869,13 +869,11 @@ class Application {
 	 */
 	public static function getInstance(): Application {
 
-		// could be this class or inherited
-		$class = get_called_class();
-
+		// Resolve the application class only on the first request for the singleton.
 		if (!isset(static::$instance)) {
+			$class = static::class;
 			static::$instance = new $class();
 		}
-
 		return static::$instance;
 
 	}
@@ -1047,7 +1045,7 @@ class Application {
 		$controllerFile = $this->getModuleControllerFile($name);
 
 		// check if API has been called
-		if (!trim($name) or $name != $router->module or !$controllerFile) {
+		if (!\trim($name) or $name != $router->module or !$controllerFile) {
 			return;
 		}
 
@@ -1063,12 +1061,12 @@ class Application {
 
 		// Parse once. A supplied bearer takes precedence over every session identifier.
 		$bearerToken = AuthorizationHeader::legacyBearer($request->header('Authorization'));
-		$sid = null !== $bearerToken ? null : (trim((string)(Router::get('sid') ?? '')) ?: $request->sessionIdentifier());
+		$sid = null !== $bearerToken ? null : (\trim((string)(Router::get('sid') ?? '')) ?: $request->sessionIdentifier());
 
 		// Resolve a custom controller class from the module manifest when one is declared.
 		$ctlName = $this->getModuleControllerClass($name, $name . 'Controller');
 
-		if (!class_exists($ctlName)) {
+		if (!\class_exists($ctlName)) {
 			print ApiResponse::localizedMessage('API_CONTROLLER_CLASS_INCORRECT');
 			exit();
 		}
@@ -1090,9 +1088,9 @@ class Application {
 
 		// Evaluate the public hook once, with the same precedence as the authentication chain.
 		$public = (null === $bearerToken
-			and !in_array($routeAction, ['auth', 'signup'], true)
+			and !\in_array($routeAction, ['auth', 'signup'], true)
 			and $apiCtl instanceof \Pair\Api\ApiController
-			and (('whatsappWebhook' == $routeAction and method_exists($apiCtl, $action))
+			and (('whatsappWebhook' == $routeAction and \method_exists($apiCtl, $action))
 				or $apiCtl->allowsUnauthenticatedAction((string)$routeAction, $action)));
 
 		// A bearer is validated independently of the web session store, even with a sid.
@@ -1106,7 +1104,7 @@ class Application {
 
 			// Account operations, writes and application-specific hooks retain eager hydration.
 			$deferProfile = (self::class === static::class and 'GET' === $request->method()
-				and !in_array($routeAction, ['auth', 'signup'], true));
+				and !\in_array($routeAction, ['auth', 'signup'], true));
 			// Only the controller can opt an action into the public fields of this exact login snapshot.
 			$withProfile = ($deferProfile and $apiCtl instanceof \Pair\Api\ApiController
 				and \in_array($routeAction, $apiCtl::BEARER_PROFILE_ACTIONS, true));
@@ -1144,7 +1142,7 @@ class Application {
 
 				// Mobile auth is bearer-based and must not create PHP session cookies.
 
-			} else if ('passkey' == $param and in_array((string)$router->getParam(1), ['options', 'verify'], true)) {
+			} else if ('passkey' == $param and \in_array((string)$router->getParam(1), ['options', 'verify'], true)) {
 
 				// Native passkey login uses an opaque cookie-free challenge flow.
 
@@ -1157,7 +1155,7 @@ class Application {
 
 				// Mobile refresh uses refresh tokens and must not create PHP session cookies.
 
-			} else if (in_array((string)$param, ['me', 'passkeys'], true)) {
+			} else if (\in_array((string)$param, ['me', 'passkeys'], true)) {
 
 				$this->sendApiError(
 					'AUTH_TOKEN_MISSING',
@@ -1228,25 +1226,12 @@ class Application {
 
 		try {
 
-			$response = null;
-
-			// Trace API action dispatch without changing the explicit response contract.
-			$response = Observability::trace('api.controller', function () use ($apiCtl, $action): mixed {
-
-				// run middleware pipeline for ApiController subclasses
-				if ($apiCtl instanceof \Pair\Api\ApiController) {
-					// Preserve middleware ownership of the final action call.
-					return $apiCtl->runMiddleware(function () use ($apiCtl, $action): mixed {
-						return $apiCtl->$action();
-					});
-				}
-
-				return $apiCtl->$action();
-
-			}, [
-				'module' => $name,
-				'action' => str_replace('Action', '', $action),
-			]);
+			// Only tracing needs the extra callback and attributes. Both paths run the same middleware.
+			$response = Observability::isEnabled()
+				? Observability::trace('api.controller', fn() => $this->invokeApi($apiCtl, $action), [
+					'module' => $name, 'action' => \str_replace('Action', '', $action)
+				])
+				: $this->invokeApi($apiCtl, $action);
 
 			if ($response instanceof ResponseInterface) {
 				$response->send();
@@ -1263,6 +1248,16 @@ class Application {
 		}
 
 		exit();
+
+	}
+
+	/** Keep the final action inside the controller's middleware, including custom overrides. */
+	private function invokeApi(object $controller, string $action): mixed {
+
+		if ($controller instanceof \Pair\Api\ApiController) {
+			return $controller->runMiddleware(fn() => $controller->$action());
+		}
+		return $controller->$action();
 
 	}
 
@@ -2019,11 +2014,20 @@ class Application {
 	 */
 	final public function run(): void {
 
-		// Trace the full non-terminating request lifecycle when instrumentation is enabled.
-		Observability::trace('app.run', function (): void {
-			$this->initializeController();
-			$this->renderTemplate();
-		});
+		// Skip callback allocation on the ordinary path, keeping the complete lifecycle in the trace.
+		if (Observability::isEnabled()) {
+			Observability::trace('app.run', $this->dispatchRequest(...));
+		} else {
+			$this->dispatchRequest();
+		}
+
+	}
+
+	/** Run both stages in the same order with and without tracing. */
+	private function dispatchRequest(): void {
+
+		$this->initializeController();
+		$this->renderTemplate();
 
 	}
 
@@ -2037,7 +2041,7 @@ class Application {
 
 		$router = Router::getInstance();
 
-		if (in_array($router->module, $this->apiModules)) {
+		if (\in_array($router->module, $this->apiModules)) {
 			$this->handleApiRequest();
 			return;
 		}

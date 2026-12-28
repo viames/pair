@@ -244,11 +244,7 @@ class Router {
 	 */
 	public static function getInstance(): self {
 
-		if (!isset(self::$instance)) {
-			self::$instance = new self();
-		}
-
-		return self::$instance;
+		return self::$instance ??= new self();
 
 	}
 
@@ -422,10 +418,10 @@ class Router {
 	 */
 	private function getParameters(): array {
 
-		$url = ($this->url and '/' == $this->url[0]) ? substr($this->url,1) : (string)$this->url;
+		$url = ($this->url and '/' == $this->url[0]) ? \substr($this->url, 1) : (string)$this->url;
 
 		// split parameters by slash
-		return explode('/', $url);
+		return \explode('/', $url);
 
 	}
 
@@ -507,19 +503,19 @@ class Router {
 	 */
 	private function parseCgiParameters(): void {
 
-		if (false === strpos((string)$this->url, '?')) {
+		if (false === \strpos((string)$this->url, '?')) {
 			return;
 		}
 
-		$temp = explode('?', (string)$this->url, 2);
+		$temp = \explode('?', (string)$this->url, 2);
 		$this->url = $temp[0];
 
-		if (!array_key_exists(1, $temp) or '' === $temp[1]) {
+		if (!\array_key_exists(1, $temp) or '' === $temp[1]) {
 			return;
 		}
 
 		$queryParams = [];
-		parse_str($temp[1], $queryParams);
+		\parse_str($temp[1], $queryParams);
 
 		// Store decoded CGI parameters so getUrl() can safely encode them once.
 		foreach ($queryParams as $key => $value) {
@@ -714,14 +710,14 @@ class Router {
 			$routeMatches1 = $this->parseCustomRoutes($params, APPLICATION_PATH . '/routes.php');
 
 			// set module and define the MODULE_PATH constant
-			if (!defined('MODULE_PATH') and isset($params[0])) {
-				$this->setModule(urldecode($params[0]));
+			if (!\defined('MODULE_PATH') and isset($params[0])) {
+				$this->setModule(\urldecode($params[0]));
 			}
 
 			$routeMatches2 = false;
 
 			// try matches in module specifics routes.php file
-			if (defined('MODULE_PATH')) {
+			if (\defined('MODULE_PATH')) {
 				$routeMatches2 = $this->parseCustomRoutes($params, APPLICATION_PATH . '/' . MODULE_PATH . 'routes.php', true);
 			}
 
@@ -742,7 +738,7 @@ class Router {
 
 			if ($span) {
 				Observability::finish($span, [
-					'exception' => get_class($e),
+					'exception' => \get_class($e),
 				], 'error');
 			}
 			throw $e;
@@ -756,70 +752,43 @@ class Router {
 	 */
 	private function normalizePathSeparators(): void {
 
-		if (!$this->url or !str_contains($this->url, '//')) {
+		if (!$this->url or !\str_contains($this->url, '//')) {
 			return;
 		}
 
 		// Keep one internal empty segment because legacy default-action URLs use /module//param.
-		$this->url = preg_replace('#^/{2,}#', '/', $this->url) ?? $this->url;
-		$this->url = preg_replace('#/{3,}#', '/', $this->url) ?? $this->url;
+		$this->url = \preg_replace('#^/{2,}#', '/', $this->url) ?? $this->url;
+		$this->url = \preg_replace('#/{3,}#', '/', $this->url) ?? $this->url;
 
 	}
 
 	/**
-	 * Populates router variables by standard parameter login.
+	 * Populate the standard action, flags and route parameters.
 	 *
 	 * @param string[] $params List of URL parameters.
 	 */
 	private function parseStandardRoutes(array $params): void {
 
-		// set module, action and page nr by parameters
-		foreach ($params as $pos => $value) {
+		// The module is resolved before this point. Only segments after the action can be parameters.
+		if (!isset($params[1])) {
+			return;
+		}
 
-			switch ($pos) {
-
-				case 0:
-
-					// module name, nothing to do here
-					break;
-
-				case 1:
-
-					$this->action = urldecode($value);
-					break;
-
-				default:
-
-					$param = urldecode($value);
-
-					// flag to not send back log (useful for AJAX)
-					if ('noLog' == $param) {
-
-						$this->sendLog = false;
-					
-					// ordering
-					} else if ('order-' == substr($param, 0, 6)) {
-					
-						$nr = intval(substr($param, 6));
-						if ($nr) $this->setOrder($nr);
-					
-					// pagination
-					} else if ('page-' == substr($param, 0, 5)) {
-					
-						$nr = intval(substr($param, 5));
-						$this->setPage($nr);
-					
-					} else {
-					
-						if ('' !== $param) {
-							$this->vars[] = $param;
-						}
-					
-					}
-					break;
-
+		$this->action = \urldecode($params[1]);
+		for ($pos = 2, $count = \count($params); $pos < $count; $pos++) {
+			$param = \urldecode($params[$pos]);
+			if ('noLog' === $param) {
+				$this->sendLog = false;
+			} else if (\str_starts_with($param, 'order-')) {
+				$order = (int)\substr($param, 6);
+				if ($order) {
+					$this->setOrder($order);
+				}
+			} else if (\str_starts_with($param, 'page-')) {
+				$this->setPage((int)\substr($param, 5));
+			} else if ('' !== $param) {
+				$this->vars[] = $param;
 			}
-
 		}
 
 	}
@@ -870,7 +839,7 @@ class Router {
 	/** Match an exact path or a descendant of a nonempty prefix at a slash boundary. */
 	public static function matchesPrefix(string $path, string $prefix): bool {
 
-		return ($path === $prefix or ('' !== $prefix and str_starts_with($path, $prefix . '/')));
+		return ($path === $prefix or ('' !== $prefix and \str_starts_with($path, $prefix . '/')));
 
 	}
 

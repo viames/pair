@@ -12,6 +12,26 @@ use Pair\Tests\Support\TestCase;
  */
 class InputTest extends TestCase {
 
+	/** Skip server metadata and non-scalars, preserving duplicate precedence and zero values. */
+	public function testHeaderSnapshot(): void {
+
+		$_SERVER = [
+			0 => 'ignored', 'SERVER_NAME' => 'ignored', 'HTTP_X_SKIP' => [],
+			'HTTP_CONTENT_TYPE' => 'text/plain', 'CONTENT_TYPE' => 'application/json',
+			'CONTENT_LENGTH' => 33, 'HTTP_CONTENT_LENGTH' => 0, 'HTTP_X_ENABLED' => true,
+			'HTTP_X_REQUEST_ID' => 'first', 'HTTP_X_MISSING' => null
+		];
+		$_POST = [];
+		$input = Input::fromGlobals('{"ok":true}');
+		$_SERVER['HTTP_X_REQUEST_ID'] = 'second';
+		$this->assertSame([
+			'content-type' => 'application/json', 'content-length' => '0',
+			'x-enabled' => '1', 'x-request-id' => 'first'
+		], $input->headers());
+		$this->assertSame(['ok' => true], $input->body());
+
+	}
+
 	/** Numeric fields keep their keys and the body still takes precedence. */
 	public function testNumericKeys(): void {
 

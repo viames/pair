@@ -44,7 +44,7 @@ final readonly class Input {
 	 */
 	public function __construct(string $method = 'GET', array $query = [], array $body = [], array $headers = []) {
 
-		$this->method = strtoupper($method);
+		$this->method = \strtoupper($method);
 		$this->query = $query;
 		$this->body = $body;
 		$this->headers = $headers;
@@ -59,10 +59,10 @@ final readonly class Input {
 		$headers = self::extractHeaders($_SERVER ?? []);
 		$body = $_POST ?? [];
 
-		if (!count($body) and self::isJsonRequest($headers)) {
+		if (!\count($body) and self::isJsonRequest($headers)) {
 
-			if (is_null($rawBody)) {
-				$rawBody = file_get_contents('php://input') ?: '';
+			if (\is_null($rawBody)) {
+				$rawBody = \file_get_contents('php://input') ?: '';
 			}
 
 			$body = self::parseJsonBody($rawBody);
@@ -311,23 +311,20 @@ final readonly class Input {
 
 		$headers = [];
 
+		// Most server entries are not headers. Keep the original iteration order for duplicate names.
 		foreach ($server as $key => $value) {
-
-			if (!is_string($key) or !is_scalar($value)) {
+			if (!\is_string($key)) {
 				continue;
 			}
-
-			if (str_starts_with($key, 'HTTP_')) {
-				$headerName = strtolower(str_replace('_', '-', substr($key, 5)));
-				$headers[$headerName] = (string)$value;
-				continue;
+			if (\str_starts_with($key, 'HTTP_')) {
+				if (\is_scalar($value)) {
+					$headers[\strtolower(\str_replace('_', '-', \substr($key, 5)))] = (string)$value;
+				}
+			} else if ('CONTENT_TYPE' === $key and \is_scalar($value)) {
+				$headers['content-type'] = (string)$value;
+			} else if ('CONTENT_LENGTH' === $key and \is_scalar($value)) {
+				$headers['content-length'] = (string)$value;
 			}
-
-			if (in_array($key, ['CONTENT_TYPE', 'CONTENT_LENGTH'], true)) {
-				$headerName = strtolower(str_replace('_', '-', $key));
-				$headers[$headerName] = (string)$value;
-			}
-
 		}
 
 		return $headers;
