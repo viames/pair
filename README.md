@@ -1,4 +1,4 @@
-[![Pair 5 — Build blazing-fast PHP apps with coding agents](https://raw.githubusercontent.com/viames/pair/v5/.github/assets/cover-pair-5.jpg)](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md)
+[![Pair 5 — Build blazing-fast PHP apps with coding agents](https://raw.githubusercontent.com/viames/pair/v5/.github/assets/cover-pair-5.jpg)](https://viames.github.io/pair/docs/benchmarks/pair-5/)
 
 # Pair 5
 
@@ -7,22 +7,38 @@
 Pair 5 **5.0.0-alpha.2** is a development preview for server-rendered apps and APIs. Use the same
 [Pair skills](#pair-for-coding-agents) with Claude Code, Codex or another coding agent.
 
-- **25K+ JSON requests/s.** The full edition served 25,046 requests per second
-  on a public JSON endpoint in a 60-second local HTTP test on Apple M4 with
-  four PHP-FPM workers and 16 concurrent clients.
 - **Zero third-party Composer packages required at runtime.** Both editions
   use PHP extensions. Install `psr/log` 2 or 3 for optional PSR-3 support.
 - **Under 900 KiB for Pair 5 API.** The [installation test](https://github.com/viames/pair/blob/v5/tests/Integration/Composer/README.md)
   counts all regular files in an optimized `vendor/`, including the autoloader and CLI.
+  A fresh Packagist install of the `5.0.0-alpha.2` API package measured **890.7 KiB**.
 
-[Explore the interactive comparison](https://viames.github.io/pair/docs/benchmarks/pair-5/) ·
-[See the results and reproduce the benchmark](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md)
-comparing Pair 5 with Laravel, Symfony, Slim, CodeIgniter and CakePHP.
+## Pair 5.0.0-alpha.2 benchmarks on Apple M4
 
-The Apple M4 results use the earlier `1e92f7f` build. A fresh Packagist
-install of [Pair 5 API](https://packagist.org/packages/viames/pair-api)
-alpha.2 measured **890.7 KiB**. The [alpha.2 results](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md#linux-http-results-for-alpha2)
-and the newer development build are measured separately.
+[Compare all six scenarios](https://viames.github.io/pair/docs/benchmarks/pair-5/) ·
+[Methodology, confirmation runs and CSV data](https://viames.github.io/pair/docs/benchmarks/pair-5/alpha2-m4/)
+
+The table shows median HTTP requests per second across five starts in the main
+series. The local test used Apple M4, PHP 8.5.12, four PHP-FPM workers and 16
+concurrent clients. Both Pair editions use the published `5.0.0-alpha.2` packages.
+Bold indicates the highest median in each column.
+
+| Framework | Public JSON | Escaped HTML | 20 public rows | API key | Bearer profile | Bearer + 20 orders |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pair 5 | 21,471 | **25,832** | 6,278 | **12,909** | **12,725** | 3,611 |
+| Pair 5 API | **22,954** | 25,264 | **6,416** | 11,761 | 12,681 | **3,742** |
+| Slim 4.16.3 | 20,425 | 22,988 | 5,443 | 12,294 | 12,442 | 3,593 |
+| CakePHP 5.4.6 | 13,404 | 15,417 | 5,771 | 9,053 | 9,580 | 3,278 |
+| Symfony 8.2.2 | 11,356 | 14,305 | 5,626 | 9,016 | 9,100 | 3,261 |
+| CodeIgniter 4.7.7 | 8,389 | 10,713 | 5,071 | 7,042 | 6,890 | 2,996 |
+| Laravel 13.49.0 | 4,806 | 5,456 | 3,570 | 4,462 | 4,411 | 2,248 |
+
+[Linux results for the tagged release](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md#linux-http-results-for-alpha2)
+
+## Development build benchmarks
+
+On Apple M4, the [development build `1e92f7f`](https://viames.github.io/pair/docs/benchmarks/pair-5/?mode=http)
+served 25,046 public JSON requests per second in a separate 60-second run of the full edition.
 
 In a [Linux benchmark against Slim 4.16.3](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/tail.md),
 both **Pair 5 development builds** delivered **lower p99 latency and higher
