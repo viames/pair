@@ -1,0 +1,47 @@
+name: Pair and Slim under load
+on:
+  workflow_dispatch:
+  push:
+    branches: [v5]
+    paths:
+      - '.github/workflows/scale.yml'
+      - 'docs/benchmarks/pair-5/scale.py'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        clients: [32, 64, 128]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: curl, mbstring, intl, pdo_mysql, zip, opcache
+          coverage: none
+      - name: Install local test services
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends apache2-bin php8.5-fpm mysql-server-core-8.0 mysql-client-core-8.0
+          ln -s /usr/sbin/apache2 "$RUNNER_TEMP/httpd"
+          ln -s /usr/sbin/php-fpm8.5 "$RUNNER_TEMP/php-fpm"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          php -v
+          mysql --version
+          apache2 -v
+          lscpu | head -25
+      - name: Run checked 30-second HTTP windows
+        env:
+          HTTPD_MODULES: /usr/lib/apache2/modules
+        run: python3 -B docs/benchmarks/pair-5/scale.py --clients ${{ matrix.clients }} --output scale-${{ matrix.clients }}.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-${{ matrix.clients }}
+          path: scale-*.csv
+          if-no-files-found: error

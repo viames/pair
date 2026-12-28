@@ -75,6 +75,19 @@ files in `vendor/`, excluding symlinks. Composer metadata can vary by version
 and installation path. Both editions installed with zero additional Composer
 packages. [PHP extensions](../../../README.md#requirements) are still required.
 
+## Compare a checkout under load
+
+Run `python3 -B docs/benchmarks/pair-5/scale.py --clients 32 --seconds 30 --output scale-32.csv`
+from the repository root. Repeat with 64 and 128 clients and a fresh output name.
+Use the same requirements as the kit below, including Apache with the event MPM.
+The [Linux workflow](../../../.github/workflows/scale.yml) runs each client count
+on a separate Ubuntu host. Compare frameworks within a host. Each case gets one
+30-second window after warm-up, alternating two identities and checking every
+response. The CSV includes p50, p95 and p99 (microseconds), rate, SQL statement
+count, peak PHP memory and installed bytes. These measurements rebuild Pair and
+Pair API from the checkout and preserve the original Slim lock. They are separate
+from the published 16-client snapshot.
+
 ## Reproduce the comparison
 
 The [kit](pair-5-http.zip?raw=1) contains both measured Pair packages,
