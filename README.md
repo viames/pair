@@ -4,6 +4,11 @@
 
 **Build fast PHP apps with coding agents**
 
+> **Pair 5 preview** · [Try the new starter](https://github.com/viames/pair/tree/v5#try-pair-5) · [Explore the benchmarks](https://viames.github.io/pair/docs/benchmarks/pair-5/)
+>
+> Pair 5 served 25,046 JSON requests/s in a 60-second local HTTP test on Apple M4.
+> Pair 4 remains the stable release.
+
 Pair is an open-source PHP framework for server-rendered applications, with
 explicit architecture and no required frontend build step.
 
