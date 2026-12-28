@@ -5,6 +5,13 @@
 [CI](https://github.com/viames/pair/actions/runs/52321835593) ·
 [Previous run](startup.md) · [Benchmark index](README.md)
 
+[Interactive chart (HTML)](Pair-5-Slim-p99.html) ·
+[Local comparison scripts and samples (ZIP)](Pair-5-p99-controllo.zip)
+
+Both downloads are in Italian. Use GitHub’s **Download raw file** button
+and open the chart offline. The ZIP includes the three Mac comparisons
+with the previous code and instructions in `LEGGIMI.md`.
+
 **Both Pair 5 development builds had lower p99 latency and higher
 throughput than Slim in all six Linux comparisons with prepared settings.**
 Median p99 was 2.85% to 6.84% lower for the full edition and 1.93% to
