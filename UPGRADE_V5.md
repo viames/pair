@@ -10,12 +10,16 @@ Use PHP 8.4.1 or later within PHP 8, Composer 2.2 or newer and the PHP
 extensions `curl`, `intl`, `json`, `mbstring`, `pdo` and `pdo_mysql`.
 The full edition includes browser assets, web page helpers, the CLI and
 optional service adapters. Both editions provide the API and index CLI.
-The [new starter](https://github.com/viames/pair-starter) runs a local demo
-without a database. The stable `viames/pair_boilerplate` still targets Pair 4.
+
+For a new web application with MySQL and an administrator account, follow the
+[Pair Boilerplate 5.0.0-alpha.2 setup guide](https://github.com/viames/pair/wiki/Pair-5-preview#create-a-web-application-with-mysql).
+The stable 4.x boilerplate remains available for Pair 4.
+
+For a local demo without a database, use [Pair Starter](https://github.com/viames/pair-starter).
 
 ```sh
-composer create-project viames/pair-starter my-app 5.0.0-alpha.2
-cd my-app
+composer create-project viames/pair-starter pair-demo 5.0.0-alpha.2
+cd pair-demo
 php pair serve
 ```
 

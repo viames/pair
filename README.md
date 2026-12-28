@@ -31,18 +31,44 @@ led a separate local test that also returned the customer's name.
 
 ## Try Pair 5
 
-With [PHP and Composer](#requirements), start a local app without a running database.
+### Create a web application with MySQL
+
+[Pair Boilerplate 5.0.0-alpha.2](https://github.com/viames/pair_boilerplate/releases/tag/5.0.0-alpha.2)
+installs the full `viames/pair` package with sign-in, user and group management,
+permissions, localization, migrations and a REST API.
+
+Install the [requirements](#requirements) plus the PHP `fileinfo` extension.
+Enable Apache `mod_rewrite` and `.htaccess` overrides, then run these commands
+from your local Apache document root.
 
 ```sh
-composer create-project viames/pair-starter my-app 5.0.0-alpha.2
+composer create-project viames/pair_boilerplate my-app 5.0.0-alpha.2
 cd my-app
+composer show viames/pair
+```
+
+Open `http://localhost/my-app/` or your virtual host URL. Use a new or empty
+MySQL database and save the generated administrator password. Sign in, change
+the password and run **Self test**. Commit the new application's `composer.lock`
+and keep `.env` private.
+
+The [Pair 5 setup guide](https://github.com/viames/pair/wiki/Pair-5-preview#create-a-web-application-with-mysql)
+walks you through the installer and your first module.
+
+### Try the local demo without MySQL
+
+With [PHP and Composer](#requirements), use [Pair Starter](https://github.com/viames/pair-starter)
+to explore a local API example.
+
+```sh
+composer create-project viames/pair-starter pair-demo 5.0.0-alpha.2
+cd pair-demo
 php pair serve
 ```
 
 Open [the welcome page](http://127.0.0.1:8080/) and try [GET /api/health](http://127.0.0.1:8080/api/health).
-Expect `{"ok":true}`. Run `composer test` in a second terminal for the
-authenticated customers example. See the [starter](https://github.com/viames/pair-starter)
-for the Git fallback and local-only scope.
+Expect `{"ok":true}`. Run `composer test` in a second terminal from `pair-demo`
+for the authenticated customers example.
 
 For an existing test project, [choose full or API](UPGRADE_V5.md#installation).
 Use [Pair 4](#quick-start-for-stable-pair-4) for the stable line.
@@ -50,7 +76,8 @@ Use [Pair 4](#quick-start-for-stable-pair-4) for the stable line.
 [Website](https://viames.github.io/pair/) ·
 [Packagist](https://packagist.org/packages/viames/pair) ·
 [Documentation](https://github.com/viames/pair/wiki) ·
-[Pair 5 starter](https://github.com/viames/pair-starter) ·
+[Pair Boilerplate](https://packagist.org/packages/viames/pair_boilerplate#5.0.0-alpha.2) ·
+[Pair Starter](https://github.com/viames/pair-starter) ·
 [Pair plugin for coding agents](#pair-for-coding-agents) ·
 [Releases](https://github.com/viames/pair/releases) ·
 [Security](https://github.com/viames/pair/blob/main/SECURITY.md)
@@ -105,7 +132,7 @@ With the [requirements](#requirements) installed, create an application with
 authentication, ACL, migrations and localization:
 
 ```sh
-composer create-project viames/pair_boilerplate my-project
+composer create-project viames/pair_boilerplate my-project "^4.0"
 cd my-project
 ```
 
@@ -116,7 +143,7 @@ application's own `composer.lock`; commit that lock with your application.
 1. Serve the project through Apache with `mod_rewrite` and `.htaccess` overrides
    enabled. If it is inside your local document root, open
    `http://localhost/my-project/`; otherwise use your configured virtual-host URL.
-   See the [starter setup](https://github.com/viames/pair_boilerplate#installation)
+   See the [starter setup](https://github.com/viames/pair_boilerplate/blob/4.0.0/README.md#apache-configuration)
    for the Apache configuration.
 2. Follow the browser installer using a dedicated new or empty MySQL database
    and an account permitted to initialize it. The installer imports the schema and seed data,
@@ -333,8 +360,9 @@ composer test:install
 
 The [installation check](tests/Integration/Composer/README.md) tests both
 Composer editions offline in clean consuming projects and requires PHP `zip`.
-Use the optional starter check only with a checkout whose Composer constraint
-accepts Pair 5. The stable Pair 4 starter still requires Pair 4.
+For the optional starter check, use a checkout of
+[Pair Boilerplate 5.0.0-alpha.2](https://github.com/viames/pair_boilerplate/tree/5.0.0-alpha.2)
+or another version that accepts Pair 5.
 
 Database compatibility has a separate real-server suite: `composer test:mysql`.
 Provision a disposable schema and a restricted account using the
@@ -359,8 +387,9 @@ Choose a guide by task:
 
 | Task | Guide |
 | --- | --- |
-| Try Pair 5 | [Install the full or API preview](UPGRADE_V5.md#installation) |
-| Start a stable Pair 4 application | [Pair 5 starter](https://github.com/viames/pair-starter), [bootstrap](https://github.com/viames/pair/wiki/index), [configuration](https://github.com/viames/pair/wiki/Configuration-file) |
+| Create a Pair 5 application | [Pair Boilerplate with MySQL](#create-a-web-application-with-mysql), [standalone demo](#try-the-local-demo-without-mysql) |
+| Add Pair 5 to an existing project | [Install the full or API preview](UPGRADE_V5.md#installation) |
+| Start a stable Pair 4 application | [Pair 4 quick start](#quick-start-for-stable-pair-4), [bootstrap](https://github.com/viames/pair/wiki/index), [configuration](https://github.com/viames/pair/wiki/Configuration-file) |
 | Work on Pair with a coding agent | [Companion plugin](#pair-for-coding-agents), [installation by agent](https://github.com/viames/pair-plugin#install), [six skills](https://github.com/viames/pair-plugin#skills) |
 | Build modules and APIs | [Wiki learning paths and class reference](https://github.com/viames/pair/wiki), [generator](https://github.com/viames/pair/wiki/Generator) |
 | Enhance server-rendered pages | [PairUI](https://github.com/viames/pair/wiki/PairUI.js), [PairMotion](https://github.com/viames/pair/wiki/PairMotion.js), [PWA and service worker](https://github.com/viames/pair/wiki/PWA) |
