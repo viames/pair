@@ -9,6 +9,7 @@ Apple M4 · 4 PHP-FPM workers · 16 concurrent clients\
 [**Explore the interactive comparison**](https://viames.github.io/pair/docs/benchmarks/pair-5/)
 
 [Apple M4 comparison](#http-requests-per-second-with-16-clients) ·
+[p99 latency](tail.md) ·
 [Prepared configuration](startup.md) ·
 [Profile and orders](profiles.md) ·
 [Authenticated reads](#authenticated-reads-on-linux) ·
@@ -45,6 +46,15 @@ database load will affect production throughput.
 
 The summary includes 1- and 4-client results, separate FastCGI measurements,
 latency percentiles in microseconds and installed sizes.
+
+## Authenticated p99 latency
+
+[See the six Linux comparisons](tail.md) at `fd69ea5`. Using prepared
+settings, both development builds had lower median p99 and higher
+throughput than Slim 4.16.3 at 32, 64 and 128 clients in both series.
+The full edition had a lower p99 in 26 of 30 rounds, Pair 5 API in 24.
+The report also covers the default `.env` configuration, the published
+alpha.2 controls and the [commands to reproduce the measurements](tail.md#reproduce).
 
 ## Prepared configuration and MySQL
 
@@ -343,8 +353,8 @@ A negative difference means lower latency. Run each series separately.
 
 ```sh
 bench=docs/benchmarks/pair-5
-python3 -B "$bench/paired.py" --p99 "$bench/startup-linux-a.csv"
-python3 -B "$bench/paired.py" --p99 "$bench/startup-linux-b.csv"
+python3 -B "$bench/paired.py" --p99 "$bench/tail-linux-a.csv"
+python3 -B "$bench/paired.py" --p99 "$bench/tail-linux-b.csv"
 ```
 
 To reproduce the separate 32-client test with deferred name loading, run the

@@ -24,13 +24,14 @@ install of [Pair 5 API](https://packagist.org/packages/viames/pair-api)
 alpha.2 measured **890.7 KiB**. The [alpha.2 results](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md#linux-http-results-for-alpha2)
 and the newer development build are measured separately.
 
-With [prepared PHP settings](https://github.com/viames/pair/blob/v5/UPGRADE_V5.md#prepared-configuration),
-both **v5 development builds** served more requests per second than Slim
-4.16.3 in [all six Linux comparisons](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/startup.md)
-returning the authenticated customer's full public profile and 20 orders.
-At 32, 64 and 128 concurrent clients, median throughput led by **1.60% to
-3.90%** for Pair 5 and **0.81% to 3.79%** for Pair 5 API. With the default
-`.env` file, each edition led in four of six comparisons.
+In a [Linux benchmark against Slim 4.16.3](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/tail.md),
+both **Pair 5 development builds** delivered **lower p99 latency and higher
+throughput in all six tests** with [prepared PHP settings](https://github.com/viames/pair/blob/v5/UPGRADE_V5.md#prepared-configuration).
+Each authenticated request returned the customer's public profile and 20
+orders. At 32, 64 and 128 concurrent clients, median p99 was **2.85% to
+6.84% lower** for Pair 5 and **1.93% to 4.46% lower** for Pair 5 API.
+With the default `.env` file, the full edition had lower p99 in six tests
+and the API edition in five.
 
 ## Try Pair 5
 
