@@ -9,6 +9,7 @@ Apple M4 · 4 PHP-FPM workers · 16 concurrent clients\
 [**Explore the interactive comparison**](https://viames.github.io/pair/docs/benchmarks/pair-5/)
 
 [Apple M4 comparison](#http-requests-per-second-with-16-clients) ·
+[Authenticated reads](#authenticated-reads-on-linux) ·
 [Linux alpha.2](#linux-http-results-for-alpha2) ·
 [Methodology](#how-we-measured) ·
 [Reproduce](#reproduce-the-comparison)
@@ -42,6 +43,108 @@ database load will affect production throughput.
 
 The summary includes 1- and 4-client results, separate FastCGI measurements,
 latency percentiles in microseconds and installed sizes.
+
+## Authenticated reads on Linux
+
+This [v5 checkout](https://github.com/viames/pair/tree/1d4741f) is newer than
+the published alpha.2. The [Linux run](https://github.com/viames/pair/actions/runs/52243307350)
+checked **8,272,256 responses** in 300 timed windows, including 1,928,406 on
+the orders endpoint. Pair 5 API occupied **914,645 bytes (893.2 KiB)** in the optimized
+`vendor/` directory, including Composer and the CLI.
+
+### Bearer and 20 orders
+
+Each request verifies the token and owner and returns the first 20 orders
+for that user. The clients alternate two users and check the status, content
+type and body of every response. Rates are median HTTP requests/s across five
+six-second windows. Bold marks the highest median in each row.
+
+- **A** ran JSON, authenticated user ID and orders on one host per client count.
+- **B** independently repeated orders at all three client counts on one host.
+  Each load started with a fresh database and the same checks.
+
+| Clients | Full alpha.2 | API alpha.2 | Full v5 | API v5 | Slim 4.16.3 | API vs Slim |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A 32 | 2,387.16 | 2,398.23 | 2,460.13 | **2,468.82** | 2,419.61 | +2.03% |
+| A 64 | 2,574.10 | 2,547.57 | 2,643.67 | **2,689.58** | 2,677.54 | +0.45% |
+| A 128 | 2,291.87 | 2,286.55 | 2,378.73 | **2,390.24** | 2,339.47 | +2.17% |
+| B 32 | 1,771.19 | 1,762.77 | **1,831.56** | 1,828.89 | 1,787.20 | +2.33% |
+| B 64 | 1,766.06 | 1,757.15 | 1,821.09 | **1,821.40** | 1,786.81 | +1.94% |
+| B 128 | 1,757.46 | 1,764.25 | 1,814.90 | **1,818.03** | 1,773.49 | +2.51% |
+
+**Pair 5 API served 0.45–2.51% more requests/s than Slim** across the
+six medians and led in 28 of 30 matched rounds. It improved on the API
+alpha.2 control by 2.94–5.57%. The full checkout led Slim in five of six
+medians. At 64 clients in A, Slim had lower p95 and p99 latency than both
+editions. It also had a lower p99 than Pair API at 128 clients in A.
+
+Each latency cell shows the median of the five p95 values followed by the
+median of the five p99 values, in milliseconds. Wins count rounds with a
+higher rate than Slim in the same round.
+
+| Clients | Full v5 p95 / p99 | API v5 p95 / p99 | Slim p95 / p99 | Full wins | API wins |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| A 32 | 14.146 / 14.724 | 14.108 / 14.744 | 14.393 / 14.991 | 5/5 | 5/5 |
+| A 64 | 26.626 / 28.851 | 26.597 / 29.425 | 25.896 / 27.878 | 1/5 | 3/5 |
+| A 128 | 55.934 / 58.652 | 55.872 / 59.688 | 56.517 / 58.993 | 5/5 | 5/5 |
+| B 32 | 18.865 / 19.698 | 18.907 / 19.925 | 19.359 / 20.207 | 5/5 | 5/5 |
+| B 64 | 36.911 / 38.657 | 36.819 / 38.410 | 37.660 / 39.200 | 5/5 | 5/5 |
+| B 128 | 72.958 / 80.053 | 72.747 / 76.767 | 75.206 / 82.465 | 5/5 | 5/5 |
+
+### Bearer and user ID
+
+The same authentication flow returns only the account ID. This removes
+the orders query and reduces the response body.
+
+| Clients | Full alpha.2 | API alpha.2 | Full v5 | API v5 | Slim 4.16.3 | API vs Slim |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 | 3,870.17 | 3,872.16 | 4,072.06 | **4,097.26** | 3,849.26 | +6.44% |
+| 64 | 3,770.33 | 3,700.40 | 3,882.98 | **3,961.08** | 3,862.50 | +2.55% |
+| 128 | 3,344.76 | 3,363.75 | **3,616.74** | 3,538.82 | 3,473.59 | +1.88% |
+
+### When the response includes the customer's name
+
+In a [separate local run](profile-cost.csv) with 32 clients, each response
+included the owner's first and last name as well as the same 20 orders.
+Pair 5 API served **5,929.66 requests/s** (−3.10% vs Slim) and the full build
+served 5,891.29 (−3.73%). Slim served 6,119.63. Both v5 builds trailed Slim in
+all five rounds. The published API and full editions served 6,101.02 and
+6,103.63 respectively.
+
+The checkout executed four statements including charset setup. The alpha.2
+builds already load the full user, and the Slim fixture selected the two
+additional fields in its existing token lookup. All three controls executed
+three statements. This test ran on an Apple M4 with PHP 8.5.12, four FPM
+workers, Apache 2.4.68 and MySQL 9.3.0. Compare only within this test.
+
+### Reading the Linux results
+
+- All hosts ran Ubuntu 24.04, Apache 2.4.58, four PHP 8.5.13 FPM workers
+  and MySQL 8.0.46. Series A used Xeon 6975P-C, EPYC 9V45 and EPYC 9V74
+  at 32, 64 and 128 clients respectively. Series B used one EPYC 7763.
+  Compare applications within each row. Small gaps can reverse on other hosts.
+- Pair checks token validity, ownership, account status and the failed-login
+  threshold on every request. Slim uses the original PDO check. Both use the
+  same parameterized orders query and execute three SQL statements including
+  charset setup. Neither caches responses, tokens or access decisions.
+- Pair reads the ID, policy and locale first. Reading other profile fields
+  such as the full name costs one additional query with a fresh check of the
+  session and policy. The [name test](#when-the-response-includes-the-customers-name) measures that cost.
+- Timings exclude password login, token issuance, TLS, writes and throttling.
+  [Separate HTTP checks](check_auth.py) enable rate limits, exercise the full
+  profile and simulate revocation between reads.
+
+Two earlier runs give context for the size of the gaps. With deferred
+profile loading alone ([`8664c1a`](https://github.com/viames/pair/actions/runs/52240393495)),
+Pair API ranged from 0.66% behind Slim to 0.36% ahead on orders. Combining
+charset setup and the identity query on compatible connections
+([`4819413`](https://github.com/viames/pair/actions/runs/52241157337)) gave
+−2.16%, +2.45% and +0.93% at 32, 64 and 128 clients. The latest checkout
+also trims request setup and avoids transferring the same owner ID twice.
+Each run has its own pinned alpha.2 controls. Hosts vary across runs.
+
+[All Linux samples from the three runs](paired.csv) ·
+[Reproduce and summarize the paired runs](#compare-a-checkout-under-load)
 
 ## Linux HTTP results for alpha.2
 
@@ -191,4 +294,34 @@ on its own Ubuntu host. Compare frameworks within a host.
 
 ```sh
 python3 -B docs/benchmarks/pair-5/scale.py --clients 32 --with-alpha --rounds 5 --seconds 6 --output paired-32.csv
+```
+
+Repeat at 64 and 128 clients with distinct output names. To reproduce series
+B, use one host for all three and add `--orders-only` to each command. This
+still runs the complete set of warm-up, policy and SQL checks. Keep the
+outputs separate from series A.
+
+```sh
+# Summarize the archived measurements, including all earlier revisions.
+python3 -B docs/benchmarks/pair-5/paired.py
+# Summarize fresh series A or B measurements in original execution order.
+python3 -B docs/benchmarks/pair-5/paired.py paired-32.csv paired-64.csv paired-128.csv
+python3 -B docs/benchmarks/pair-5/paired.py --orders-only orders-32.csv orders-64.csv orders-128.csv
+# Check IP and token limits, profile reads and live revocation outside timing.
+python3 -B docs/benchmarks/pair-5/check_auth.py
+```
+
+The [combined CSV](paired.csv) adds `revision` and `series` to the original
+measurements. Series A is `matrix` and B is `orders`. Codes `pair` and `api`
+are the two checkout builds. Codes `alpha` and `alphaapi` are the corresponding
+Packagist controls. Percentages use the ratio of the two median rates.
+
+To reproduce the separate 32-client test with the owner's name, run the
+following from the repository root. The [runner](profile_cost.py) adapts
+a temporary copy of the kit and checks the additional SQL statement.
+Use a new output name for each run.
+
+```sh
+python3 -B docs/benchmarks/pair-5/profile_cost.py names-32.csv
+python3 -B docs/benchmarks/pair-5/paired.py --profile-cost names-32.csv
 ```

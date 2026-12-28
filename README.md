@@ -21,9 +21,13 @@ comparing Pair 5 with Laravel, Symfony, Slim, CodeIgniter and CakePHP.
 
 The Apple M4 results use the earlier `1e92f7f` build. A fresh Packagist
 install of [Pair 5 API](https://packagist.org/packages/viames/pair-api)
-alpha.2 measured **890.7 KiB**. In the [Linux comparison with Slim](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md#linux-http-results-for-alpha2)
-at 32, 64 and 128 clients, both editions led on public JSON. Slim served more
-authenticated orders per second than Pair 5 API at all three client counts.
+alpha.2 measured **890.7 KiB**. The [alpha.2 results](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md#linux-http-results-for-alpha2)
+and the newer development build are measured separately.
+
+In [two Linux tests of authenticated reads](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md#authenticated-reads-on-linux),
+the **v5 development build of Pair 5 API** served 0.45–2.51% more requests/s
+than Slim 4.16.3 when returning 20 orders at 32, 64 and 128 clients. Slim
+led a separate local test that also returned the customer's name.
 
 ## Try Pair 5
 
