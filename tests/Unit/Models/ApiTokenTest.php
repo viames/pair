@@ -121,6 +121,40 @@ class ApiTokenTest extends TestCase {
 
 	}
 
+	/** An explicit public snapshot never carries secrets or primes a subsequent ORM read. */
+	public function testPublicProfile(): void {
+
+		$this->seedAccount();
+		$key = ApiToken::issueForUser($this->newLoadedUser(7), true)['accessToken'];
+		[$plain] = ApiToken::resolveBearer($key, User::class, true);
+		$this->assertNull(ApiToken::takeProfile($plain));
+		[$token, $user] = ApiToken::resolveBearer($key, User::class, true, true);
+		$this->assertSame([
+			'id' => 7, 'username' => 'example', 'email' => null, 'name' => 'Example', 'surname' => 'User'
+		], ApiToken::takeProfile($token));
+		$this->assertNull(ApiToken::takeProfile($token));
+		$this->assertTrue((new \ReflectionClass($user))->isUninitializedLazyObject($user));
+		Database::run("UPDATE users SET name = 'Current'");
+		$this->assertSame('Current User', $user->fullName);
+		$this->assertTrue(ApiToken::revokeAccess($token));
+		$this->assertNull(ApiToken::getActiveByAccessToken($key));
+
+	}
+
+	/** Missing or ineligible owners never produce a public snapshot. */
+	public function testDeniedProfile(): void {
+
+		$this->seedAccount();
+		$key = ApiToken::issueForUser($this->newLoadedUser(7), false)['accessToken'];
+		foreach (['enabled = 0', 'enabled = 1, faults = 10', 'faults = NULL', 'faults = 0, super = NULL'] as $values) {
+			Database::run('UPDATE users SET ' . $values);
+			[$token, $user] = ApiToken::resolveBearer($key, User::class, true, true);
+			$this->assertNull($user);
+			$this->assertNull(ApiToken::takeProfile($token));
+		}
+
+	}
+
 	/** A missing failed-attempt count must never be treated as zero by the projected read. */
 	public function testIncompletePolicy(): void {
 
@@ -165,13 +199,13 @@ define('BASE_TIMEZONE', 'UTC');
 $pdo = new PDO('sqlite::memory:');
 (new ReflectionProperty(Database::class, 'handler'))->setValue(Database::getInstance(), $pdo);
 $pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, enabled INTEGER, faults INTEGER,
-	locale_id INTEGER, group_id INTEGER, super INTEGER, name TEXT)');
-$pdo->exec("INSERT INTO users VALUES (7,1,0,52,1,0,'Private')");
+	locale_id INTEGER, group_id INTEGER, super INTEGER, name TEXT, surname TEXT, username TEXT, email TEXT)');
+$pdo->exec("INSERT INTO users VALUES (7,1,0,52,1,0,'Private','Person','person',NULL)");
 $pdo->exec('CREATE TABLE api_tokens (id INTEGER PRIMARY KEY, user_id INTEGER, access_token_hash TEXT,
 	access_expires_at TEXT, revoked_at TEXT)');
 $key = ApiToken::generateToken();
 Database::run("INSERT INTO api_tokens VALUES (3,7,?,'2099-01-01 00:00:00',NULL)", [ApiToken::hashToken($key)]);
-[, $user] = ApiToken::resolveBearer($key, User::class, true);
+[, $user] = ApiToken::resolveBearer($key, User::class, true, $snapshot);
 if (7 !== $user?->id) {
 	exit(2);
 }
@@ -193,10 +227,13 @@ PHP;
 			'UPDATE users SET locale_id = 9',
 			'DELETE FROM users'
 		] as $change) {
-			$result = $this->runPhpSnippet('$change = ' . var_export($change, true) . ";\n" . $script);
-			$this->assertSame(0, $result['exitCode'], $change . ': ' . $result['stderr']);
-			$this->assertSame(401, json_decode($result['stdout'], true)['status'] ?? null, $change);
-			$this->assertStringNotContainsString('Private', $result['stdout']);
+			foreach ([false, true] as $snapshot) {
+				$setup = '$snapshot = ' . var_export($snapshot, true) . '; $change = ' . var_export($change, true) . ";\n";
+				$result = $this->runPhpSnippet($setup . $script);
+				$this->assertSame(0, $result['exitCode'], $change . ': ' . $result['stderr']);
+				$this->assertSame(401, json_decode($result['stdout'], true)['status'] ?? null, $change);
+				$this->assertStringNotContainsString('Private', $result['stdout']);
+			}
 		}
 
 	}

@@ -96,6 +96,15 @@ Reading another user field triggers one extra join, guarded by token ID,
 owner, digest, expiry, revocation and the original account policy. A mismatch
 returns HTTP 401. Account routes, writes and custom hooks retain eager loading.
 
+A controller can declare `public const array BEARER_PROFILE_ACTIONS = ['orders'];`
+to capture the public profile with the original identity check on specific
+built-in GET actions. The protected `$this->bearerProfile` array contains
+only `id`, `username`, `email`, `name` and `surname`. It describes the account
+at authentication time. Use `requireAuth()` for identity and access policy.
+Registration of application middleware disables the snapshot. If it is null,
+the usual `User` access path is available. The snapshot never initializes
+ORM fields. A later `User` profile read still checks the live token and policy.
+
 Authorization runs on each request. Token metadata loads only when accessed,
 with a second check of the token ID, owner, digest, expiration and revocation.
 A concurrent rotation therefore cannot expose the replacement token.

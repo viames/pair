@@ -7,16 +7,17 @@ on:
       - '.github/workflows/scale.yml'
       - 'docs/benchmarks/pair-5/scale.py'
       - 'docs/benchmarks/pair-5/check_auth.py'
+      - 'docs/benchmarks/pair-5/profile_cost.py'
 permissions:
   contents: read
 jobs:
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 24
     strategy:
       fail-fast: false
       matrix:
-        clients: [32, 64, 128, orders]
+        clients: [32, 64, 128, orders, names, profile]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,19 +49,29 @@ jobs:
         env:
           HTTPD_MODULES: /usr/lib/apache2/modules
         run: python3 -B docs/benchmarks/pair-5/check_auth.py
-      - name: Independently repeat authenticated orders on one host
-        if: matrix.clients == 'orders'
-        env:
-          HTTPD_MODULES: /usr/lib/apache2/modules
-        run: |
-          for n in 32 64 128; do
-            python3 -B docs/benchmarks/pair-5/scale.py --clients "$n" --orders-only --with-alpha --rounds 5 --seconds 6 --output "scale-$n.csv"
-          done
       - name: Run five checked six-second windows per case
-        if: matrix.clients != 'orders'
         env:
           HTTPD_MODULES: /usr/lib/apache2/modules
-        run: python3 -B docs/benchmarks/pair-5/scale.py --clients ${{ matrix.clients }} --with-alpha --rounds 5 --seconds 6 --output scale-${{ matrix.clients }}.csv
+          CASE: ${{ matrix.clients }}
+        run: |
+          measure() {
+            python3 -B docs/benchmarks/pair-5/scale.py --with-alpha --rounds 5 --seconds 6 "$@"
+          }
+          case "$CASE" in
+            orders|names|profile)
+              # Independent repeats at all three client counts on one machine per workload.
+              for n in 32 64 128; do
+                args=(--orders-only)
+                if [ "$CASE" != orders ]; then args=(--orders-payload "$CASE"); fi
+                measure --clients "$n" "${args[@]}" --output "scale-$n.csv"
+              done ;;
+            *)
+              # Compare both profile variants and the original controls on the same host.
+              for payload in names profile; do
+                measure --clients "$CASE" --orders-payload "$payload" --output "scale-$CASE-$payload.csv"
+              done
+              measure --clients "$CASE" --output "scale-$CASE.csv" ;;
+          esac
       - uses: actions/upload-artifact@v4
         with:
           name: scale-${{ matrix.clients }}

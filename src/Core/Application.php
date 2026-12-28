@@ -1076,7 +1076,10 @@ class Application {
 			// Account operations, writes and application-specific hooks retain eager hydration.
 			$deferProfile = (self::class === static::class and 'GET' === $request->method()
 				and !in_array($routeAction, ['auth', 'signup'], true));
-			[$apiToken, $user] = ApiToken::resolveBearer($bearerToken, $this->userClass, $deferProfile);
+			// Only the controller can opt an action into the public fields of this exact login snapshot.
+			$withProfile = ($deferProfile and $apiCtl instanceof \Pair\Api\ApiController
+				and \in_array($routeAction, $apiCtl::BEARER_PROFILE_ACTIONS, true));
+			[$apiToken, $user] = ApiToken::resolveBearer($bearerToken, $this->userClass, $deferProfile, $withProfile);
 
 			if ($apiToken) {
 

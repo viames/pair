@@ -39,7 +39,7 @@ use Pair\Orm\Database;
  */
 class ApiToken extends ActiveRecord {
 
-	/** @var \WeakMap<self,array{int, int, string}>|null Identity captured by the verified join, without keeping sessions alive. */
+	/** @var \WeakMap<self,array{int, int, string, 3?:array{id:int, username:string, email:?string, name:string, surname:string}}>|null */
 	private static ?\WeakMap $verified = null;
 
 	/**
@@ -276,11 +276,11 @@ class ApiToken extends ActiveRecord {
 
 	/**
 	 * Resolve the live bearer and owner policy in one database snapshot.
-	 * A read-only API dispatch can defer profile fields until the first use.
+	 * A GET can also request a public snapshot. Lazy ORM fields always retain their own live guard.
 	 * @internal
 	 * @return array{?self, ?User} A missing owner must still allow revocation of the matching token.
 	 */
-	public static function resolveBearer(string $accessToken, string $userClass, bool $deferProfile = false): array {
+	public static function resolveBearer(string $accessToken, string $userClass, bool $deferProfile = false, bool $withProfile = false): array {
 
 		// Preserve application-specific table names, loading hooks and account policies.
 		if (User::class !== $userClass) {
@@ -292,6 +292,9 @@ class ApiToken extends ActiveRecord {
 		// Keep the token aliases last so custom columns cannot shadow them.
 		// The token carries the key even when the owner is missing. In that case all user fields are NULL.
 		$columns = $deferProfile ? 'u.enabled, u.faults, u.locale_id, u.group_id, u.super' : 'u.*';
+		if ($deferProfile and $withProfile) {
+			$columns .= ', u.username, u.email, u.name, u.surname';
+		}
 		$query = 'SELECT ' . $columns . ', t.id AS bearer_id, t.user_id AS bearer_owner
 			FROM api_tokens t LEFT JOIN users u ON u.id = t.user_id
 			WHERE t.access_token_hash = ? AND t.access_expires_at > ? AND t.revoked_at IS NULL
@@ -300,6 +303,10 @@ class ApiToken extends ActiveRecord {
 		try {
 			$row = Database::initialRow($query, [$hash, self::nowString()]);
 		} catch (\Throwable $e) {
+			// Missing public columns must not change the ordinary guarded GET path.
+			if ($deferProfile and $withProfile) {
+				return self::resolveBearer($accessToken, $userClass, true);
+			}
 			// Older schemas may support only the original lookup or OAuth2.
 			$token = self::getActiveByAccessToken($accessToken);
 			return [$token, $token?->getUser()];
@@ -334,8 +341,37 @@ class ApiToken extends ActiveRecord {
 			return [$token, null];
 		}
 
+		// Transfer only the five public fields. Never seed the ORM with a stale profile.
+		if ($deferProfile and $withProfile) {
+			if (1 !== (int)$row->enabled or (int)$row->faults > 9) {
+				return [$token, null];
+			}
+			$profile = [
+				'id' => $owner, 'username' => (string)$row->username, 'email' => isset($row->email) ? (string)$row->email : null,
+				'name' => (string)$row->name, 'surname' => (string)$row->surname
+			];
+			self::$verified[$token] = [$id, $owner, $hash, $profile];
+			unset($row->username, $row->email, $row->name, $row->surname);
+		}
+
 		$user = $deferProfile ? self::deferProfile($row, $hash) : User::hydrateFromRow($row);
 		return [$token, $user];
+
+	}
+
+	/**
+	 * Transfer the optional profile once, leaving the verified session key intact for revocation.
+	 * @internal
+	 * @return array{id:int, username:string, email:?string, name:string, surname:string}|null
+	 */
+	public static function takeProfile(self $token): ?array {
+
+		$profile = self::$verified[$token][3] ?? null;
+		if (null !== $profile) {
+			[$id, $owner, $hash] = self::$verified[$token];
+			self::$verified[$token] = [$id, $owner, $hash];
+		}
+		return $profile;
 
 	}
 

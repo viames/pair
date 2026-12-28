@@ -113,7 +113,7 @@ def schedule(apps, n, rounds):
                 yield index + 1, app, route
 
 
-def compare(dest, n, duration, rounds, orders_only=False):
+def compare(dest, n, duration, rounds, orders_only=False, payload=None):
     """Alternate identities and verify each response before reporting a nearest-rank percentile."""
     import run as bench
     with bench.ExitStack() as stack:
@@ -129,14 +129,17 @@ def compare(dest, n, duration, rounds, orders_only=False):
             raise RuntimeError('Query tracing is still active')
         # Counts are SQL statements, independent of how many client round trips they use.
         for app in bench.apps:
-            if probes[app + '/orders']['sql'] != ['SET', 'SELECT api_tokens', 'SELECT orders']:
+            ops = ['SET', 'SELECT api_tokens', 'SELECT orders']
+            if payload == 'deferred' and app in ('pair', 'api'):
+                ops.insert(2, 'SELECT api_tokens')
+            if probes[app + '/orders']['sql'] != ops:
                 raise RuntimeError('Authenticated read no longer matches the reference workload')
         cases = schedule(bench.apps, n, rounds)
         with bench.clients(path, port, n) as pool, dest.open('x') as out:
             writer = csv.writer(out, lineterminator='\n')
-            writer.writerow(['os','php','workers','clients','app','route','seconds','responses','rps','p50_us','p95_us','p99_us','sql','peak_php_bytes','vendor_bytes','round'])
+            writer.writerow(['os','php','workers','clients','app','route','seconds','responses','rps','p50_us','p95_us','p99_us','sql','peak_php_bytes','vendor_bytes','round'] + (['series'] if payload else []))
             for sample, app, route in cases:
-                if orders_only and route != 'orders':
+                if (orders_only or payload) and route != 'orders':
                     continue
                 reqs = bench.pair_of_calls(app, route, tokens, 'http')
                 for i, conn in enumerate(pool):
@@ -155,6 +158,8 @@ def compare(dest, n, duration, rounds, orders_only=False):
                 probe = probes[app + '/' + route]
                 row = [platform.system(),probe['php'],4,n,app,route,round(seconds,5),count,
                        round(count / seconds,2),*percentiles,len(probe['sql']),probe['peak'],probes[app]['vendor_bytes'],sample]
+                if payload:
+                    row.append({'names': 'display', 'profile': 'public', 'deferred': 'names'}[payload])
                 writer.writerow(row)
                 out.flush()
                 print(row, flush=True)
@@ -168,6 +173,8 @@ def main():
     parser.add_argument('--rounds', type=int, choices=range(1, 11), default=1)
     parser.add_argument('--with-alpha', action='store_true', help='Include both published alpha.2 controls')
     parser.add_argument('--orders-only', action='store_true', help='Time only orders after all policy and SQL checks')
+    parser.add_argument('--orders-payload', choices=['names', 'profile', 'deferred'],
+                        help='Time only orders with display name, all public profile fields or the prior name control')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if not __debug__ or os.getuid() == 0 or args.output.exists():
@@ -177,7 +184,10 @@ def main():
         os.environ['COMPOSER_HOME'] = str(work/'.composer')
         try:
             prepare(work, args.with_alpha)
-            compare(args.output, args.clients, args.seconds, args.rounds, args.orders_only)
+            if args.orders_payload:
+                from profile_cost import fixture
+                fixture(work, args.orders_payload)
+            compare(args.output, args.clients, args.seconds, args.rounds, args.orders_only, args.orders_payload)
         except Exception:
             for log in ['init.log', 'mysql.log', 'php.log', 'apache.log', 'gateway.log', 'current/slim.log']:
                 if (work/log).is_file():

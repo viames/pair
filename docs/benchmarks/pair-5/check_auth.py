@@ -15,7 +15,21 @@ def fixture(work):
     settings = env.read_text().replace('PAIR_API_RATE_LIMIT_ENABLED=false', 'PAIR_API_RATE_LIMIT_ENABLED=true')
     env.write_text(settings + '\nPAIR_API_RATE_LIMIT_MAX_ATTEMPTS=3\nPAIR_API_RATE_LIMIT_DECAY_SECONDS=120\n')
     controller = root / 'modules/api/controller.php'
-    source = controller.read_text()
+    source = controller.read_text().replace('private int $keyUser;', """public const array BEARER_PROFILE_ACTIONS = ['profile'];
+	private int $keyUser;""")
+    # A custom middleware can change the identity. Its actions must use the live User path.
+    source = source.replace('parent::_init();', """parent::_init();
+		if ('yes' === $this->request->header('X-Fixture-Middleware')) {
+			$this->middleware(new class implements Middleware {
+				public function handle(Request $request, callable $next): mixed {
+					return $next($request);
+				}
+			});
+		}""")
+    source = source.replace('return $this->jsonResponse(Database::load(ORDERS,', """if (null !== $this->bearerProfile) {
+			throw new LogicException('Unexpected profile on a non-declared route');
+		}
+		return $this->jsonResponse(Database::load(ORDERS,""")
     action = "return $this->jsonResponse(['id'=>$this->requireAuth()->id]);"
     if source.count(action) != 1:
         raise RuntimeError('Unexpected profile fixture')
@@ -26,13 +40,15 @@ def fixture(work):
 			Database::run('UPDATE api_tokens SET revoked_at=UTC_TIMESTAMP() WHERE access_token_hash=?',
 				[hash('sha256', $this->requireBearer())]);
 		}
-		return $this->jsonResponse(['id'=>$id, 'name'=>$user->fullName, 'deferred'=>$pending, 'loaded'=>$user->isLoaded()]);"""))
+		return $this->jsonResponse(['id'=>$id, 'name'=>$user->fullName, 'deferred'=>$pending, 'loaded'=>$user->isLoaded(), 'snapshot'=>$this->bearerProfile]);"""))
 
 
 def verify(bench, app, session, keys):
     """Exercise owner scoping, denial and both independent quota keys."""
-    def query(route, key, status, change=False, method='GET'):
+    def query(route, key, status, change=False, method='GET', middleware=False):
         headers = bench.http_headers(app, route, keys.get(key))
+        if middleware:
+            headers['X-Fixture-Middleware'] = 'yes'
         if change:
             headers['X-Fixture-Change'] = 'yes'
         session.request(method, '/api/' + route, headers=headers)
@@ -42,24 +58,26 @@ def verify(bench, app, session, keys):
         assert 'application/json' in response.getheader('Content-Type', '')
         assert all(value.encode() not in content for value in keys.values())
         if status != 200:
-            assert b'User One' not in content and b'User Two' not in content
+            assert all(value not in content for value in (b'User One', b'User Two', b'"username"', b'"email"', b'"surname"'))
         if status == 429:
             assert response.getheader('Retry-After')
         return json.loads(content)
 
     expected = json.loads(bench.expected('orders', 1))
     assert query('orders', 'first', 200) == expected
-    assert query('profile', 'first', 200) == dict(id=1, name='User One', deferred=True, loaded=True)
+    snapshot = dict(id=1, username='first', email=None, name='User', surname='One')
+    assert query('profile', 'first', 200) == dict(id=1, name='User One', deferred=True, loaded=True, snapshot=snapshot)
     assert query('orders', 'first', 200) == expected
-    query('orders', 'first', 429)
-    assert query('profile', 'second', 200, method='POST') == dict(id=2, name='User Two', deferred=False, loaded=True)
+    query('profile', 'first', 429)
+    assert query('profile', 'second', 200, method='POST') == dict(id=2, name='User Two', deferred=False, loaded=True, snapshot=None)
+    assert query('profile', 'second', 200, middleware=True) == dict(id=2, name='User Two', deferred=True, loaded=True, snapshot=None)
     query('profile', 'second', 401, change=True)
     query('orders', 'second', 401)
     for invalid in [None, 'locked', 'disabled', 'expired', 'revoked']:
-        query('orders', invalid, 401)
+        query('profile', invalid, 401)
     # The revoked second token, expired credential and revoked credential consumed the IP allowance.
-    query('orders', 'expired', 429)
-    print(app, 'passed 13 authenticated HTTP and denial checks')
+    query('profile', 'expired', 429)
+    print(app, 'passed 14 authenticated HTTP and denial checks')
 
 
 def main():

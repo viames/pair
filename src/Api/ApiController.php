@@ -24,6 +24,18 @@ use Pair\Web\Controller;
  */
 abstract class ApiController extends Controller {
 
+	/** GET actions that explicitly request the built-in public profile at authentication time. */
+	public const array BEARER_PROFILE_ACTIONS = [];
+
+	/**
+	 * Public fields captured with the Bearer check, separate from late User reads.
+	 * @var array{id:int, username:string, email:?string, name:string, surname:string}|null
+	 */
+	protected ?array $bearerProfile = null;
+
+	/** Application middleware can change the active account before an action runs. */
+	private bool $customMiddleware = false;
+
 	/**
 	 * The Bearer token string for OAuth2 authentication.
 	 */
@@ -85,11 +97,13 @@ abstract class ApiController extends Controller {
 	}
 
 	/**
-	 * Set the mobile/API token row resolved during bootstrap.
+	 * Bind the verified token and consume its optional request-local profile before dispatch.
 	 */
 	public function setApiToken(ApiToken $apiToken): void {
 
 		$this->apiToken = $apiToken;
+		$profile = ApiToken::takeProfile($apiToken);
+		$this->bearerProfile = $this->customMiddleware ? null : $profile;
 
 	}
 
@@ -231,10 +245,12 @@ abstract class ApiController extends Controller {
 	}
 
 	/**
-	 * Add a middleware to the pipeline.
+	 * Add application middleware and keep profile reads behind its live authorization checks.
 	 */
 	public function middleware(Middleware $middleware): void {
 
+		$this->customMiddleware = true;
+		$this->bearerProfile = null;
 		$this->pipeline->add($middleware);
 
 	}

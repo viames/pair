@@ -18,7 +18,7 @@ def samples(files, orders_only=False, profile_cost=False):
         with path.open(newline='') as stream:
             for row in csv.DictReader(stream):
                 series = row.get('series', 'names' if profile_cost else 'orders' if orders_only else 'matrix')
-                if series not in ('matrix', 'orders', 'names') or (series != 'matrix' and row['route'] != 'orders'):
+                if series not in ('matrix', 'orders', 'names', 'display', 'public') or (series != 'matrix' and row['route'] != 'orders'):
                     raise ValueError(f'Unexpected series in {path}')
                 key = (row.get('revision', 'checkout'), series, int(row['clients']), row['route'])
                 app, number = row['app'], int(row['round'])
