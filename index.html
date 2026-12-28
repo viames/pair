@@ -41,7 +41,7 @@ permalink: /
 				<figure class="home-benchmark" aria-labelledby="benchmark-title">
 					<h2 id="benchmark-title">Public JSON throughput</h2>
 					<p class="benchmark-unit">HTTP requests per second</p>
-					{% assign entries = 'Pair 5 API|26,453;Pair 5|26,322;Slim|23,314;CakePHP|15,398;Symfony|14,873;CodeIgniter|10,714;Laravel|5,636' | split: ';' %}
+					{% assign entries = 'Pair 5 API|22,954;Pair 5|21,471;Slim|20,425;CakePHP|13,404;Symfony|11,356;CodeIgniter|8,389;Laravel|4,806' | split: ';' %}
 					<dl class="benchmark-rows">
 						{% for entry in entries %}
 							{% assign fields = entry | split: '|' %}
@@ -57,13 +57,13 @@ permalink: /
 					</dl>
 					<figcaption>
 						Apple M4 · 4 PHP-FPM workers · 16 concurrent clients · no database.
-						Pair 5 development build <a href="https://github.com/viames/pair/tree/1e92f7f"><code>1e92f7f</code></a>.
+						Both Pair editions use the published <a href="https://github.com/viames/pair/releases/tag/5.0.0-alpha.2"><code>5.0.0-alpha.2</code></a> release.
 						Median throughput across five runs.
+						<div class="benchmark-links">
+							<a href="{{ '/docs/benchmarks/pair-5/alpha2-m4/' | relative_url }}">Results and methodology</a>
+							<a href="{{ '/docs/benchmarks/pair-5/' | relative_url }}">More workloads and builds</a>
+						</div>
 					</figcaption>
-					<div class="benchmark-links">
-						<a href="{{ '/docs/benchmarks/pair-5/' | relative_url }}">Explore all workloads</a>
-						<a href="https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md#how-we-measured">Methodology</a>
-					</div>
 				</figure>
 			</div>
 		</section>
