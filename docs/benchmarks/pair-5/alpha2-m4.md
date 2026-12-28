@@ -1,12 +1,11 @@
 ---
 layout: default
 title: Pair 5.0.0-alpha.2 on Apple M4
+description: Public JSON over HTTP/1.1 with 16 concurrent clients.
 permalink: /docs/benchmarks/pair-5/alpha2-m4/
 ---
 
-# Pair 5.0.0-alpha.2 on Apple M4
-
-Public JSON over HTTP/1.1 with 16 concurrent clients, measured on 28 December 2026.
+Measured on 28 December 2026.
 The home chart uses the main series. The confirmation repeated the same
 procedure and produced the same ranking across all seven installations.
 
