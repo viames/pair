@@ -1,25 +1,48 @@
 # Pair 5 HTTP benchmark
 
-**25,046 public JSON requests per second** in a 60-second local HTTP test
-of the full Pair 5 preview. The clients checked all 1,502,810 responses.
-
-Apple M4 · 4 PHP-FPM workers · 16 concurrent clients\
-**0.627 ms** median latency · **0.760 ms** p95 latency
-
-[**Explore the interactive comparison**](https://viames.github.io/pair/docs/benchmarks/pair-5/)
-
-[Apple M4 comparison](#http-requests-per-second-with-16-clients) ·
+[Apple M4 alpha.2](#pair-500-alpha2-benchmarks-on-apple-m4) ·
+[Apple M4 development build](#http-requests-per-second-with-16-clients) ·
 [p99 latency](tail.md) ·
 [Prepared configuration](startup.md) ·
 [Profile and orders](profiles.md) ·
 [Authenticated reads](#authenticated-reads-on-linux) ·
 [Linux alpha.2](#linux-http-results-for-alpha2) ·
-[Methodology](#how-we-measured) ·
-[Reproduce](#reproduce-the-comparison)
+[Development run method](#how-we-measured) ·
+[Reproduce the snapshot](#reproduce-the-comparison)
+
+## Pair 5.0.0-alpha.2 benchmarks on Apple M4
+
+[Compare all six scenarios](https://viames.github.io/pair/docs/benchmarks/pair-5/) ·
+[Methodology, confirmation runs and CSV data](https://viames.github.io/pair/docs/benchmarks/pair-5/alpha2-m4/)
+
+The table shows median HTTP requests per second across five starts in the main
+series. The local test used Apple M4, PHP 8.5.12, four PHP-FPM workers and 16
+concurrent clients. Both Pair editions use the published `5.0.0-alpha.2` packages.
+Bold indicates the highest median in each column.
+
+| Framework | Public JSON | Escaped HTML | 20 public rows | API key | Bearer profile | Bearer + 20 orders |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pair 5 | 21,471 | **25,832** | 6,278 | **12,909** | **12,725** | 3,611 |
+| Pair 5 API | **22,954** | 25,264 | **6,416** | 11,761 | 12,681 | **3,742** |
+| Slim 4.16.3 | 20,425 | 22,988 | 5,443 | 12,294 | 12,442 | 3,593 |
+| CakePHP 5.4.6 | 13,404 | 15,417 | 5,771 | 9,053 | 9,580 | 3,278 |
+| Symfony 8.2.2 | 11,356 | 14,305 | 5,626 | 9,016 | 9,100 | 3,261 |
+| CodeIgniter 4.7.7 | 8,389 | 10,713 | 5,071 | 7,042 | 6,890 | 2,996 |
+| Laravel 13.49.0 | 4,806 | 5,456 | 3,570 | 4,462 | 4,411 | 2,248 |
+
+Across both series and all six scenarios, the runner verified 1,920,368
+responses for HTTP status, media type and expected body. The
+[tagged-release reproduction steps](https://viames.github.io/pair/docs/benchmarks/pair-5/alpha2-m4/#reproduce)
+include the workload patches for the original kit.
 
 ## HTTP requests per second with 16 clients
 
-Apple M4 · Pair 5 preview `1e92f7f` · Median across five independent starts per workload.
+Apple M4 · Development build `1e92f7f` · Median across five independent starts per workload.
+
+The full development build served **25,046 public JSON requests per second**
+in a separate 60-second run that checked all 1,502,810 responses. The median
+latency was **0.627 ms** and the p95 was **0.760 ms**. Explore the
+[development build comparison](https://viames.github.io/pair/docs/benchmarks/pair-5/?mode=http).
 
 ![Public JSON throughput for seven frameworks at 16 clients. Both Pair 5 editions lead. Exact rates are in the JSON column below.](http-json-throughput.webp)
 
@@ -233,8 +256,8 @@ comparison uses matching time windows across all frameworks.
   Each client issued one request at a time for about 150 ms per case and
   finished its current pair of requests. Each run's rate divides completed
   responses by total elapsed time across the three windows. Clients checked
-  status, media type and body. The separate five- and 60-second runs do not
-  contribute to the table.
+  status, media type and body. The development build table uses the shuffled
+  windows. The five- and 60-second checks have their own results.
 - **Workloads.** HTML renders a small escaped fragment. Reads return 20 of
   1,000 indexed synthetic orders. The API key route uses the same PDO check
   everywhere. For Bearer requests, Pair loads the user through its native
@@ -270,9 +293,9 @@ php -r '$bytes = 0; foreach (new RecursiveIteratorIterator(new RecursiveDirector
 
 [**Download the reproduction kit (ZIP)**](pair-5-http.zip?raw=1)
 
-The kit contains both measured Pair packages, seven locked Composer projects,
-the fixtures, benchmark scripts and an offline chart. Open `benchmark.html`
-for the recorded comparison.
+The kit contains both Pair packages from development build `1e92f7f`, seven
+locked Composer projects, the fixtures, benchmark scripts and an offline chart.
+Open `benchmark.html` for the recorded comparison.
 
 For a fresh measurement, extract the ZIP into a new directory without spaces.
 Use a regular user account with Python 3, Composer 2 with ZIP support, PHP CLI
@@ -292,9 +315,9 @@ python3 -B analyse.py
 ```
 
 Compare `results/summary.csv` with `reference/summary.csv`. The `minute` row
-contains the full-edition JSON test reported at the top of this page. The kit
-includes the original per-run rates. New runs generate their own per-request
-traces.
+contains the [60-second full-edition JSON test](#http-requests-per-second-with-16-clients).
+The kit includes the original per-run rates. New runs generate their own
+per-request traces.
 
 ## Compare a checkout under load
 
