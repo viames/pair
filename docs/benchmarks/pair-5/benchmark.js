@@ -18,6 +18,19 @@ async function readResults(file) {
 const by=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const previewGuide=by('guide').href;
+const releaseFiles={
+ json:'alpha2-m4',
+ orders:'alpha2-m4-orders',
+ other:'alpha2-m4-workloads'
+};
+const releaseSections={
+ json:'public-json',
+ html:'escaped-html',
+ catalog:'20-public-rows',
+ key:'api-key',
+ profile:'bearer-profile',
+ orders:'20-orders-with-bearer'
+};
 let it=false;
 const txt=(a,b)=>it?a:b;
 /** Format a measurement in the selected language. */
@@ -56,12 +69,16 @@ function draw(){
  if(!linux) Object.assign(peers,{laravel:'Laravel',symfony:'Symfony',cake:'CakePHP',ci:'CodeIgniter'});
  opts('compare',peers,'all');
  const routes={json:txt('JSON pubblico','Public JSON'),html:txt('HTML con escaping','Escaped HTML'),catalog:txt('20 righe pubbliche','20 public rows'),key:txt('Chiave API','API key'),profile:txt('Profilo Bearer','Bearer profile'),orders:txt('20 ordini con Bearer','20 orders with Bearer')};
- opts('route',main?routes:linux?{json:routes.json,profile:routes.profile,orders:routes.orders}:{json:routes.json,orders:routes.orders},query.get('workload')==='orders'?'orders':'json');
+ const availableRoutes=main||alpha2
+  ?routes
+  :linux?{json:routes.json,profile:routes.profile,orders:routes.orders}:{json:routes.json,orders:routes.orders};
+ const requestedRoute=query.get('workload');
+ opts('route',availableRoutes,Object.hasOwn(availableRoutes,requestedRoute)?requestedRoute:'json');
  opts('client',linux?{32:32,64:64,128:128}:main?{1:1,4:4,16:16}:mode==='fpm'?{1:1,16:16}:{16:16},linux?'32':'16');
  opts('sort',{rps:txt('Richieste/s','Requests/s'),p95_us:txt('Latenza p95','p95 latency'),p50_us:txt('Latenza p50','p50 latency'),p99_us:txt('Latenza p99','p99 latency'),vendor_bytes:txt('Ingombro','Install size'),peak_php_bytes:txt('Memoria PHP','PHP memory')},'rps');
  const key=by('sort').value,route=by('route').value,c=+by('client').value,protocol=mode==='fpm'?'fpm':'http';
  const series=alpha2?'alpha2-'+by('series').value:({linux:'linux',sustained:'sustained'}[mode]||'main');
- const releaseFile=route==='orders'?'alpha2-m4-orders':'alpha2-m4';
+ const releaseFile=releaseFiles[route]||releaseFiles.other;
  by('benchmark-version').textContent=alpha2?'5.0.0-alpha.2':'PREVIEW';
  by('guide').textContent=alpha2?txt('Risultati e metodo','Results and method'):txt('Riproduci il test','Reproduce this test');
  by('m4-data').textContent=alpha2?'M4 alpha.2 CSV ↓':'M4 CSV ↓';
@@ -71,7 +88,7 @@ function draw(){
  by('raw').toggleAttribute('download',!linux);
  by('kit').hidden=linux||alpha2;
  if(alpha2){
-  by('guide').href='alpha2-m4/'+(route==='orders'?'#20-orders-with-bearer':'#public-json');
+  by('guide').href='alpha2-m4/#'+releaseSections[route];
  }else{
   by('guide').href=previewGuide+'#'+(linux?'linux-http-results-for-alpha2':'reproduce-the-comparison');
  }
@@ -139,17 +156,22 @@ for(const id of ['channel','client','route','series','sort','compare'])by(id).on
 by('lng').onclick=()=>{it=!it;draw()};
 by('print').onclick=()=>window.print();
 
-Promise.all([
- readResults('summary.csv'),readResults('runs.csv'),readResults('linux.csv'),
- readResults('alpha2-m4-summary.csv'),readResults('alpha2-m4-runs.csv'),
- readResults('alpha2-m4-orders-summary.csv'),readResults('alpha2-m4-orders-runs.csv')
-]).then(([preview,previewRuns,linuxRows,jsonSummary,jsonRuns,ordersSummary,ordersRuns]) => {
+// Read the release CSVs also used by the download links.
+const releaseData=Promise.all(Object.values(releaseFiles).map(file=>Promise.all([
+ readResults(file+'-summary.csv'),
+ readResults(file+'-runs.csv')
+])));
+Promise.all([readResults('summary.csv'),readResults('runs.csv'),readResults('linux.csv'),releaseData])
+.then(([preview,previewRuns,linuxRows,releaseTables]) => {
  data=preview;
  runs=previewRuns;
  // Keep the published release and its two series distinct from the preview runs.
- const releaseSummary=[...jsonSummary,...ordersSummary];
- const releaseRuns=[...jsonRuns,...ordersRuns];
- if(releaseSummary.length!==28||releaseRuns.length!==140) throw new Error('Missing alpha.2 samples');
+ const releaseSummary=releaseTables.flatMap(([summary])=>summary);
+ const releaseRuns=releaseTables.flatMap(([,individualRuns])=>individualRuns);
+ const expectedReleaseCases=Object.keys(releaseSections).length*2*7;
+ if(releaseSummary.length!==expectedReleaseCases||releaseRuns.length!==expectedReleaseCases*5){
+  throw new Error('Missing alpha.2 samples');
+ }
  data.push(...releaseSummary.map(row=>({...row,series:'alpha2-'+row.series})));
  runs.push(...releaseRuns.map(row=>({...row,series:'alpha2-'+row.series})));
  // Each Linux case is one complete run. Keep the earlier revision in the CSV only.
