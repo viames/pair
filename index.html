@@ -1,0 +1,82 @@
+---
+layout: null
+permalink: /
+---
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="Try Pair 5 Alpha, the open-source PHP framework for server-rendered apps and APIs, and compare its HTTP performance.">
+	<title>Pair 5 Alpha · PHP framework for apps and APIs</title>
+	<link rel="canonical" href="{{ '/' | absolute_url }}">
+	<link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+	<link rel="stylesheet" href="{{ '/docs/site/home.css' | relative_url }}">
+</head>
+<body>
+	<a class="skip-link" href="#content">Skip to content</a>
+	<header class="site-header">
+		<nav class="site-width site-nav" aria-label="Main navigation">
+			<a class="site-name" href="{{ '/' | relative_url }}">Pair</a>
+			<div class="site-links">
+				<a href="https://github.com/viames/pair/wiki">Documentation</a>
+				<a href="https://github.com/viames/pair">GitHub</a>
+			</div>
+		</nav>
+	</header>
+	<main id="content" tabindex="-1">
+		<section class="preview">
+			<div class="site-width preview-grid">
+				<div class="preview-intro">
+					<a class="preview-version" href="https://github.com/viames/pair/releases/tag/5.0.0-alpha.2">5.0.0-alpha.2</a>
+					<h1 id="pair">Pair 5 Alpha</h1>
+					<p class="preview-lead">Build fast PHP apps and APIs.</p>
+					<p class="preview-description">Open-source PHP with server-rendered pages, explicit responses and a build-free frontend. Works with Claude Code, Codex and your preferred coding agent.</p>
+					<div class="preview-actions">
+						<a class="preview-button preview-button-primary" href="https://github.com/viames/pair/wiki/Pair-5-preview">Try Pair 5 Alpha</a>
+						<a class="preview-button" href="#quick-start">Install Pair 4 Stable</a>
+					</div>
+					<p class="preview-status">Pair 5 is a development preview. Pair 4.5.1 is the stable release.</p>
+				</div>
+				<figure class="home-benchmark" aria-labelledby="benchmark-title">
+					<h2 id="benchmark-title">Public JSON throughput</h2>
+					<p class="benchmark-unit">HTTP requests per second</p>
+					{% assign entries = 'Pair 5 API|22,954;Pair 5|21,471;Slim|20,425;CakePHP|13,404;Symfony|11,356;CodeIgniter|8,389;Laravel|4,806' | split: ';' %}
+					<dl class="benchmark-rows">
+						{% for entry in entries %}
+							{% assign fields = entry | split: '|' %}
+							{% assign requests = fields[1] | remove: ',' | plus: 0 %}
+							<div class="benchmark-row{% if forloop.index <= 2 %} benchmark-row-pair{% endif %}">
+								<dt>{{ fields[0] }}</dt>
+								<dd>
+									<meter aria-hidden="true" min="0" max="27000" value="{{ requests }}"></meter>
+									<span>{{ fields[1] }}</span>
+								</dd>
+							</div>
+						{% endfor %}
+					</dl>
+					<figcaption>
+						Apple M4 · 4 PHP-FPM workers · 16 concurrent clients · no database.
+						Both Pair editions use the published <a href="https://github.com/viames/pair/releases/tag/5.0.0-alpha.2"><code>5.0.0-alpha.2</code></a> release.
+						Median throughput across five runs.
+						<div class="benchmark-links">
+							<a href="{{ '/docs/benchmarks/pair-5/alpha2-m4/' | relative_url }}">Results and methodology</a>
+							<a href="{{ '/docs/benchmarks/pair-5/' | relative_url }}?mode=alpha2">Interactive comparison</a>
+						</div>
+					</figcaption>
+				</figure>
+			</div>
+		</section>
+		<div class="main-content site-guide">
+			<nav class="guide-links" aria-label="Project resources">
+				<a href="#quick-start">Stable quick start</a>
+				<a href="#pair-for-coding-agents">Pair plugin</a>
+				<a href="https://packagist.org/packages/viames/pair">Packagist</a>
+				<a href="https://github.com/viames/pair/releases">Releases</a>
+			</nav>
+			{% capture readme %}{% include_relative README.md %}{% endcapture %}
+			{{ readme | split: '<!-- website-guide -->' | last | markdownify }}
+		</div>
+	</main>
+</body>
+</html>

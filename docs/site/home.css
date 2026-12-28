@@ -1,0 +1,238 @@
+body {
+	background: #fff;
+	color: #17283e;
+	font-family: system-ui, sans-serif;
+}
+
+.skip-link {
+	position: absolute;
+	top: 0.5rem;
+	left: 0.5rem;
+	z-index: 1;
+	padding: 0.5rem 1rem;
+	transform: translateY(-150%);
+	background: #fff;
+	color: #12387d;
+}
+
+.skip-link:focus {
+	transform: none;
+}
+
+.site-width {
+	width: min(74rem, calc(100% - 3rem));
+	margin-inline: auto;
+}
+
+.site-header {
+	background: #0c192c;
+	border-bottom: 1px solid #293d59;
+}
+
+.site-nav, .site-links, .preview-actions, .benchmark-links, .guide-links {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.625rem 1rem;
+}
+
+.site-nav {
+	min-height: 3.75rem;
+	justify-content: space-between;
+}
+
+.site-nav a, .preview a {
+	color: #d5e5ff;
+}
+
+.site-nav .site-name {
+	color: #fff;
+	font-size: 1.25rem;
+	font-weight: 750;
+}
+
+.preview {
+	padding-block: clamp(2rem, 5vw, 4.5rem);
+	background: #0c192c;
+	color: #fff;
+}
+
+.preview-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+	align-items: start;
+	gap: clamp(2rem, 5vw, 5rem);
+}
+
+.preview-intro {
+	padding-block: 0.5rem;
+}
+
+.preview-version {
+	display: inline-block;
+	padding: 0.15rem 0.6rem;
+	border: 1px solid #456388;
+	border-radius: 0.375rem;
+	font: 0.875rem/1.5 ui-monospace, monospace;
+}
+
+.preview-intro h1 {
+	margin: 0.65rem 0 0;
+	font-size: clamp(2.5rem, 6vw, 4.75rem);
+	line-height: 1.05;
+	letter-spacing: -0.045em;
+}
+
+.preview-lead {
+	margin: 1rem 0 0.5rem;
+	font-size: clamp(1.2rem, 2.1vw, 1.55rem);
+	font-weight: 650;
+}
+
+.preview-description {
+	max-width: 37ch;
+	margin: 0;
+	color: #c3d3e8;
+}
+
+.preview-actions {
+	margin-top: 1.55rem;
+}
+
+.preview a.preview-button {
+	display: inline-block;
+	padding: 0.65rem 0.9rem;
+	border: 1px solid #6886ab;
+	border-radius: 0.45rem;
+	font-weight: 650;
+}
+
+.preview a.preview-button-primary {
+	border-color: #80aaff;
+	background: #80aaff;
+	color: #0c192c;
+}
+
+.preview-status {
+	margin: 0.8rem 0 0;
+	color: #b8cce4;
+	font-size: 0.875rem;
+}
+
+.home-benchmark {
+	min-width: 0;
+	margin: 0;
+	padding: clamp(0.9rem, 3vw, 1.6rem);
+	border: 1px solid #365173;
+	border-radius: 0.8rem;
+	background: #122541;
+}
+
+.home-benchmark h2 {
+	margin: 0;
+	font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+}
+
+.benchmark-unit, .home-benchmark figcaption {
+	color: #b8cce4;
+}
+
+.benchmark-unit {
+	margin: 0.2rem 0 0;
+	font-size: 0.875rem;
+}
+
+.benchmark-rows {
+	display: grid;
+	gap: 0.55rem;
+	margin: 1.25rem 0;
+	font-size: 0.9rem;
+}
+
+.benchmark-row, .benchmark-row dd {
+	display: grid;
+	grid-template-columns: 6.4rem minmax(0, 1fr);
+	gap: 0.5rem;
+	align-items: center;
+}
+
+.benchmark-row dd {
+	grid-template-columns: minmax(0, 1fr) 4.05rem;
+	margin: 0;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.benchmark-row-pair {
+	font-weight: 750;
+}
+
+.benchmark-row meter {
+	appearance: none;
+	width: 100%;
+	height: 0.65rem;
+	border: 0;
+	border-radius: 0.2rem;
+	background: #233a58;
+	--bar-color: #8ca2bc;
+}
+
+.benchmark-row-pair meter {
+	--bar-color: #80aaff;
+}
+
+.benchmark-row:first-child meter {
+	--bar-color: #44dfc5;
+}
+
+.benchmark-row meter::-webkit-meter-bar {
+	border: 0;
+	border-radius: 0.2rem;
+	background: #233a58;
+}
+
+.benchmark-row meter::-webkit-meter-optimum-value {
+	border-radius: 0.2rem;
+	background: var(--bar-color);
+}
+
+.benchmark-row meter::-moz-meter-bar {
+	border-radius: 0.2rem;
+	background: var(--bar-color);
+}
+
+.home-benchmark figcaption {
+	font-size: 0.8125rem;
+}
+
+.benchmark-links {
+	margin-top: 0.85rem;
+	font-size: 0.875rem;
+	font-weight: 650;
+}
+
+.benchmark-links a, .home-benchmark figcaption a {
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.site-guide h2 {
+	color: #12387d;
+}
+
+.guide-links {
+	gap: 0.5rem 1.25rem;
+	font-size: 0.95rem;
+}
+
+@media (max-width: 50rem) {
+	.site-width {
+		width: min(40rem, calc(100% - 2rem));
+	}
+
+	.preview-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

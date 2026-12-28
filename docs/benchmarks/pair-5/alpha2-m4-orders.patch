@@ -1,0 +1,77 @@
+--- a/run.py
++++ b/run.py
+@@ -115 +115 @@
+-        return [(p,a,r,k) for a in apps for p,r,k in [('http','json',1),('http','orders',16),('fpm','profile',4)]]
++        return [('http',app,'orders',16) for app in apps]
+@@ -129,2 +129,2 @@
+-        health=check_http(port,tokens)
+-        info=check(path,sql,tokens)
++        health=check_http(port,tokens,('orders',),authorized_only=True)
++        info=check(path,sql,tokens,('orders',),authorized_only=True)
+@@ -138,0 +139,2 @@
++                    # Preserve the order cases' relative order in the original shuffled main matrix.
++                    if (protocol,route,k)!=('http','orders',16):continue
+@@ -158 +160 @@
+-        assert len(records)==len(todo)*blocks
++        assert len(records)==len(apps)*blocks
+@@ -162 +164 @@
+-    parser.add_argument('kind',choices=['pilot','main','sustained'])
++    parser.add_argument('kind',choices=['pilot','main'])
+--- a/gateway.py
++++ b/gateway.py
+@@ -77 +77 @@
+-def check_http(port,tokens):
++def check_http(port,tokens,workloads=routes,*,authorized_only=False):
+@@ -82 +82 @@
+-            for route in routes:
++            for route in workloads:
+@@ -84 +84,4 @@
+-                for name,uid in [('first',1),('second',2)]+([] if route in public else [('missing',0),('expired',0),('revoked',0),('disabled',0),('locked',0),('unknown',0)]):
++                attempts=[('first',1),('second',2)]
++                if route not in public and not authorized_only:
++                    attempts.extend([('missing',0),('expired',0),('revoked',0),('disabled',0),('locked',0),('unknown',0)])
++                for name,uid in attempts:
+--- a/checks.py
++++ b/checks.py
+@@ -36 +36 @@
+-def check(path,sql,tokens):
++def check(path,sql,tokens,workloads=routes,*,authorized_only=False):
+@@ -42 +42 @@
+-        for route in routes:
++        for route in workloads:
+@@ -46 +46 @@
+-            if route not in public:
++            if route not in public and not authorized_only:
+@@ -85,0 +86,2 @@
++        if authorized_only or 'profile' not in workloads:
++            continue
+--- a/analyse.py
++++ b/analyse.py
+@@ -9 +9 @@
+-route_names=['json','html','catalog','key','profile','orders']
++route_names=['orders']
+@@ -30,5 +30 @@
+-    if kind=='minute':return {('http','pair','json',16)}
+-    if kind=='sustained':
+-        return {('http',app,route,16) for app in labels for route in ['json','orders']}
+-    return ({('http',a,r,k) for a in labels for r in route_names for k in [1,4,16]}
+-        | {('fpm',a,r,k) for a in labels for r in ['json','orders'] for k in [1,16]})
++    return {('http',app,'orders',16) for app in labels}
+@@ -53 +49 @@
+-                check(info['http'][app+'/'+r]==([200,200] if r in route_names[:3] else [200,200]+[401]*6),'Status check failed')
++                check(info['http'][app+'/'+r]==[200,200],'Status check failed')
+@@ -121,9 +117,5 @@
+-    more,r,c=analyse('sustained',1)
+-    minute,clock,_=analyse('minute',1)
+-    more.extend(minute)
+-    r.extend(clock)
+-    save('summary.csv',rows+more)
+-    save('runs.csv',rep+r)
+-    save('comparisons.csv',comp+c)
+-    (directory/'summary.json').write_text(json.dumps(rows+more,ensure_ascii=False,indent=2))
+-    print('Verified samples',sum(row['responses'] for row in rows+more))
++    save('summary.csv',rows)
++    save('runs.csv',rep)
++    save('comparisons.csv',comp)
++    (directory/'summary.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2))
++    print('Verified samples',sum(row['responses'] for row in rows))
