@@ -27,11 +27,16 @@ jobs:
           coverage: none
       - name: Install local test services
         run: |
+          # The CLI supplied by setup-php does not guarantee that the matching FPM package is indexed.
+          if ! apt-cache show php8.5-fpm >/dev/null 2>&1; then
+            sudo add-apt-repository --yes --no-update ppa:ondrej/php
+          fi
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends apache2-bin php8.5-fpm mysql-server-core-8.0 mysql-client-core-8.0
+          sudo apt-get install -y --no-install-recommends apache2-bin php8.5-fpm php8.5-mysql php8.5-intl php8.5-mbstring php8.5-curl mysql-server-core-8.0 mysql-client-core-8.0
           ln -s /usr/sbin/apache2 "$RUNNER_TEMP/httpd"
           ln -s /usr/sbin/php-fpm8.5 "$RUNNER_TEMP/php-fpm"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          /usr/sbin/php-fpm8.5 -m | grep -i pdo_mysql
           php -v
           mysql --version
           apache2 -v
