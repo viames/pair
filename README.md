@@ -4,14 +4,14 @@
 
 **Build blazing-fast PHP apps with coding agents**
 
-Pair 5 **5.0.0-alpha.2** is a development preview for server-rendered apps and APIs. Use the same
+Pair 5 **5.0.0-alpha.3** is a development preview for server-rendered apps and APIs. Use the same
 [Pair skills](#pair-for-coding-agents) with Claude Code, Codex or another coding agent.
 
 - **Zero third-party Composer packages required at runtime.** Both editions
   use PHP extensions. Install `psr/log` 2 or 3 for optional PSR-3 support.
 - **Under 900 KiB for Pair 5 API.** The [installation test](https://github.com/viames/pair/blob/v5/tests/Integration/Composer/README.md)
   counts all regular files in an optimized `vendor/`, including the autoloader and CLI.
-  A fresh Packagist install of the `5.0.0-alpha.2` API package measured **890.7 KiB**.
+  The alpha.3 release build fits this limit with optimized autoloading.
 
 ## Pair 5.0.0-alpha.2 benchmarks on Apple M4
 
@@ -53,7 +53,7 @@ and the API edition in five.
 
 ### Create a web application with MySQL
 
-[Pair Boilerplate 5.0.0-alpha.2](https://github.com/viames/pair_boilerplate/releases/tag/5.0.0-alpha.2)
+[Pair Boilerplate 5.0.0-alpha.3](https://github.com/viames/pair_boilerplate/releases/tag/5.0.0-alpha.3)
 installs the full `viames/pair` package with sign-in, user and group management,
 permissions, localization, migrations and a REST API.
 
@@ -62,7 +62,7 @@ Enable Apache `mod_rewrite` and `.htaccess` overrides, then run these commands
 from your local Apache document root.
 
 ```sh
-composer create-project viames/pair_boilerplate my-app 5.0.0-alpha.2
+composer create-project viames/pair_boilerplate my-app 5.0.0-alpha.3
 cd my-app
 composer show viames/pair
 ```
@@ -81,7 +81,7 @@ With [PHP and Composer](#requirements), use [Pair Starter](https://github.com/vi
 to explore a local API example.
 
 ```sh
-composer create-project viames/pair-starter pair-demo 5.0.0-alpha.2
+composer create-project viames/pair-starter pair-demo 5.0.0-alpha.3
 cd pair-demo
 php pair serve
 ```
@@ -96,7 +96,7 @@ Use [Pair 4](#quick-start-for-stable-pair-4) for the stable line.
 [Website](https://viames.github.io/pair/) ·
 [Packagist](https://packagist.org/packages/viames/pair) ·
 [Documentation](https://github.com/viames/pair/wiki) ·
-[Pair Boilerplate](https://packagist.org/packages/viames/pair_boilerplate#5.0.0-alpha.2) ·
+[Pair Boilerplate](https://packagist.org/packages/viames/pair_boilerplate#5.0.0-alpha.3) ·
 [Pair Starter](https://github.com/viames/pair-starter) ·
 [Pair plugin for coding agents](#pair-for-coding-agents) ·
 [Releases](https://github.com/viames/pair/releases) ·
@@ -104,7 +104,7 @@ Use [Pair 4](#quick-start-for-stable-pair-4) for the stable line.
 
 [![CI](https://github.com/viames/pair/actions/workflows/ci.yml/badge.svg?branch=v5)](https://github.com/viames/pair/actions/workflows/ci.yml?query=branch%3Av5)
 [![Total downloads](https://poser.pugx.org/viames/pair/downloads)](https://packagist.org/packages/viames/pair)
-[![Pair 5 preview](https://img.shields.io/badge/preview-5.0.0--alpha.2-2854cf)](https://github.com/viames/pair/releases/tag/5.0.0-alpha.2)
+[![Pair 5 preview](https://img.shields.io/badge/preview-5.0.0--alpha.3-2854cf)](https://github.com/viames/pair/releases/tag/5.0.0-alpha.3)
 [![License](https://poser.pugx.org/viames/pair/license)](https://packagist.org/packages/viames/pair)
 [![PHP requirement](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fviames%2Fpair%2Fv5%2Fcomposer.json&query=%24.require.php&label=PHP&color=777BB4)](https://github.com/viames/pair/blob/v5/composer.json)
 
@@ -381,7 +381,7 @@ composer test:install
 The [installation check](tests/Integration/Composer/README.md) tests both
 Composer editions offline in clean consuming projects and requires PHP `zip`.
 For the optional starter check, use a checkout of
-[Pair Boilerplate 5.0.0-alpha.2](https://github.com/viames/pair_boilerplate/tree/5.0.0-alpha.2)
+[Pair Boilerplate 5.0.0-alpha.3](https://github.com/viames/pair_boilerplate/tree/5.0.0-alpha.3)
 or another version that accepts Pair 5.
 
 Database compatibility has a separate real-server suite: `composer test:mysql`.

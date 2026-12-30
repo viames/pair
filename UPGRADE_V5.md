@@ -12,13 +12,13 @@ The full edition includes browser assets, web page helpers, the CLI and
 optional service adapters. Both editions provide the API and index CLI.
 
 For a new web application with MySQL and an administrator account, follow the
-[Pair Boilerplate 5.0.0-alpha.2 setup guide](https://github.com/viames/pair/wiki/Pair-5-preview#create-a-web-application-with-mysql).
+[Pair Boilerplate 5.0.0-alpha.3 setup guide](https://github.com/viames/pair/wiki/Pair-5-preview#create-a-web-application-with-mysql).
 The stable 4.x boilerplate remains available for Pair 4.
 
 For a local demo without a database, use [Pair Starter](https://github.com/viames/pair-starter).
 
 ```sh
-composer create-project viames/pair-starter pair-demo 5.0.0-alpha.2
+composer create-project viames/pair-starter pair-demo 5.0.0-alpha.3
 cd pair-demo
 php pair serve
 ```
@@ -27,8 +27,8 @@ For an existing sandbox, install exactly one edition.
 
 | Package | Command |
 | --- | --- |
-| [Full](https://github.com/viames/pair/tree/v5) | `composer require viames/pair:5.0.0-alpha.2` |
-| [API](https://github.com/viames/pair-api) | `composer require viames/pair-api:5.0.0-alpha.2` |
+| [Full](https://github.com/viames/pair/tree/v5) | `composer require viames/pair:5.0.0-alpha.3` |
+| [API](https://github.com/viames/pair-api) | `composer require viames/pair-api:5.0.0-alpha.3` |
 
 If the public registry has not indexed the API tag yet, first run
 `composer config repositories.pair-api vcs https://github.com/viames/pair-api`
@@ -93,8 +93,7 @@ and logging. Use the full edition for PHPDoc reflection.
 
 ### Prepared configuration
 
-On the [development branch](https://github.com/viames/pair/tree/v5) after
-alpha.2, both editions can start with typed settings from a trusted source.
+Starting with alpha.3, both editions can start with typed settings from a trusted source.
 This is optional. The usual `Application::getInstance()->run()` reads `.env`.
 
 Call `Application::fromConfig()` once in the front controller after loading
