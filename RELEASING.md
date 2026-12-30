@@ -5,6 +5,7 @@ This document defines the Git workflow for releasing Pair 4 from `main` and main
 ## Branch strategy
 
 - `main`: development branch for Pair v4. Published tags identify stable releases.
+- `v5`: Pair 5 preview. Follow its [coordinated prerelease procedure](https://github.com/viames/pair/blob/v5/RELEASING.md#coordinated-pair-5-prereleases) for the full framework, API edition and standalone demo.
 - `v3`: Pair v3 maintenance branch.
 - Short-lived work branches should start from the target maintenance branch or from `main`.
 
@@ -77,20 +78,20 @@ consumer instructions.
   actual release version when publishing the corresponding changes; do not
   describe them as part of an earlier published tag.
 - Verify `composer.json` requirements and documentation links match the release.
-- GitHub Pages renders `index.md`, which includes `README.md`; keep presentation content in the README instead of maintaining a second copy.
+- GitHub Pages renders [index.html](index.html) on `main`. It includes the section of `README.md` after `<!-- website-guide -->`. Check the preview link and stable version in both files and in the wiki. Keep benchmark labels tied to the packages actually measured.
 - After publishing, verify the Pages quick start and wiki home display the new version.
 - Confirm upgrade scripts and migration notes still match the published major version.
 - Write GitHub Release notes with breaking changes, upgrade steps, and manual rollback instructions.
 
 ## Coordinated Pair 4 starter release
 
-Starter 4.0.0 requires Pair ^4.1.12. For a coordinated release, test the two working trees with
-`composer test:install -- ../pair_boilerplate`, including the starter's optional
+Starter 4.0.0 requires Pair ^4.1.12. Use the [separate stable checkout](tests/Integration/Composer/README.md#include-the-starter)
+with `composer test:install -- ../pair-boilerplate-4`, including the starter's optional
 disposable MySQL test. Local artifact versions are fixtures, not published tags.
 
 Publish the framework release first and verify that Composer can resolve its
-stable tag. Then follow the [starter release procedure](https://github.com/viames/pair_boilerplate/blob/main/RELEASING.md),
-publish its stable tag and verify the default public `composer create-project`
+stable tag. Then follow the [Pair 4 starter release procedure](https://github.com/viames/pair_boilerplate/blob/4.0.0/RELEASING.md),
+publish its stable tag and verify the [stable quick start](README.md#quick-start)
 command again without local repositories or `dev-main`. Update the README and
 wiki quick starts only after that public path succeeds. Preparing or publishing
 these packages does not update or deploy consuming applications.

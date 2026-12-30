@@ -1,7 +1,7 @@
 ---
 name: "Pair Framework"
 slug: "pair"
-version: "4.4.8"
+version: "4.5.1"
 description: "Entry skill for assistants working on the Pair v4 framework repository."
 tags:
   - php
@@ -26,6 +26,7 @@ This file provides navigation and commands for framework development.
 | Avoiding assumptions from other frameworks | [Context](PAIR_CONTEXT.md) |
 | Work crossing layers, migration, or performance risk | [Task guidance](PAIR_TASKS.md) |
 | Migrating a consuming application to v4 | [Upgrade guide](UPGRADE_V4.md) |
+| Evaluating Pair 5 on the separate `v5` branch | [Preview and edition guide](https://github.com/viames/pair/wiki/Pair-5-preview) |
 | Application setup and public API reference | [Pair wiki](https://github.com/viames/pair/wiki) |
 | Releases and package contents | [Release workflow](RELEASING.md), [Composer dist contents](docs/COMPOSER_DIST_CONTENTS.md) |
 
@@ -99,8 +100,9 @@ For database compatibility, provision the disposable schema described in
 connections; never configure it with an application's database.
 
 Run `composer test:install` to test the actual Composer dist and executable in
-isolated consuming projects. Add `-- ../pair_boilerplate` for stable starter
-creation, CLI, installer and baseline checks. See the
+isolated consuming projects. Add `-- ../pair-boilerplate-4` with a
+[4.0.0 starter checkout](tests/Integration/Composer/README.md#include-the-starter)
+for CLI, installer and baseline checks. See the
 [installation test guide](tests/Integration/Composer/README.md) for optional
 disposable MySQL credentials and local artifact fixtures.
 

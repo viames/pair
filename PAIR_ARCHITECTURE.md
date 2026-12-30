@@ -67,10 +67,12 @@ subclasses can still replace the outgoing row by reference.
 See `Application::run()`, `initializeController()`, `runController()`, and
 `renderTemplate()` for the dispatch and wrapping decisions.
 
-`Session::extendTimeout()` updates the in-memory activity time on every request
-and writes `start_time` when its DATETIME second changes. Repeated calls in the
-same second avoid redundant writes; session lifetime, expiration checks, logout
-and revocation stay unchanged. Expired-session cleanup is still request-local.
+`Session::extendTimeout()` updates the in-memory activity time on each call
+and writes `start_time` when its DATETIME second changes. The session path
+checks expiry before renewal. On `main`, [Session](src/Models/Session.php)
+coordinates bulk cleanup across workers sharing `TEMP_PATH`. The
+[cleanup interval](https://github.com/viames/pair/wiki/Session#bulk-cleanup)
+is in seconds. The `session_time` option is in minutes.
 
 ## API request flow
 
@@ -78,6 +80,16 @@ and revocation stay unchanged. Expired-session cleanup is still request-local.
 with authentication helpers, [Request](src/Api/Request.php) validation and a
 middleware pipeline. Custom validated request objects implement
 [RequestData](src/Api/RequestData.php); response data can implement `ReadModel`.
+
+On `main`, `initializeController()` passes the exact [configured module](https://github.com/viames/pair/wiki/Application#api-module-names)
+to `handleApiRequest()`. That module supplies the controller file and optional
+manifest. A missing file produces a JSON 404. The dispatcher shares its request through
+`apiRequest()` during controller construction. `boot()` sets the request and
+pipeline before calling `_init()`. The dispatcher checks a supplied Bearer
+token before considering session authentication. An explicitly public action
+without either credential skips session maintenance and still runs middleware.
+See the [unreleased changes](UPGRADE_V4.md#pair-46-performance-changes-unreleased)
+when comparing this flow with 4.5.1.
 
 Use the [API reference](https://github.com/viames/pair/wiki/API) for endpoint
 contracts and [patterns](PAIR_PATTERNS.md) for implementation entry points.

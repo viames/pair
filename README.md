@@ -4,7 +4,7 @@
 
 **Build fast PHP apps with coding agents**
 
-> [**Pair 5.0.0-alpha.2**](https://github.com/viames/pair/releases/tag/5.0.0-alpha.2) · [Try Pair 5](https://github.com/viames/pair/tree/v5#try-pair-5)
+> [**Pair 5.0.0-alpha.3**](https://github.com/viames/pair/releases/tag/5.0.0-alpha.3) · [Try Pair 5](https://github.com/viames/pair/wiki/Pair-5-preview#install-locally)
 >
 > Pair 5 is a development preview. Pair 4 is the stable line.
 
@@ -14,7 +14,7 @@ explicit architecture and no required frontend build step.
 [Website](https://viames.github.io/pair/) ·
 [Packagist](https://packagist.org/packages/viames/pair) ·
 [Documentation](https://github.com/viames/pair/wiki) ·
-[Starter project](https://github.com/viames/pair_boilerplate) ·
+[Pair 4 starter](https://github.com/viames/pair_boilerplate/tree/4.0.0) ·
 [Pair plugin for coding agents](#pair-for-coding-agents) ·
 [Releases](https://github.com/viames/pair/releases) ·
 [Security](https://github.com/viames/pair/blob/main/SECURITY.md)
@@ -68,17 +68,14 @@ AI-assisted workflows.
 
 | Line | Status | Use |
 | --- | --- | --- |
-| Pair 5 `v5` | Development preview | Try in a separate project |
-| Pair 4 releases | Stable | New and current applications |
-| Pair 4 `main` | Unreleased | Framework development and upcoming changes |
+| [Pair 5.0.0-alpha.3](https://github.com/viames/pair/releases/tag/5.0.0-alpha.3) | Development preview | [Try the full or API edition](https://github.com/viames/pair/wiki/Pair-5-preview#install-locally) in a separate project |
+| [Pair 4.5.1](https://github.com/viames/pair/releases/tag/4.5.1) | Stable | [Start a new application](#quick-start) or upgrade an existing one |
+| Pair 4 `main` | Unreleased | Review [changes since 4.5.1](https://github.com/viames/pair/wiki/Upgrade-to-v4#unreleased-changes-on-main) before testing this branch |
 | Pair 3 | Maintenance | Existing applications awaiting migration |
 
-The current stable release is [Pair 4.5.1](https://github.com/viames/pair/releases/tag/4.5.1).
-
-Pair 4 is used in production across the maintainer's applications. The
-[release history](https://github.com/viames/pair/releases) lists published versions;
-see the [upgrade guide](https://github.com/viames/pair/blob/main/UPGRADE_V4.md)
-for migration from earlier lines.
+Use the [Pair 5 migration guide](https://github.com/viames/pair/blob/v5/UPGRADE_V5.md)
+for the preview on `v5`. It covers the compatibility scan, optional prepared
+configuration and the differences between `viames/pair` and `viames/pair-api`.
 
 Pair 4.5.1 adds service contracts and lazy adapters, expands ORM regression
 coverage, and adds PHPStan and repeatable benchmarks to framework CI.
@@ -87,12 +84,13 @@ before updating an existing application.
 
 ## Quick start
 
-With the [requirements](#requirements) installed, create an application with
+With the [requirements](#requirements) installed, create a stable Pair 4 application with
 authentication, ACL, migrations and localization:
 
 ```sh
-composer create-project viames/pair_boilerplate my-project
+composer create-project viames/pair_boilerplate my-project "^4.0"
 cd my-project
+composer show viames/pair
 ```
 
 The stable [starter 4.0.0](https://github.com/viames/pair_boilerplate/releases/tag/4.0.0)
@@ -102,8 +100,8 @@ application's own `composer.lock`; commit that lock with your application.
 1. Serve the project through Apache with `mod_rewrite` and `.htaccess` overrides
    enabled. If it is inside your local document root, open
    `http://localhost/my-project/`; otherwise use your configured virtual-host URL.
-   See the [starter setup](https://github.com/viames/pair_boilerplate#installation)
-   for the Apache configuration.
+   Check the [starter setup](https://github.com/viames/pair_boilerplate/blob/4.0.0/README.md#apache-configuration)
+   and [Apache 2.4 access rules](https://github.com/viames/pair/wiki/htaccess#publichtaccess).
 2. Follow the browser installer using a dedicated new or empty MySQL database
    and an account permitted to initialize it. The installer imports the schema and seed data,
    writes `.env` and creates the first administrator. It requires `fileinfo`
@@ -242,12 +240,15 @@ In the starter project, run generators through its local CLI wrapper:
 
 ```sh
 composer run pair -- make:module orders
-composer run pair -- make:api catalogapi
 composer run pair -- make:crud order --table=orders --fields=id,customer_id,total_amount
 ```
 
 Choose unused module names and review generated code using the
 [generator guide](https://github.com/viames/pair/wiki/Generator).
+The starter already includes `modules/api/controller.php`. In a project
+without that file, `vendor/bin/pair make:api api` creates the
+[default API controller](https://github.com/viames/pair/wiki/Application#api-module-names).
+
 For an existing application's major-version upgrade, follow
 [UPGRADE_V4.md](https://github.com/viames/pair/blob/main/UPGRADE_V4.md), start from
 a clean working tree or verified backup, and pass `--dry-run` explicitly before
@@ -288,9 +289,9 @@ composer test:install
 ```
 
 The [installation check](https://github.com/viames/pair/tree/main/tests/Integration/Composer)
-tests real Composer archives and consuming projects offline. Add
-`-- ../pair_boilerplate` to verify stable starter creation as well; it needs
-the development-only PHP `zip` extension. Optional database checks use a guarded
+tests real Composer archives and consuming projects offline. It requires PHP `zip`.
+To include the stable starter, use a [separate 4.0.0 checkout](https://github.com/viames/pair/blob/main/tests/Integration/Composer/README.md#include-the-starter).
+The boilerplate's `main` branch now targets Pair 5. Optional database checks use a guarded
 disposable schema and never read an application's credentials.
 
 Database compatibility has a separate real-server suite: `composer test:mysql`.
@@ -315,7 +316,8 @@ Choose a guide by task:
 
 | Task | Guide |
 | --- | --- |
-| Start an application | [Starter project](https://github.com/viames/pair_boilerplate), [bootstrap](https://github.com/viames/pair/wiki/index), [configuration](https://github.com/viames/pair/wiki/Configuration-file) |
+| Start a stable Pair 4 application | [Starter project](https://github.com/viames/pair_boilerplate/tree/4.0.0), [bootstrap](https://github.com/viames/pair/wiki/index), [configuration](https://github.com/viames/pair/wiki/Configuration-file) |
+| Try Pair 5 | [Web app with MySQL](https://github.com/viames/pair/wiki/Pair-5-preview#create-a-web-application-with-mysql), [standalone demo](https://github.com/viames/pair/wiki/Pair-5-preview#try-the-local-demo-without-mysql), [compatibility scan](https://github.com/viames/pair/wiki/Pair-5-preview#check-an-existing-application) |
 | Work on Pair with a coding agent | [Companion plugin](#pair-for-coding-agents), [installation by agent](https://github.com/viames/pair-plugin#install), [six skills](https://github.com/viames/pair-plugin#skills) |
 | Build modules and APIs | [Wiki learning paths and class reference](https://github.com/viames/pair/wiki), [generator](https://github.com/viames/pair/wiki/Generator) |
 | Enhance server-rendered pages | [PairUI](https://github.com/viames/pair/wiki/PairUI.js), [PairMotion](https://github.com/viames/pair/wiki/PairMotion.js), [PWA and service worker](https://github.com/viames/pair/wiki/PWA) |

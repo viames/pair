@@ -25,6 +25,17 @@ previous cleanup frequency. No schema change is needed.
 
 ### Pair 4.5.x maintenance changes (unreleased)
 
+Review the names passed to [`setApiModules()`](https://github.com/viames/pair/wiki/Application#api-module-names).
+Each matching route now runs its own controller. Check public actions, middleware
+and authenticated responses for every configured module. A missing controller
+file returns HTTP 404 with JSON code `NOT_FOUND`. Keep the default `api` module
+for compatibility with 4.5.1.
+
+[`Pair\Core\Model::getLastError()`](https://github.com/viames/pair/wiki/Model#error-tracking-helpers)
+returns the last message unchanged or `false` for an empty list. Use `!== false`
+to distinguish empty strings and `'0'` from an empty list. The native return
+type includes `string` and still accepts existing `array|bool` overrides.
+
 Pair requires `psr/log` 2 or 3. Version 1 accepts untyped messages and cannot
 load Pair's typed logger. Run `composer why psr/log` before updating and
 upgrade any package that requires only 1.x. Refresh the application lock with
@@ -228,7 +239,7 @@ Fresh installation accepts only a new or empty database and does not reseed an
 existing populated application database. Use migrations for existing applications.
 
 See the [installation test guide](https://github.com/viames/pair/tree/main/tests/Integration/Composer) and the
-[starter release procedure](https://github.com/viames/pair_boilerplate/blob/main/RELEASING.md)
+[starter release procedure](https://github.com/viames/pair_boilerplate/blob/4.0.0/RELEASING.md)
 for installation verification and publication order. Existing application upgrades
 remain separate from preparing or publishing these packages.
 
@@ -325,7 +336,9 @@ Write failures are collected in the final report and produce a non-zero process 
 
 These cases need manual migration because they depend on application-specific state and layout intent.
 
-This rule was validated against the current `pair_boilerplate` baseline: legacy controllers are now reported, not silently rewritten to an incompatible base class. The same boilerplate validation now generates concrete page-state skeletons for the legacy views, so the manual work can start from explicit code instead of from an empty file.
+The upgrader reports legacy controllers for manual review and generates
+page-state skeletons for legacy views. Check controller inheritance and
+complete each state class before switching the corresponding layout.
 
 The framework now also emits deprecation notices in non-production environments when a module still extends `Pair\Core\Controller` or `Pair\Core\View`, so the remaining runtime legacy path stays visible during the migration.
 

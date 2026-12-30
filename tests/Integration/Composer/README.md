@@ -19,10 +19,13 @@ package resolution is offline and does not use the maintainer's credentials.
 
 ## Include the starter
 
-Clone `viames/pair_boilerplate` alongside the framework, then run:
+The Pair 4 test requires the [4.0.0 starter](https://github.com/viames/pair_boilerplate/tree/4.0.0).
+The starter's `main` branch requires Pair 5. From the framework root, use a
+separate directory for the stable checkout, or pass its existing path.
 
 ```sh
-composer test:install -- ../pair_boilerplate
+git clone --branch 4.0.0 --single-branch https://github.com/viames/pair_boilerplate.git ../pair-boilerplate-4
+composer test:install -- ../pair-boilerplate-4
 ```
 
 The check additionally archives the starter and runs real `composer create-project`
@@ -50,7 +53,7 @@ export PAIR_INSTALL_DB_HOST=127.0.0.1
 export PAIR_INSTALL_DB_NAME=pair_test_starter
 export PAIR_INSTALL_DB_USER=pair_test
 export PAIR_INSTALL_DB_PASS=fixture-password
-composer test:install -- ../pair_boilerplate
+composer test:install -- ../pair-boilerplate-4
 ```
 
 The account should have grants only on the disposable schema. The name must

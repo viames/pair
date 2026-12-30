@@ -1,6 +1,7 @@
 # Composer Dist Contents
 
-This document defines what should be shipped inside `vendor/viames/pair` when web projects install Pair through Composer.
+This guide covers the Pair 4 package at `vendor/viames/pair`. For the full and
+API packages in the Pair 5 preview, see the [Pair 5 distribution guide](https://github.com/viames/pair/blob/v5/docs/COMPOSER_DIST_CONTENTS.md).
 
 ## Include In Composer Dist
 
@@ -22,7 +23,7 @@ Composer dist archives must include the files that a Pair web application can us
 Repository-only material should stay in Git but not be copied into `vendor/viames/pair`:
 
 - `.github/` and CI configuration.
-- `index.md` and `_config.yml`: GitHub Pages entry point and presentation configuration.
+- `index.html` and `_config.yml` for GitHub Pages (`index.md` in the 4.5.1 tag).
 - `tests/`, `phpunit.xml.dist`, and PHPUnit cache files.
 - `phpstan.neon.dist`, `tools/phpstan/` and the local `.phpstan.cache/` directory.
 - `docs/`, including mobile stack and packaging notes.
