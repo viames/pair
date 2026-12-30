@@ -94,7 +94,7 @@ middleware pipeline. Custom validated request objects implement
 During controller construction, `Application::apiRequest()` supplies the
 dispatch request to `ApiController::boot()`. An explicitly public action
 without credentials skips session maintenance and still runs middleware.
-After alpha.3, the [API dispatcher](https://github.com/viames/pair/wiki/Application#api-module-names)
+Starting with alpha.4, the [API dispatcher](https://github.com/viames/pair/wiki/Application#api-module-names)
 uses the exact configured module to resolve its controller file and optional
 manifest. A missing file produces a JSON 404. The default module is `api`.
 

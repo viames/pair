@@ -14,34 +14,12 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 
-### Pair 4.6 performance changes (unreleased)
+### Pair 4.6.0
 
-Application startup now defers new database connections until first use.
-Public API actions without credentials can avoid SQL entirely when their
-middleware and handlers do not use storage. The controller shares the
-request captured before its boot hook. Session lifetime is read separately
-when it is the first option requested.
-
-Bulk session cleanup defaults to once per 60 seconds per application temp
-directory. Expiration checks remain immediate. Use a private writable temp
-directory per application. Set `PAIR_SESSION_CLEANUP_INTERVAL=0` for the
-previous cleanup frequency. No schema change is needed.
-
-### Pair 4.5.x maintenance changes (unreleased)
-
-Check [the current Pair 4 notes](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-45x-maintenance-changes-unreleased)
-for API module dispatch and model error handling. The corresponding Pair 5
-changes are [on v5 after alpha.3](UPGRADE_V5.md#after-alpha3-unreleased).
-
-Pair requires `psr/log` 2 or 3. Version 1 accepts untyped messages and cannot
-load Pair's typed logger. Run `composer why psr/log` before updating and
-upgrade any package that requires only 1.x. Refresh the application lock with
-`composer update viames/pair psr/log --with-all-dependencies` and review it.
-Restore the previous application lock and install it to roll back.
-
-`Options::getInstance()->refresh()` now replaces the cached snapshot.
-A newly opened PDO connection initializes its charset only once.
-Cookie reads preserve serialized false and discard malformed state.
+See the [tagged 4.6.0 upgrade notes](https://github.com/viames/pair/blob/4.6.0/UPGRADE_V4.md#pair-460)
+for the `psr/log` requirement, session cleanup interval, deferred database
+connection and option refresh. The API module and model error fixes also
+ship in [Pair 5.0.0-alpha.4](UPGRADE_V5.md#changes-in-alpha4).
 
 ### Pair 4.5.1: ORM, adapter contracts and framework quality
 
@@ -268,7 +246,7 @@ Disabling rehash alone does not make newly generated Argon2id hashes compatible 
 
 ### Upgrade Tool
 
-For upgrades from v1 or v2, use a Pair 4 checkout (e.g. tag `4.5.1`)
+For upgrades from v1 or v2, use a Pair 4 checkout (e.g. tag `4.6.0`)
 before installing Pair 5, which omits the v2 and v3 tools.
 
 Pair v4 includes three composable tools. Choose the sequence from the application's current major version:

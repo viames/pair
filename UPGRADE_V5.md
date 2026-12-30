@@ -4,17 +4,22 @@ Pair 4 remains the stable line. Test this branch in a separate application
 copy. Keep the original application, its lock and its deployed vendor tree
 available together for rollback. There is no automatic production migration.
 
-## After alpha.3 (unreleased)
+## Changes in alpha.4
 
-On `v5`, [`setApiModules()`](https://github.com/viames/pair/wiki/Application#api-module-names)
+In both editions, [`setApiModules()`](https://github.com/viames/pair/wiki/Application#api-module-names)
 selects each configured module's own controller. Check public actions, middleware
 and authentication for every enabled module. A missing controller file returns
-HTTP 404 with JSON code `NOT_FOUND`. Keep the default `api` module on alpha.3.
+HTTP 404 with JSON code `NOT_FOUND`. On alpha.3, use only the default `api` module.
 
 [`Pair\Core\Model::getLastError()`](https://github.com/viames/pair/wiki/Model#error-tracking-helpers)
 returns the last message unchanged or `false` for an empty list. Use `!== false`
 to distinguish empty strings and `'0'` from an empty list. The native return
 type includes `string` and still accepts existing `array|bool` overrides.
+
+To update an alpha.3 project, run the command below for the edition you
+already use. Review the new lock file and test each public and protected
+route before switching builds. No framework schema migration is required
+from alpha.3.
 
 ## Installation
 
@@ -24,13 +29,13 @@ The full edition includes browser assets, web page helpers, the CLI and
 optional service adapters. Both editions provide the API and index CLI.
 
 For a new web application with MySQL and an administrator account, follow the
-[Pair Boilerplate 5.0.0-alpha.3 setup guide](https://github.com/viames/pair/wiki/Pair-5-preview#create-a-web-application-with-mysql).
+[Pair Boilerplate 5.0.0-alpha.4 setup guide](https://github.com/viames/pair/wiki/Pair-5-preview#create-a-web-application-with-mysql).
 The stable 4.x boilerplate remains available for Pair 4.
 
 For a local demo without a database, use [Pair Starter](https://github.com/viames/pair-starter).
 
 ```sh
-composer create-project viames/pair-starter pair-demo 5.0.0-alpha.3
+composer create-project viames/pair-starter pair-demo 5.0.0-alpha.4
 cd pair-demo
 php pair serve
 ```
@@ -39,11 +44,11 @@ For an existing sandbox, install exactly one edition.
 
 | Package | Command |
 | --- | --- |
-| [Full](https://github.com/viames/pair/tree/v5) | `composer require viames/pair:5.0.0-alpha.3` |
-| [API](https://github.com/viames/pair-api) | `composer require viames/pair-api:5.0.0-alpha.3` |
+| [Full](https://github.com/viames/pair/tree/v5) | `composer require viames/pair:5.0.0-alpha.4` |
+| [API](https://github.com/viames/pair-api) | `composer require viames/pair-api:5.0.0-alpha.4` |
 
 Run `composer show viames/pair` or `composer show viames/pair-api` to check
-the installed package and version. Both 5.0.0-alpha.3 releases are available
+the installed package and version. Both 5.0.0-alpha.4 releases are available
 on Packagist. Keep the application lock file. The following local builds
 are for contributors testing an unreleased checkout.
 
@@ -180,7 +185,7 @@ Compare statement order and saved migration indexes before switching parsers.
 1. Replace `Pair\Core\Controller` and `Pair\Core\View` with `Pair\Web\Controller`,
    explicit action methods, typed page state and response objects. A view-only
    route now returns 404. `Pair\Core\Model` remains available. See the
-   [Pair 4 migration guide](https://github.com/viames/pair/blob/4.5.1/UPGRADE_V4.md#web-controller)
+   [Pair 4 migration guide](https://github.com/viames/pair/blob/4.6.0/UPGRADE_V4.md#web-controller)
    for examples of moving to explicit responses.
 2. Replace `Utilities::pairJsonError/Message/Success/Data` and
    `Web\Controller::pairJsonDataResponse()` with `dataResponse()`,
@@ -198,8 +203,8 @@ Compare statement order and saved migration indexes before switching parsers.
    implements PSR-3. The base class itself no longer declares that interface.
    The optional Web Push logger argument still expects PSR-3.
 5. For apps on Pair 3 or earlier, follow the
-   [Pair 4 upgrade steps](https://github.com/viames/pair/blob/4.5.1/UPGRADE_V4.md#upgrade-tool)
-   using a separate Pair `4.5.1` checkout.
+   [Pair 4 upgrade steps](https://github.com/viames/pair/blob/4.6.0/UPGRADE_V4.md#upgrade-tool)
+   using a separate Pair `4.6.0` checkout.
 6. Run the application tests, verify authentication and error paths, inspect
    `composer show --tree` and review the new lock before switching versions.
 
@@ -210,7 +215,7 @@ For the built-in user class, Pair checks the token and owner in one read.
 Bearer dispatch skips web session cleanup. Session-based requests still run
 their expiry checks and cleanup schedule.
 
-In alpha.3, the built-in application and user class can defer profile reads
+From alpha.3, the built-in application and user class can defer profile reads
 on GET requests outside `auth` and `signup`. Accessing another profile field
 checks the live token and account policy again. A mismatch returns HTTP 401.
 For actions that need the public profile at authentication time, review

@@ -4,17 +4,17 @@
 
 **Build blazing-fast PHP apps with coding agents**
 
-[Pair 5.0.0-alpha.3](https://github.com/viames/pair/releases/tag/5.0.0-alpha.3)
+[Pair 5.0.0-alpha.4](https://github.com/viames/pair/releases/tag/5.0.0-alpha.4)
 is a development preview for server-rendered apps and APIs. Use the same
 [Pair skills](#pair-for-coding-agents) with Claude Code, Codex or another coding agent.
 
-[Try Pair 5](#try-pair-5) · [Changes in alpha.3](https://github.com/viames/pair/wiki/Pair-5-preview#changes-in-alpha3) · [Stable Pair 4](#quick-start-for-stable-pair-4)
+[Try Pair 5](#try-pair-5) · [Changes in alpha.4](https://github.com/viames/pair/wiki/Pair-5-preview#changes-in-alpha4) · [Stable Pair 4](#quick-start-for-stable-pair-4)
 
 - **Zero third-party Composer packages required at runtime.** Both editions
   use PHP extensions. Install `psr/log` 2 or 3 for optional PSR-3 support.
 - **Under 900 KiB for Pair 5 API.** The [installation test](https://github.com/viames/pair/blob/v5/tests/Integration/Composer/README.md)
   counts all regular files in an optimized `vendor/`, including the autoloader and CLI.
-  The alpha.3 release build fits this limit with optimized autoloading.
+  The alpha.4 release build fits this limit with optimized autoloading.
 
 ## Pair 5.0.0-alpha.2 benchmarks on Apple M4
 
@@ -56,7 +56,7 @@ and the API edition in five.
 
 ### Create a web application with MySQL
 
-[Pair Boilerplate 5.0.0-alpha.3](https://github.com/viames/pair_boilerplate/releases/tag/5.0.0-alpha.3)
+[Pair Boilerplate 5.0.0-alpha.4](https://github.com/viames/pair_boilerplate/releases/tag/5.0.0-alpha.4)
 installs the full `viames/pair` package with sign-in, user and group management,
 permissions, localization, migrations and a REST API.
 
@@ -65,7 +65,7 @@ Check the [Apache rules](https://github.com/viames/pair/wiki/htaccess) and enabl
 from your local Apache document root.
 
 ```sh
-composer create-project viames/pair_boilerplate my-app 5.0.0-alpha.3
+composer create-project viames/pair_boilerplate my-app 5.0.0-alpha.4
 cd my-app
 composer show viames/pair
 ```
@@ -84,7 +84,7 @@ With [PHP and Composer](#requirements), use [Pair Starter](https://github.com/vi
 to explore a local API example.
 
 ```sh
-composer create-project viames/pair-starter pair-demo 5.0.0-alpha.3
+composer create-project viames/pair-starter pair-demo 5.0.0-alpha.4
 cd pair-demo
 php pair serve
 ```
@@ -99,7 +99,7 @@ Use [Pair 4](#quick-start-for-stable-pair-4) for the stable line.
 [Website](https://viames.github.io/pair/) ·
 [Packagist](https://packagist.org/packages/viames/pair) ·
 [Documentation](https://github.com/viames/pair/wiki) ·
-[Pair Boilerplate](https://packagist.org/packages/viames/pair_boilerplate#5.0.0-alpha.3) ·
+[Pair Boilerplate](https://packagist.org/packages/viames/pair_boilerplate#5.0.0-alpha.4) ·
 [Pair Starter](https://github.com/viames/pair-starter) ·
 [Pair plugin for coding agents](#pair-for-coding-agents) ·
 [Releases](https://github.com/viames/pair/releases) ·
@@ -107,7 +107,7 @@ Use [Pair 4](#quick-start-for-stable-pair-4) for the stable line.
 
 [![CI](https://github.com/viames/pair/actions/workflows/ci.yml/badge.svg?branch=v5)](https://github.com/viames/pair/actions/workflows/ci.yml?query=branch%3Av5)
 [![Total downloads](https://poser.pugx.org/viames/pair/downloads)](https://packagist.org/packages/viames/pair)
-[![Pair 5 preview](https://img.shields.io/badge/preview-5.0.0--alpha.3-2854cf)](https://github.com/viames/pair/releases/tag/5.0.0-alpha.3)
+[![Pair 5 preview](https://img.shields.io/badge/preview-5.0.0--alpha.4-2854cf)](https://github.com/viames/pair/releases/tag/5.0.0-alpha.4)
 [![License](https://poser.pugx.org/viames/pair/license)](https://packagist.org/packages/viames/pair)
 [![PHP requirement](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fviames%2Fpair%2Fv5%2Fcomposer.json&query=%24.require.php&label=PHP&color=777BB4)](https://github.com/viames/pair/blob/v5/composer.json)
 
@@ -134,20 +134,21 @@ AI-assisted workflows.
 | --- | --- | --- |
 | Pair 5 `v5` | Development preview | Try the full or API edition and test upgrades |
 | Pair 4 releases | Stable | New and current applications |
-| Pair 4 `main` | Unreleased | Framework development and upcoming changes |
+| [Pair 4 `main`](https://github.com/viames/pair/tree/main) | Development | [Compare with 4.6.0](https://github.com/viames/pair/compare/4.6.0...main) |
 | Pair 3 | Maintenance | Existing applications awaiting migration |
 
-The current stable release is [Pair 4.5.1](https://github.com/viames/pair/releases/tag/4.5.1).
+The current stable release is [Pair 4.6.0](https://github.com/viames/pair/releases/tag/4.6.0).
 
 Pair 4 is used in production across the maintainer's applications. The
 [release history](https://github.com/viames/pair/releases) lists published versions;
 see the [upgrade guide](https://github.com/viames/pair/blob/main/UPGRADE_V4.md)
 for migration from earlier lines.
 
-Pair 4.5.1 adds service contracts and lazy adapters, expands ORM regression
-coverage, and adds PHPStan and repeatable benchmarks to framework CI.
-Review the [4.5.1 upgrade notes](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-451-orm-adapter-contracts-and-framework-quality)
-before updating an existing application.
+Pair 4.6.0 defers database connections until first use and reduces session
+cleanup work. Both 4.6.0 and 5.0.0-alpha.4 route each configured API module
+to its own controller and preserve model error messages. Review the
+[4.6.0 upgrade notes](https://github.com/viames/pair/blob/4.6.0/UPGRADE_V4.md#pair-460)
+for the `psr/log` requirement and checks for existing applications.
 
 ## Quick start for stable Pair 4
 
@@ -157,6 +158,7 @@ authentication, ACL, migrations and localization:
 ```sh
 composer create-project viames/pair_boilerplate my-project "^4.0"
 cd my-project
+composer show viames/pair
 ```
 
 The stable [starter 4.0.0](https://github.com/viames/pair_boilerplate/releases/tag/4.0.0)
@@ -178,7 +180,7 @@ application's own `composer.lock`; commit that lock with your application.
 For an existing application, install the framework directly:
 
 ```sh
-composer require "viames/pair:^4.5.1"
+composer require "viames/pair:^4.6.0"
 ```
 
 Then follow the [bootstrap guide](https://github.com/viames/pair/wiki/index)
@@ -329,7 +331,7 @@ vendor/bin/pair make:crud order --table=orders --fields=id,customer_id,total_amo
 For a project without an API module, `vendor/bin/pair make:api api` creates
 the default controller. Pair Boilerplate already includes this module. See
 [API dispatch](https://github.com/viames/pair/wiki/Application#api-module-names)
-and the [unreleased changes](UPGRADE_V5.md#after-alpha3-unreleased) before
+and the [alpha.4 upgrade notes](UPGRADE_V5.md#changes-in-alpha4) before
 using another module name.
 
 Before upgrading an app, run [`vendor/bin/pair upgrade:check --json`](UPGRADE_V5.md#check-a-pair-4-application)
@@ -388,7 +390,7 @@ composer test:install
 
 The [installation check](tests/Integration/Composer/README.md) tests both
 Composer editions offline in clean consuming projects and requires PHP `zip`.
-For [Pair Boilerplate 5.0.0-alpha.3](https://github.com/viames/pair_boilerplate/tree/5.0.0-alpha.3),
+For [Pair Boilerplate 5.0.0-alpha.4](https://github.com/viames/pair_boilerplate/tree/5.0.0-alpha.4),
 run `php tests/install.php` in the starter checkout. The framework's
 [optional starter fixture](tests/Integration/Composer/README.md#include-the-starter)
 uses a different Composer version constraint.

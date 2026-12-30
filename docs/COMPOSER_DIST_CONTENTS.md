@@ -1,7 +1,7 @@
 # Composer Dist Contents
 
 This guide describes the full Pair 5 package at `vendor/viames/pair` and the
-API package at `vendor/viames/pair-api` for the 5.0.0-alpha.3 preview.
+API package at `vendor/viames/pair-api` for the 5.0.0-alpha.4 preview.
 
 ## Include In Composer Dist
 
@@ -17,7 +17,7 @@ The full edition includes the following application files. The [API edition](#ap
 - `scripts/copy-assets.php`: asset installation helper.
 - `scripts/update-version-from-tag.php`: application version helper used by consuming Composer scripts.
 - `scripts/upgrade-to-v4.php` for the preceding migration. Use the historical
-  [Pair 4 tools](https://github.com/viames/pair/blob/4.5.1/UPGRADE_V4.md#upgrade-tool)
+  [Pair 4 tools](https://github.com/viames/pair/blob/4.6.0/UPGRADE_V4.md#upgrade-tool)
   for earlier upgrades.
 - `scripts/benchmark-v4.php` and `scripts/BenchmarkRunner.php` for the migration and performance commands.
 - `composer.json`, `README.md`, `UPGRADE_V5.md`, `UPGRADE_V4.md`,

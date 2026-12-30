@@ -23,8 +23,8 @@ package resolution is offline and does not use the maintainer's credentials.
 
 ### Published preview
 
-[Pair Boilerplate 5.0.0-alpha.3](https://github.com/viames/pair_boilerplate/tree/5.0.0-alpha.3)
-pins the full framework to `5.0.0-alpha.3`. Run these commands in an
+[Pair Boilerplate 5.0.0-alpha.4](https://github.com/viames/pair_boilerplate/tree/5.0.0-alpha.4)
+pins the full framework to `5.0.0-alpha.4`. Run these commands in an
 unconfigured checkout of that starter with PHP `zip` enabled.
 
 ```sh
@@ -43,7 +43,7 @@ demo has its own HTTP tests.
 The optional path argument to the framework suite requires a boilerplate
 that accepts Pair `5.0.0` and has the original installer heading
 `Configure the first database connection`. Neither the 4.0.0 starter nor
-the pinned 5.0.0-alpha.3 preview meets both conditions. To test a compatible
+the pinned 5.0.0-alpha.4 preview meets both conditions. To test a compatible
 local fixture, run this from the framework root.
 
 ```sh
