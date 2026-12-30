@@ -4,8 +4,11 @@
 
 **Build blazing-fast PHP apps with coding agents**
 
-Pair 5 **5.0.0-alpha.3** is a development preview for server-rendered apps and APIs. Use the same
+[Pair 5.0.0-alpha.3](https://github.com/viames/pair/releases/tag/5.0.0-alpha.3)
+is a development preview for server-rendered apps and APIs. Use the same
 [Pair skills](#pair-for-coding-agents) with Claude Code, Codex or another coding agent.
+
+[Try Pair 5](#try-pair-5) · [Changes in alpha.3](https://github.com/viames/pair/wiki/Pair-5-preview#changes-in-alpha3) · [Stable Pair 4](#quick-start-for-stable-pair-4)
 
 - **Zero third-party Composer packages required at runtime.** Both editions
   use PHP extensions. Install `psr/log` 2 or 3 for optional PSR-3 support.
@@ -33,7 +36,7 @@ Bold indicates the highest median in each column.
 | CodeIgniter 4.7.7 | 8,389 | 10,713 | 5,071 | 7,042 | 6,890 | 2,996 |
 | Laravel 13.49.0 | 4,806 | 5,456 | 3,570 | 4,462 | 4,411 | 2,248 |
 
-[Linux results for the tagged release](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md#linux-http-results-for-alpha2)
+[Linux results for 5.0.0-alpha.2](https://github.com/viames/pair/blob/v5/docs/benchmarks/pair-5/README.md#linux-http-results-for-alpha2)
 
 ## Development build benchmarks
 
@@ -58,7 +61,7 @@ installs the full `viames/pair` package with sign-in, user and group management,
 permissions, localization, migrations and a REST API.
 
 Install the [requirements](#requirements) plus the PHP `fileinfo` extension.
-Enable Apache `mod_rewrite` and `.htaccess` overrides, then run these commands
+Check the [Apache rules](https://github.com/viames/pair/wiki/htaccess) and enable `mod_rewrite` and `.htaccess` overrides. Run these commands
 from your local Apache document root.
 
 ```sh
@@ -320,9 +323,14 @@ Use the full edition for a web module.
 
 ```sh
 vendor/bin/pair make:module orders
-vendor/bin/pair make:api catalogapi
 vendor/bin/pair make:crud order --table=orders --fields=id,customer_id,total_amount
 ```
+
+For a project without an API module, `vendor/bin/pair make:api api` creates
+the default controller. Pair Boilerplate already includes this module. See
+[API dispatch](https://github.com/viames/pair/wiki/Application#api-module-names)
+and the [unreleased changes](UPGRADE_V5.md#after-alpha3-unreleased) before
+using another module name.
 
 Before upgrading an app, run [`vendor/bin/pair upgrade:check --json`](UPGRADE_V5.md#check-a-pair-4-application)
 on a copy to get file names, line numbers and migration suggestions.
@@ -380,9 +388,10 @@ composer test:install
 
 The [installation check](tests/Integration/Composer/README.md) tests both
 Composer editions offline in clean consuming projects and requires PHP `zip`.
-For the optional starter check, use a checkout of
-[Pair Boilerplate 5.0.0-alpha.3](https://github.com/viames/pair_boilerplate/tree/5.0.0-alpha.3)
-or another version that accepts Pair 5.
+For [Pair Boilerplate 5.0.0-alpha.3](https://github.com/viames/pair_boilerplate/tree/5.0.0-alpha.3),
+run `php tests/install.php` in the starter checkout. The framework's
+[optional starter fixture](tests/Integration/Composer/README.md#include-the-starter)
+uses a different Composer version constraint.
 
 Database compatibility has a separate real-server suite: `composer test:mysql`.
 Provision a disposable schema and a restricted account using the

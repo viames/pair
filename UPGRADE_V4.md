@@ -1,5 +1,9 @@
 ## Upgrade to Pair v4
 
+This historical guide covers Pair 4. For the preview, see the
+[Pair 5 upgrade guide](UPGRADE_V5.md) for the current edition boundaries,
+optional PSR-3 support and removed APIs.
+
 ### Goal
 
 Pair v4 moves application code away from implicit `ActiveRecord` payloads and hidden MVC state toward:
@@ -24,6 +28,10 @@ directory per application. Set `PAIR_SESSION_CLEANUP_INTERVAL=0` for the
 previous cleanup frequency. No schema change is needed.
 
 ### Pair 4.5.x maintenance changes (unreleased)
+
+Check [the current Pair 4 notes](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-45x-maintenance-changes-unreleased)
+for API module dispatch and model error handling. The corresponding Pair 5
+changes are [on v5 after alpha.3](UPGRADE_V5.md#after-alpha3-unreleased).
 
 Pair requires `psr/log` 2 or 3. Version 1 accepts untyped messages and cannot
 load Pair's typed logger. Run `composer why psr/log` before updating and
@@ -228,7 +236,7 @@ Fresh installation accepts only a new or empty database and does not reseed an
 existing populated application database. Use migrations for existing applications.
 
 See the [installation test guide](https://github.com/viames/pair/tree/main/tests/Integration/Composer) and the
-[starter release procedure](https://github.com/viames/pair_boilerplate/blob/main/RELEASING.md)
+[starter release procedure](https://github.com/viames/pair_boilerplate/blob/4.0.0/RELEASING.md)
 for installation verification and publication order. Existing application upgrades
 remain separate from preparing or publishing these packages.
 
@@ -328,7 +336,9 @@ Write failures are collected in the final report and produce a non-zero process 
 
 These cases need manual migration because they depend on application-specific state and layout intent.
 
-This rule was validated against the current `pair_boilerplate` baseline: legacy controllers are now reported, not silently rewritten to an incompatible base class. The same boilerplate validation now generates concrete page-state skeletons for the legacy views, so the manual work can start from explicit code instead of from an empty file.
+The upgrader reports legacy controllers for manual review and generates
+page-state skeletons for legacy views. Check controller inheritance and
+complete each state class before switching the corresponding layout.
 
 The framework now also emits deprecation notices in non-production environments when a module still extends `Pair\Core\Controller` or `Pair\Core\View`, so the remaining runtime legacy path stays visible during the migration.
 

@@ -11,6 +11,74 @@ use Pair\Tests\Support\TestCase;
  */
 class ApplicationApiResponseDispatchTest extends TestCase {
 
+	/** Dispatch an additional public module to its own controller, even when api also exists. */
+	public function testApiModule(): void {
+
+		$path = $this->createFixtureApplication();
+		try {
+			mkdir($path . '/modules/v1');
+			file_put_contents($path . '/modules/v1/controller.php', <<<'PHP'
+<?php
+final class V1Controller extends \Pair\Api\ApiController {
+
+	/** Allow only the fixture health check. */
+	public function allowsUnauthenticatedAction(string $routerAction, string $methodName): bool {
+		return 'health' === $routerAction and 'healthAction' === $methodName;
+	}
+
+	/** Identify the module that answered the request. */
+	public function healthAction(): \Pair\Http\JsonResponse {
+		return $this->dataResponse(['version' => 1]);
+	}
+}
+PHP);
+			$result = $this->runFixtureApplication($path, 'health', module: 'v1', apiModules: ['api', 'v1']);
+		} finally {
+			$this->removeDirectory($path);
+		}
+
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame(200, $this->extractReportedStatusCode($result['stderr']));
+		$this->assertJsonStringEqualsJsonString('{"data":{"version":1}}', $result['stdout']);
+		$this->assertSame([], $this->extractSessionCleanupArguments($result['stderr']));
+
+	}
+
+	/** A replacement module respects its manifest and the normal Bearer requirement. */
+	public function testModuleAuth(): void {
+
+		$path = $this->createFixtureApplication();
+		try {
+			rename($path . '/modules/api', $path . '/modules/mobile');
+			file_put_contents($path . '/modules/mobile/manifest.xml',
+				'<manifest><package><controllerClass>apiController</controllerClass></package></manifest>');
+			$result = $this->runFixtureApplication($path, 'auth', ['passkeys'], module: 'mobile', apiModules: 'mobile');
+		} finally {
+			$this->removeDirectory($path);
+		}
+
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame(401, $this->extractReportedStatusCode($result['stderr']));
+		$this->assertSame('AUTH_TOKEN_MISSING', json_decode($result['stdout'], true, flags: JSON_THROW_ON_ERROR)['code']);
+
+	}
+
+	/** A configured API without a controller must not produce an empty success or use api as a fallback. */
+	public function testMissingModule(): void {
+
+		$path = $this->createFixtureApplication();
+		try {
+			$result = $this->runFixtureApplication($path, module: 'v1', apiModules: ['api', 'v1']);
+		} finally {
+			$this->removeDirectory($path);
+		}
+
+		$this->assertSame(0, $result['exitCode'], $result['stderr']);
+		$this->assertSame(404, $this->extractReportedStatusCode($result['stderr']));
+		$this->assertJsonStringEqualsJsonString('{"code":"NOT_FOUND","error":"Path not found"}', $result['stdout']);
+
+	}
+
 	/** Public endpoints share their request with middleware and omit session maintenance. */
 	public function testPublicAction(): void {
 		$path = $this->createFixtureApplication(<<<'PHP'
@@ -408,9 +476,17 @@ PHP
 	 * @param	string	$applicationPath	Absolute path to the temporary fixture application.
 	 * @param	string	$action				Action name assigned to the runtime router.
 	 * @param	array	$vars				Route vars assigned to the runtime router.
+	 * @param	string	$module				Module selected by the router.
+	 * @param	string[]|string|null	$apiModules	API module configuration or null to keep the default.
 	 * @return	array{stdout: string, stderr: string, exitCode: int}
 	 */
-	private function runFixtureApplication(string $applicationPath, string $action = 'passkey', array $vars = []): array {
+	private function runFixtureApplication(
+		string $applicationPath,
+		string $action = 'passkey',
+		array $vars = [],
+		string $module = 'api',
+		array|string|null $apiModules = null
+	): array {
 
 		$scriptPath = tempnam(sys_get_temp_dir(), 'pair-api-test-');
 
@@ -578,7 +654,8 @@ PHP
 			'	$router = \Pair\Core\Router::getInstance();',
 			'',
 			'	// CLI tests do not parse HTTP URLs, so set the runtime route explicitly.',
-			'	$router->setModule(\'api\');',
+			null === $apiModules ? '' : '	$app->setApiModules(' . var_export($apiModules, true) . ');',
+			'	$router->setModule(' . var_export($module, true) . ');',
 			'	$router->action = ' . var_export($action, true) . ';',
 			'	$router->vars = ' . var_export($vars, true) . ';',
 			'	$router->ajax = false;',

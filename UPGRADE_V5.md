@@ -4,6 +4,18 @@ Pair 4 remains the stable line. Test this branch in a separate application
 copy. Keep the original application, its lock and its deployed vendor tree
 available together for rollback. There is no automatic production migration.
 
+## After alpha.3 (unreleased)
+
+On `v5`, [`setApiModules()`](https://github.com/viames/pair/wiki/Application#api-module-names)
+selects each configured module's own controller. Check public actions, middleware
+and authentication for every enabled module. A missing controller file returns
+HTTP 404 with JSON code `NOT_FOUND`. Keep the default `api` module on alpha.3.
+
+[`Pair\Core\Model::getLastError()`](https://github.com/viames/pair/wiki/Model#error-tracking-helpers)
+returns the last message unchanged or `false` for an empty list. Use `!== false`
+to distinguish empty strings and `'0'` from an empty list. The native return
+type includes `string` and still accepts existing `array|bool` overrides.
+
 ## Installation
 
 Use PHP 8.4.1 or later within PHP 8, Composer 2.2 or newer and the PHP
@@ -30,10 +42,10 @@ For an existing sandbox, install exactly one edition.
 | [Full](https://github.com/viames/pair/tree/v5) | `composer require viames/pair:5.0.0-alpha.3` |
 | [API](https://github.com/viames/pair-api) | `composer require viames/pair-api:5.0.0-alpha.3` |
 
-If the public registry has not indexed the API tag yet, first run
-`composer config repositories.pair-api vcs https://github.com/viames/pair-api`
-in the new project. Keep the application lock file. The following build
-steps are for contributors testing an unreleased checkout.
+Run `composer show viames/pair` or `composer show viames/pair-api` to check
+the installed package and version. Both 5.0.0-alpha.3 releases are available
+on Packagist. Keep the application lock file. The following local builds
+are for contributors testing an unreleased checkout.
 
 ### Build the API artifact
 
@@ -71,7 +83,7 @@ mkdir -p artifacts
 cp "$dist/pair-api.zip" artifacts/
 composer config repositories.preview artifact ./artifacts
 composer require viames/pair-api:5.0.0-dev
-vendor/bin/pair make:api catalogapi
+vendor/bin/pair make:api api
 ```
 
 ### Edition boundaries
@@ -197,6 +209,17 @@ A supplied mobile Bearer credential takes precedence over a web session ID.
 For the built-in user class, Pair checks the token and owner in one read.
 Bearer dispatch skips web session cleanup. Session-based requests still run
 their expiry checks and cleanup schedule.
+
+In alpha.3, the built-in application and user class can defer profile reads
+on GET requests outside `auth` and `signup`. Accessing another profile field
+checks the live token and account policy again. A mismatch returns HTTP 401.
+For actions that need the public profile at authentication time, review
+[`BEARER_PROFILE_ACTIONS`](https://github.com/viames/pair/wiki/ApiController#pair-5-public-profile-on-get).
+Keep the usual user checks and a fallback for requests without a snapshot.
+
+The first built-in lookup can send MySQL charset setup and the bound query
+together. Native prepares or a rejected batch can use the same fresh
+connection with separate statements. See [the request flow](https://github.com/viames/pair/blob/v5/PAIR_ARCHITECTURE.md#api-request-flow).
 
 Call `Translator::getInstance()` before relying on PHP’s process locale. Pair
 applies the user’s locale on first translator access. Built-in Bearer logout

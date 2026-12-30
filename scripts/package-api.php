@@ -110,11 +110,14 @@ for ($i = 0; $i < $full->numFiles; $i++) {
 # Pair 5 API preview
 
 Build blazing-fast PHP APIs with coding agents. This package includes the Pair CLI,
-middleware, authentication, ORM, migrations and translations. Run
-`vendor/bin/pair make:api catalogapi` to scaffold a controller.
+middleware, authentication, ORM, migrations and translations.
 
 Install the preview with `composer require viames/pair-api:@VERSION@`.
-Use `viames/pair` instead for forms, the visual LogBar and Markdown.
+If the app has no API module, run `vendor/bin/pair make:api api` to create
+`modules/api/controller.php`. The generated health action requires authentication.
+See the [public GET example](https://github.com/viames/pair/wiki/API#minimal-api-controller).
+
+Use the full `viames/pair` package for forms, the visual LogBar and Markdown.
 Run `vendor/bin/pair upgrade:check --json` on a copy before migrating.
 
 See [installation and migration](https://github.com/viames/pair/blob/v5/UPGRADE_V5.md) for requirements, optional

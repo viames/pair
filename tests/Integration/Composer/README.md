@@ -21,10 +21,30 @@ package resolution is offline and does not use the maintainer's credentials.
 
 ## Include the starter
 
-This optional check requires a migrated starter whose Composer constraint
-accepts the local stable Pair fixture version `5.0.0`. The stable Pair 4 starter
-requires `^4.1.12`. Pass the path to the compatible checkout from the framework
-root.
+### Published preview
+
+[Pair Boilerplate 5.0.0-alpha.3](https://github.com/viames/pair_boilerplate/tree/5.0.0-alpha.3)
+pins the full framework to `5.0.0-alpha.3`. Run these commands in an
+unconfigured checkout of that starter with PHP `zip` enabled.
+
+```sh
+composer install
+composer test
+php tests/install.php
+```
+
+The starter test archives its own files and resolves the pinned framework
+through Composer. It can use the network. It verifies the lock, both CLI
+entrypoints and the first installer page. The standalone `viames/pair-starter`
+demo has its own HTTP tests.
+
+### Offline framework fixture
+
+The optional path argument to the framework suite requires a boilerplate
+that accepts Pair `5.0.0` and has the original installer heading
+`Configure the first database connection`. Neither the 4.0.0 starter nor
+the pinned 5.0.0-alpha.3 preview meets both conditions. To test a compatible
+local fixture, run this from the framework root.
 
 ```sh
 composer test:install -- /absolute/path/to/pair5-starter
@@ -32,7 +52,7 @@ composer test:install -- /absolute/path/to/pair5-starter
 
 The check additionally archives the starter and runs real `composer create-project`
 with stable local artifacts. The fixture versions are **5.0.0** for Pair and
-**4.0.0** for the starter: they identify the coordinated release baseline in this isolated repository.
+**4.0.0** for the starter. These labels apply only to the isolated repository.
 Running the test never publishes or changes repository versions/tags.
 
 The starter archive must omit its old template lock file. A newly created app
@@ -48,7 +68,7 @@ application environment is configured.
 
 ## Optional fresh-database test
 
-Set explicit fixture-only credentials to run the starter's guarded database test:
+For the offline fixture above, use explicit disposable credentials to run the guarded database test.
 
 ```sh
 export PAIR_INSTALL_DB_HOST=127.0.0.1

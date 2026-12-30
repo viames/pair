@@ -1,11 +1,11 @@
 # Composer Dist Contents
 
 This guide describes the full Pair 5 package at `vendor/viames/pair` and the
-API package at `vendor/viames/pair-api` for the 5.0.0-alpha.2 preview.
+API package at `vendor/viames/pair-api` for the 5.0.0-alpha.3 preview.
 
 ## Include In Composer Dist
 
-Composer dist archives must include the files that a Pair web application can use directly:
+The full edition includes the following application files. The [API edition](#api-edition) uses a smaller selection.
 
 - `src/`: framework runtime classes loaded through Composer autoload.
 - `assets/`: JavaScript and CSS copied into web projects by `scripts/copy-assets.php`.

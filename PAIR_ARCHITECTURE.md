@@ -67,10 +67,11 @@ subclasses can still replace the outgoing row by reference.
 See `Application::run()`, `initializeController()`, `runController()`, and
 `renderTemplate()` for the dispatch and wrapping decisions.
 
-`Session::extendTimeout()` updates the in-memory activity time on every request
-and writes `start_time` when its DATETIME second changes. Repeated calls in the
-same second avoid redundant writes; session lifetime, expiration checks, logout
-and revocation stay unchanged. Expired-session cleanup is still request-local.
+`Session::extendTimeout()` updates activity in memory on each call and
+writes `start_time` when its DATETIME second changes. The session path checks
+expiry before renewal. [Session](src/Models/Session.php) coordinates bulk
+cleanup across workers sharing `TEMP_PATH`. The [cleanup interval](https://github.com/viames/pair/wiki/Session#bulk-cleanup)
+is in seconds. The `session_time` option is in minutes.
 
 ## Configured startup
 
@@ -89,6 +90,13 @@ Use server-side secrets outside the document root. Never pass request fields.
 with authentication helpers, [Request](src/Api/Request.php) validation and a
 middleware pipeline. Custom validated request objects implement
 [RequestData](src/Api/RequestData.php); response data can implement `ReadModel`.
+
+During controller construction, `Application::apiRequest()` supplies the
+dispatch request to `ApiController::boot()`. An explicitly public action
+without credentials skips session maintenance and still runs middleware.
+After alpha.3, the [API dispatcher](https://github.com/viames/pair/wiki/Application#api-module-names)
+uses the exact configured module to resolve its controller file and optional
+manifest. A missing file produces a JSON 404. The default module is `api`.
 
 For mobile Bearer requests, `Application` skips web session housekeeping.
 `ApiToken::resolveBearer()` checks the access digest, expiration and revocation

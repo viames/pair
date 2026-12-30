@@ -1,7 +1,7 @@
 ---
 name: "Pair Framework"
 slug: "pair"
-version: "5.0.0-dev"
+version: "5.0.0-alpha.3"
 description: "Entry skill for assistants working on the Pair v5 preview repository."
 tags:
   - php
@@ -74,7 +74,7 @@ rg -n 'data-text|data-show' assets/PairUI.js
 ```
 
 For web requests, start in `src/Web` and `src/Http`; inspect `src/Core` for
-application dispatch or legacy modules. For APIs, start in `src/Api`.
+application dispatch. For APIs, start in `src/Api`.
 Search forms and frontend behavior in `src/Html` and `assets` together.
 
 The wiki provides focused references for [controllers](https://github.com/viames/pair/wiki/Controller),
@@ -100,8 +100,9 @@ For database compatibility, provision the disposable schema described in
 connections; never configure it with an application's database.
 
 Run `composer test:install` to test the actual Composer dist and executable in
-isolated consuming projects for both editions. The optional starter check
-requires a [checkout that already accepts Pair 5](tests/Integration/Composer/README.md#include-the-starter).
+isolated consuming projects for both editions. Test the pinned preview with
+`php tests/install.php` from the boilerplate root. See the [starter checks](tests/Integration/Composer/README.md#include-the-starter)
+for the difference between the public preview and the offline fixture.
 
 Use `composer benchmark` to measure the common paths or `composer run benchmark-v4`
 for the original migration table. See the [quality guide](docs/QUALITY.md) for

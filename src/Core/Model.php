@@ -111,9 +111,12 @@ abstract class Model {
 	}
 
 	/**
-	 * Returns text of latest error. In case of no errors, returns false.
+	 * Return the last message unchanged. Keep array and bool in the native type
+	 * so existing subclasses declaring array|bool remain compatible.
+	 *
+	 * @return	string|false	Message or false when no error was added.
 	 */
-	public function getLastError(): array|bool {
+	public function getLastError(): array|bool|string {
 
 		return end($this->errors);
 

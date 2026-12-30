@@ -1037,16 +1037,16 @@ class Application {
 	/**
 	 * Handle API login, logout and custom requests.
 	 *
-	 * @param	string	$name	Name of module that executes API requests. Default is “api”.
+	 * @param	string	$name	Configured API module selected by the router.
 	 */
-	private function handleApiRequest(string $name = 'api'): void {
+	private function handleApiRequest(string $name): void {
 
 		$router = Router::getInstance();
 		$controllerFile = $this->getModuleControllerFile($name);
 
-		// check if API has been called
-		if (!\trim($name) or $name != $router->module or !$controllerFile) {
-			return;
+		// A configured API route owns the response even when its controller is missing.
+		if ('' === \trim($name) or !$controllerFile) {
+			$this->sendApiError('NOT_FOUND', ApiResponse::localizedMessage('API_PATH_NOT_FOUND'), 404);
 		}
 
 		if (LogBar::isRuntimeAvailable()) {
@@ -2040,9 +2040,11 @@ class Application {
 	final public function initializeController(): void {
 
 		$router = Router::getInstance();
+		$module = $router->module;
 
-		if (\in_array($router->module, $this->apiModules)) {
-			$this->handleApiRequest();
+		// Use the matched module for both the controller file and its manifest.
+		if (null !== $module and \in_array($module, $this->apiModules, true)) {
+			$this->handleApiRequest($module);
 			return;
 		}
 
@@ -2061,7 +2063,7 @@ class Application {
 	final public function renderTemplate(): void {
 
 		$router = Router::getInstance();
-		if (in_array($router->module, $this->apiModules) || $this->headless) {
+		if (in_array($router->module, $this->apiModules, true) or $this->headless) {
 			return;
 		}
 
@@ -2201,7 +2203,7 @@ class Application {
 	}
 
 	/**
-	 * Sets the list of module names that should be treated as API endpoints.
+	 * Replace the default API module list. Each module uses its own controller.
 	 *
 	 * @param	string[]|string	$modules	One or more module names.
 	 */

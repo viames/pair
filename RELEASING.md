@@ -36,8 +36,9 @@ composer test:install
 
 The [preview guide](UPGRADE_V5.md#installation) shows how to build and install
 the local editions. Check both installations and the optimized API size through
-[the Composer suite](tests/Integration/Composer/README.md). A coordinated
-starter check requires a checkout that accepts Pair 5.
+[the Composer suite](tests/Integration/Composer/README.md). Run the
+[boilerplate checks](tests/Integration/Composer/README.md#include-the-starter)
+separately for the pinned preview.
 
 ## Coordinated Pair 5 prereleases
 
@@ -135,7 +136,9 @@ consumer instructions.
   actual release version when publishing the corresponding changes; do not
   describe them as part of an earlier published tag.
 - Verify `composer.json` requirements and documentation links match the release.
-- GitHub Pages renders `index.md`, which includes `README.md`; keep presentation content in the README instead of maintaining a second copy.
+- The public site uses [index.html on main](https://github.com/viames/pair/blob/main/index.html)
+  and its README. After verifying a preview, align both links, the wiki and
+  the `v5` guides. Keep benchmark labels tied to the measured builds.
 - After publishing, verify the Pages quick start and wiki home display the new version.
 - Confirm upgrade scripts and migration notes still match the published major version.
 - Write GitHub Release notes with breaking changes, upgrade steps, and manual rollback instructions.
@@ -147,7 +150,7 @@ check from a Pair 4 framework checkout with the matching starter checkout and
 follow that branch’s [stable release workflow](https://github.com/viames/pair/blob/main/RELEASING.md#coordinated-pair-4-starter-release).
 
 Publish the framework release first and verify that Composer can resolve its
-stable tag. Then follow the [starter release procedure](https://github.com/viames/pair_boilerplate/blob/main/RELEASING.md),
+stable tag. Then follow the [starter release procedure](https://github.com/viames/pair_boilerplate/blob/4.0.0/RELEASING.md),
 publish its stable tag and verify the default public `composer create-project`
 command again without local repositories or `dev-main`. Update the README and
 wiki quick starts only after that public path succeeds. Preparing or publishing
