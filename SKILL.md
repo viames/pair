@@ -1,7 +1,7 @@
 ---
 name: "Pair Framework"
 slug: "pair"
-version: "4.5.1"
+version: "4.6.0"
 description: "Entry skill for assistants working on the Pair v4 framework repository."
 tags:
   - php

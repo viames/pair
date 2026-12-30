@@ -4,7 +4,7 @@
 
 **Build fast PHP apps with coding agents**
 
-> [**Pair 5.0.0-alpha.3**](https://github.com/viames/pair/releases/tag/5.0.0-alpha.3) · [Try Pair 5](https://github.com/viames/pair/wiki/Pair-5-preview#install-locally)
+> [**Pair 5.0.0-alpha.4**](https://github.com/viames/pair/releases/tag/5.0.0-alpha.4) · [Try Pair 5](https://github.com/viames/pair/wiki/Pair-5-preview#install-locally)
 >
 > Pair 5 is a development preview. Pair 4 is the stable line.
 
@@ -68,19 +68,20 @@ AI-assisted workflows.
 
 | Line | Status | Use |
 | --- | --- | --- |
-| [Pair 5.0.0-alpha.3](https://github.com/viames/pair/releases/tag/5.0.0-alpha.3) | Development preview | [Try the full or API edition](https://github.com/viames/pair/wiki/Pair-5-preview#install-locally) in a separate project |
-| [Pair 4.5.1](https://github.com/viames/pair/releases/tag/4.5.1) | Stable | [Start a new application](#quick-start) or upgrade an existing one |
-| Pair 4 `main` | Unreleased | Review [changes since 4.5.1](https://github.com/viames/pair/wiki/Upgrade-to-v4#unreleased-changes-on-main) before testing this branch |
+| [Pair 5.0.0-alpha.4](https://github.com/viames/pair/releases/tag/5.0.0-alpha.4) | Development preview | [Try the full or API edition](https://github.com/viames/pair/wiki/Pair-5-preview#install-locally) in a separate project |
+| [Pair 4.6.0](https://github.com/viames/pair/releases/tag/4.6.0) | Stable | [Start a new application](#quick-start) or upgrade an existing one |
+| [Pair 4 `main`](https://github.com/viames/pair/tree/main) | Development | [Compare with 4.6.0](https://github.com/viames/pair/compare/4.6.0...main) |
 | Pair 3 | Maintenance | Existing applications awaiting migration |
 
-Use the [Pair 5 migration guide](https://github.com/viames/pair/blob/v5/UPGRADE_V5.md)
-for the preview on `v5`. It covers the compatibility scan, optional prepared
+Use the [Pair 5 migration guide](https://github.com/viames/pair/blob/5.0.0-alpha.4/UPGRADE_V5.md)
+for the preview. It covers the compatibility scan, optional prepared
 configuration and the differences between `viames/pair` and `viames/pair-api`.
 
-Pair 4.5.1 adds service contracts and lazy adapters, expands ORM regression
-coverage, and adds PHPStan and repeatable benchmarks to framework CI.
-Review the [4.5.1 upgrade notes](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-451-orm-adapter-contracts-and-framework-quality)
-before updating an existing application.
+Pair 4.6.0 defers database connections until first use and reduces session
+cleanup work. Both 4.6.0 and 5.0.0-alpha.4 route each configured API module
+to its own controller and preserve model error messages. Review the
+[4.6.0 upgrade notes](https://github.com/viames/pair/blob/4.6.0/UPGRADE_V4.md#pair-460)
+for the `psr/log` requirement and checks for existing applications.
 
 ## Quick start
 
@@ -112,7 +113,7 @@ application's own `composer.lock`; commit that lock with your application.
 For an existing application, install the framework directly:
 
 ```sh
-composer require "viames/pair:^4.5.1"
+composer require "viames/pair:^4.6.0"
 ```
 
 Then follow the [bootstrap guide](https://github.com/viames/pair/wiki/index)

@@ -10,7 +10,22 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 
-### Pair 4.6 performance changes (unreleased)
+### Pair 4.6.0
+
+[Pair 4.6.0](https://github.com/viames/pair/releases/tag/4.6.0) keeps the
+PHP and MySQL requirements of 4.5.1. In a separate application checkout,
+check `composer why psr/log` and resolve packages limited to 1.x. Pair
+now requires `psr/log` 2 or 3 for its typed logger.
+
+```sh
+composer require "viames/pair:^4.6.0" --with-all-dependencies
+composer show viames/pair
+```
+
+Review the lock file and test the routes and sessions below. To roll back,
+restore the previous application build with its configuration and lock file.
+
+#### Startup and session cleanup
 
 Application startup now defers new database connections until first use.
 Public API actions without credentials can avoid SQL entirely when their
@@ -23,7 +38,7 @@ directory. Expiration checks remain immediate. Use a private writable temp
 directory per application. Set `PAIR_SESSION_CLEANUP_INTERVAL=0` for the
 previous cleanup frequency. No schema change is needed.
 
-### Pair 4.5.x maintenance changes (unreleased)
+#### Compatibility checks
 
 Review the names passed to [`setApiModules()`](https://github.com/viames/pair/wiki/Application#api-module-names).
 Each matching route now runs its own controller. Check public actions, middleware
@@ -35,12 +50,6 @@ for compatibility with 4.5.1.
 returns the last message unchanged or `false` for an empty list. Use `!== false`
 to distinguish empty strings and `'0'` from an empty list. The native return
 type includes `string` and still accepts existing `array|bool` overrides.
-
-Pair requires `psr/log` 2 or 3. Version 1 accepts untyped messages and cannot
-load Pair's typed logger. Run `composer why psr/log` before updating and
-upgrade any package that requires only 1.x. Refresh the application lock with
-`composer update viames/pair psr/log --with-all-dependencies` and review it.
-Restore the previous application lock and install it to roll back.
 
 `Options::getInstance()->refresh()` now replaces the cached snapshot.
 A newly opened PDO connection initializes its charset only once.
